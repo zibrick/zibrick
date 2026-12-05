@@ -30,7 +30,13 @@ export const useProgramStore = defineStore('program', () => {
 
   const running = ref(false);
   const output = ref([]); // { t, text, kind: 'print' | 'say' | 'error' | 'info' }
-  const settings = persistedReactive('program', { stepDelay: 0, speak: true, icons: false });
+  // editor: 'blocks' (Blockly), 'icons' (Blockly with emoji instead of words), 'tiles' (TileEditor)
+  const settings = persistedReactive('program', { stepDelay: 0, speak: true, editor: 'blocks' });
+  if ('icons' in settings) {
+    // up to v1.0 a boolean: the emoji blocks
+    if (settings.icons) settings.editor = 'icons';
+    delete settings.icons;
+  }
   // projects: { [name]: blocklyJson }, current: name
   const projects = persistedRef('projects', {});
   const current = persistedRef('project.current', t('blocks.defaultProject'));
@@ -71,6 +77,37 @@ export const useProgramStore = defineStore('program', () => {
     }
     let steps = 0;
 
+    /** Turn the wheels by `deg` degrees with the given side powers (signs give the direction). */
+    async function wheelDegrees(left, right, deg) {
+      check();
+      const n = nxt();
+      if (!n || !deg || (!left && !right)) return;
+      if (deg < 0) [left, right, deg] = [-left, -right, -deg];
+      if (!conn.can('tacho')) {
+        await drive.setTracks(left, right);
+        await wait((deg / 360) * (60 / Math.max(10, Math.abs(left || right))));
+        await drive.setTracks(0, 0);
+        return;
+      }
+      const r = drive.robot;
+      await Promise.all([
+        n.setMotor(r.left, left * r.dirLeft, Math.round(deg)),
+        n.setMotor(r.right, right * r.dirRight, Math.round(deg)),
+      ]);
+      const deadline = performance.now() + 3000 + deg * 25;
+      await sleep(60);
+      try {
+        while (performance.now() < deadline) {
+          check();
+          const [a, b] = await Promise.all([n.getOutputState(r.left), n.getOutputState(r.right)]);
+          if (!a.runState && !b.runState) break;
+          await sleep(40);
+        }
+      } finally {
+        await drive.setTracks(0, 0).catch(() => {});
+      }
+    }
+
     return {
       hat: (fn) => c.hats.push(fn),
       async step(id) {
@@ -91,6 +128,12 @@ export const useProgramStore = defineStore('program', () => {
         check();
         await drive.setTracks(clamp(l), clamp(r));
       },
+      // steering −100..100 as in the LEGO apps: the inner wheel slows down, stops at ±50, turns back at ±100
+      steer(steering, speed) {
+        const s = Math.max(-100, Math.min(100, Number(steering) || 0));
+        const inner = speed * (1 - Math.abs(s) / 50);
+        return this.tracks(s >= 0 ? speed : inner, s <= 0 ? speed : inner);
+      },
       drive(speed) {
         return this.tracks(speed, speed);
       },
@@ -103,6 +146,16 @@ export const useProgramStore = defineStore('program', () => {
         await this.tracks(speed, -speed);
         await wait(secs);
         await this.tracks(0, 0);
+      },
+      // by distance / angle: the wheel motors turn by degrees where the model has
+      // rotation sensors; elsewhere the time is estimated (1 wheel turn ≈ 1 s at 60 %)
+      async driveRot(speed, rot) {
+        await wheelDegrees(clamp(speed), clamp(speed), (Number(rot) || 0) * 360);
+      },
+      async turnDeg(speed, angle) {
+        const r = drive.robot;
+        const wheelDeg = ((Number(angle) || 0) * (r.axle || 11.5)) / (r.wheel || 5.6);
+        await wheelDegrees(clamp(speed), -clamp(speed), wheelDeg);
       },
       stop() {
         return this.tracks(0, 0);
@@ -211,9 +264,15 @@ export const useProgramStore = defineStore('program', () => {
     };
   }
 
-  /** code: output of compile(); highlight(blockId|null) marks the running block. */
-  async function run(code, highlight = () => {}) {
+  /**
+   * code: output of compile(); highlight(blockId|null) marks the running block.
+   * python: output of compilePython() — on models with 'hubPrograms' the program
+   * is uploaded and runs on the brick (the simulator still runs `code` here).
+   */
+  async function run(code, highlight = () => {}, { python } = {}) {
     if (running.value) return;
+    const n = conn.nxt;
+    if (n && python && conn.can('hubPrograms') && !n.runsBlocksLocally) return runOnHub(n, python);
     highlighter = highlight;
     const c = { aborted: false, hats: [], timerStart: performance.now() };
     ctx = c;
@@ -222,6 +281,8 @@ export const useProgramStore = defineStore('program', () => {
     if (!conn.connected) out(t('program.noConnection'), 'info');
     const release = drive.lock(t('program.owner'));
     try {
+      // simulated hub: upload as to a real one (checks the protocol), then run here
+      if (n && python && conn.can('hubPrograms')) await n.runPython(python.code);
       const api = createApi(c);
       await new AsyncFunction('api', code)(api);
       if (!c.hats.length) out(t('program.noStart'), 'info');
@@ -235,10 +296,43 @@ export const useProgramStore = defineStore('program', () => {
       }
     } finally {
       c.aborted = true;
-      await drive.setTracks(0, 0).catch(() => {});
+      if (conn.can('motors') || conn.nxt?.runsBlocksLocally) await drive.setTracks(0, 0).catch(() => {});
       await conn.run((n) => n.stopAllMotors());
       release();
       highlighter(null);
+      running.value = false;
+      ctx = null;
+    }
+  }
+
+  /** Upload the MicroPython program, start it on the hub and show its print() output. */
+  async function runOnHub(n, python) {
+    const c = { aborted: false };
+    ctx = c;
+    running.value = true;
+    output.value = [];
+    highlighter = () => {};
+    if (!python.starts) {
+      out(t('program.noStart'), 'info');
+      running.value = false;
+      ctx = null;
+      return;
+    }
+    n.onconsole = (text) => text.split(/\r?\n/).filter(Boolean).forEach((line) => out(line, 'print'));
+    try {
+      out(t('program.uploading'), 'info');
+      await n.runPython(python.code);
+      out(t('program.onHub'), 'info');
+      await n.waitProgramEnd(c);
+      if (c.aborted) {
+        await n.stopHubProgram().catch(() => {});
+        out(t('program.stopped'), 'info');
+      } else out(t('program.finished'), 'info');
+    } catch (e) {
+      out(t('program.error', { msg: e.message }), 'error');
+      log.error(t('program.logError', { msg: e.message }));
+    } finally {
+      n.onconsole = null;
       running.value = false;
       ctx = null;
     }

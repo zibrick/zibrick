@@ -55,8 +55,8 @@ describe('UI follows the model (nothing it cannot do)', () => {
     registerBrick('toy', TOY);
     const can = (need) => brickHas(BRICKS.toy, need);
     for (const icons of [false, true]) {
-      const all = blockTypes(toolbox(icons));
-      const toy = blockTypes(toolbox(icons, { can }));
+      const all = blockTypes(toolbox({ icons }));
+      const toy = blockTypes(toolbox({ icons, can }));
       expect(all).toContain('nxt_tone');
       for (const type of toy) expect(can(BLOCK_NEEDS[type]), type).toBe(true);
       expect(toy).toContain('nxt_touch');
@@ -64,11 +64,11 @@ describe('UI follows the model (nothing it cannot do)', () => {
       expect(toy).not.toContain('nxt_distance');
       expect(toy).not.toContain('nxt_tone');
       // "if touch" stays, an "if distance < 20" preset would not
-      for (const c of toolbox(icons, { can }).contents) if (c.contents) expect(c.contents.length).toBeGreaterThan(0);
+      for (const c of toolbox({ icons, can }).contents) if (c.contents) expect(c.contents.length).toBeGreaterThan(0);
     }
     // full NXT: only the blocks of other models are left out
-    expect(blockTypes(toolbox(false, { can: (n) => brickHas(BRICKS.nxt, n) }))).toEqual(
-      blockTypes(toolbox(false)).filter((b) => !['nxt_play_sound', 'nxt_gyro', 'nxt_infrared'].includes(b)),
+    expect(blockTypes(toolbox({ can: (n) => brickHas(BRICKS.nxt, n) }))).toEqual(
+      blockTypes(toolbox()).filter((b) => !['nxt_play_sound', 'nxt_gyro', 'nxt_infrared'].includes(b)),
     );
   });
 
@@ -154,12 +154,12 @@ describe('Mi Robot Builder', async () => {
     const can = (need) => brickHas(BRICKS.mirobot, need);
     expect(featuresFor(can).map((f) => f.id)).toEqual(['drive', 'blocks', 'test', 'motors', 'sound', 'brick']);
     expect(robotsFor('mirobot')).toEqual(['mirover', 'mibalance', 'custom']);
-    const types = blockTypes(toolbox(false, { can }));
+    const types = blockTypes(toolbox({ can }));
     expect(types).toContain('nxt_play_sound');
     expect(types).toContain('nxt_motor_on');
     expect(types).not.toContain('nxt_motor_rotate');
     expect(types).not.toContain('nxt_tone');
-    expect(blockTypes(toolbox(false, { can: (n) => brickHas(BRICKS.nxt, n) }))).not.toContain('nxt_play_sound');
+    expect(blockTypes(toolbox({ can: (n) => brickHas(BRICKS.nxt, n) }))).not.toContain('nxt_play_sound');
   });
 });
 
@@ -188,5 +188,18 @@ describe('robot per model', () => {
     await conn.setModel('mirobot');
     await tick();
     expect(drive.settings.robot).toBe('mibalance');
+  });
+});
+
+describe('SPIKE: programs run on the hub, no live control', () => {
+  it('shows no Drive / Motors tabs, but blocks for what a hub program can do', async () => {
+    const { brickCanProgram } = await import('../src/lib/bricks/index.js');
+    const spike = BRICKS.spike;
+    const ids = featuresFor((need) => brickHas(spike, need)).map((f) => f.id);
+    expect(ids).toEqual(['blocks', 'test', 'sensors', 'brick']);
+    await applyBlocklyLocale('en');
+    const types = blockTypes(toolbox({ can: (need) => brickCanProgram(spike, need) }));
+    for (const ty of ['nxt_drive_for', 'nxt_motor_rotate', 'nxt_touch', 'nxt_distance', 'nxt_color_is', 'nxt_tone']) expect(types).toContain(ty);
+    for (const ty of ['nxt_battery', 'nxt_mail_send', 'nxt_sound_file', 'nxt_play_sound', 'nxt_gyro', 'nxt_sound_level']) expect(types).not.toContain(ty);
   });
 });

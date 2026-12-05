@@ -4,7 +4,7 @@
       <!-- top bar -->
       <div class="topbar row items-center no-wrap">
         <q-btn flat round icon="close" @click="model = false" />
-        <q-chip v-if="conn.batteryMv" dense :icon="'battery_full'" class="q-ml-xs">{{ $t('common.volts', { v: (conn.batteryMv / 1000).toFixed(1) }) }}</q-chip>
+        <q-chip v-if="conn.battery" dense :icon="conn.battery.icon" class="q-ml-xs">{{ conn.battery.short }}</q-chip>
         <q-chip v-if="!conn.connected" dense color="negative" text-color="white" icon="link_off">{{ $t('common.notConnected') }}</q-chip>
         <q-space />
         <q-btn

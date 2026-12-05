@@ -13,8 +13,8 @@ describe('kits', () => {
   test('every kit refers to existing sensor drivers and robot models', () => {
     for (const [id, k] of Object.entries(KITS)) {
       if (k.sensors) {
-        expect(k.sensors, id).toHaveLength(4);
         const brick = BRICKS[k.brick ?? 'nxt'];
+        expect(k.sensors, id).toHaveLength(brick.sensorPorts);
         for (const s of k.sensors) {
           expect(sensorDriver(brick, s), `${id}: ${s}`).toBeTruthy();
           expect(brick.sensors, `${id}: ${s}`).toContain(s);
@@ -34,12 +34,10 @@ describe('blocks for kits', () => {
   beforeAll(() => applyBlocklyLocale('en'));
 
   test('toolbox hides the color block for kits without a color sensor', () => {
-    for (const icons of [false, true]) {
-      const types = (tb) => JSON.stringify(tb);
-      expect(types(toolbox(icons, { color: true }))).toContain('nxt_color_is');
-      expect(types(toolbox(icons, { color: false }))).not.toContain('nxt_color_is');
-      expect(types(toolbox(icons, { color: false }))).toContain('nxt_on_line');
-    }
+    const types = (tb) => JSON.stringify(tb);
+    expect(types(toolbox({ color: true }))).toContain('nxt_color_is');
+    expect(types(toolbox({ color: false }))).not.toContain('nxt_color_is');
+    expect(types(toolbox({ color: false }))).toContain('nxt_on_line');
   });
 
   test('"on the line?" compiles to api.onLine', () => {

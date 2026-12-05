@@ -4,7 +4,10 @@
 
 Пульт и программирование роботов-конструкторов прямо из браузера.
 Приложение: [zibrick.app](https://zibrick.app) · сайт проекта: [zibrick.com](https://zibrick.com).
-Поддерживаются LEGO MINDSTORMS NXT, MINDSTORMS EV3 (бета) и Xiaomi Mi Robot Builder (бета); SPIKE — в планах.
+Поддерживаются LEGO MINDSTORMS NXT, MINDSTORMS EV3 (бета), Xiaomi Mi Robot Builder (бета), LEGO SPIKE Prime / Essential /
+Robot Inventor (бета) — с родной прошивкой или с Pybricks (живое управление), хабы LEGO BOOST, Technic и City (бета)
+и LEGO Education WeDo 2.0 (бета). Пульт LEGO Powered Up (88010) управляет любым роботом: подключается на вкладке «Езда». Программы из приложений LEGO
+(`.llsp3`, `.llsp`, `.lms`, `.lmsp`) открываются кнопкой «Открыть» на вкладке «Программы».
 Vue 3 + Quasar CLI (Vite) + Pinia.
 Связь с роботом идёт через **Web Serial** (Bluetooth SPP или `/dev/rfcomm*`) и **WebUSB** (кабель).
 Протокол LCP реализован по документации LEGO: NXT Bluetooth Developer Kit и Hardware Developer Kit. Идея — приложение MINDdroid от LEGO, код написан заново.
@@ -110,7 +113,7 @@ src/
 
 ## Модели конструкторов
 
-Каждое поколение блока (NXT, EV3, Xiaomi; SPIKE — дальше) — это модель в `src/lib/bricks/`.
+Каждое поколение блока (NXT, EV3, Xiaomi, SPIKE, Powered Up) — это модель в `src/lib/bricks/`.
 Модель описывает порты моторов и датчиков, поддерживаемые датчики, способы подключения, драйвер и возможности
 (`motors`, `sensors`, `tone`, `files`, `mailbox`…). Интерфейс показывает **только то, что модель умеет**:
 вкладки (`requires` в `src/features/index.js`), блоки (`BLOCK_NEEDS` в `toolbox.js`), датчики, наборы, роботы,

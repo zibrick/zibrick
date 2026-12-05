@@ -8,9 +8,9 @@
 
         <template v-if="conn.connected">
           <span class="hud-tag gt-sm"><span class="hud-dot"></span>{{ conn.device?.name ?? tr(conn.brick.title) }}</span>
-          <span v-if="conn.batteryMv" class="hud-tag hud-battery" :class="'text-' + batteryColor">
-            <q-icon :name="batteryIcon" size="16px" />
-            {{ $t('common.volts', { v: (conn.batteryMv / 1000).toFixed(1) }) }}
+          <span v-if="conn.battery" class="hud-tag hud-battery" :class="'text-' + conn.battery.color">
+            <q-icon :name="conn.battery.icon" size="16px" />
+            {{ conn.battery.short }}
           </span>
         </template>
         <span v-else class="hud-tag hud-off gt-xs"><q-icon name="link_off" size="16px" />{{ $t('common.notConnected') }}</span>
@@ -208,10 +208,6 @@ const canFullscreen = !!document.documentElement.requestFullscreen;
 const toggleFullscreen = () => $q.fullscreen.toggle().catch(() => {});
 
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-// NXT battery: 6 AA ≈ 9 V full, < 6.5 V is low
-const batteryColor = computed(() => (conn.batteryMv < 6500 ? 'negative' : conn.batteryMv < 7300 ? 'warning' : 'positive'));
-const batteryIcon = computed(() => (conn.batteryMv < 6500 ? 'battery_alert' : conn.batteryMv < 7300 ? 'battery_3_bar' : 'battery_full'));
 </script>
 
 <style>

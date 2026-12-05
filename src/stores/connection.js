@@ -2,6 +2,8 @@
 //
 //   conn.brick                     the selected brick model (lib/bricks): ports, sensors, features
 //   conn.can(need)                 does the selected model support a feature / 'sensor:<id>'?
+//   conn.canProgram(need)          …or can a block program do it (on the brick, for hubPrograms)?
+//   conn.battery                   { text, short, color, icon } of the last reading, or null
 //   conn.setModel(id)              switch model (disconnects first)
 //   conn.nxt                       the connected client of that model (null when disconnected);
 //                                  named after the first model, see the client contract in lib/bricks
@@ -14,13 +16,18 @@
 //                                  a slow Bluetooth link never gets flooded
 import { defineStore } from 'pinia';
 import { ref, shallowRef, computed, markRaw } from 'vue';
-import { BRICKS, brickIds, brickHas } from '../lib/bricks/index.js';
+import { BRICKS, brickIds, brickHas, brickCanProgram } from '../lib/bricks/index.js';
 import { Emitter } from '../lib/emitter.js';
 import { persistedReactive } from '../composables/persisted.js';
 import { useLogStore } from './log.js';
 import { t } from '../i18n/index.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const LEVELS = [
+  { color: 'negative', icon: 'battery_alert', low: true },
+  { color: 'warning', icon: 'battery_3_bar', low: false },
+  { color: 'positive', icon: 'battery_full', low: false },
+];
 
 export const useConnectionStore = defineStore('connection', () => {
   const log = useLogStore();
@@ -31,6 +38,7 @@ export const useConnectionStore = defineStore('connection', () => {
   const brick = computed(() => BRICKS[settings.model] ?? BRICKS[brickIds()[0]]);
   const models = computed(() => brickIds().map((id) => BRICKS[id]));
   const can = (need) => brickHas(brick.value, need);
+  const canProgram = (need) => brickCanProgram(brick.value, need);
 
   const nxt = shallowRef(null);
   const status = ref('disconnected'); // disconnected | connecting | connected
@@ -51,6 +59,21 @@ export const useConnectionStore = defineStore('connection', () => {
   const device = ref(null);
   const firmware = ref(null);
   const batteryMv = ref(null);
+  const batteryPct = ref(null);
+  // one battery readout for every model: volts (NXT 6×AA ≈ 9 V full, < 6.5 V low) or percent
+  const battery = computed(() => {
+    if (batteryMv.value) {
+      const mv = batteryMv.value;
+      const level = mv < 6500 ? 0 : mv < 7300 ? 1 : 2;
+      const v = (mv / 1000).toFixed(1);
+      return { text: t('common.volts', { v: (mv / 1000).toFixed(2) }), short: t('common.volts', { v }), ...LEVELS[level] };
+    }
+    if (batteryPct.value != null) {
+      const p = batteryPct.value;
+      return { text: `${p} %`, short: `${p} %`, ...LEVELS[p < 15 ? 0 : p < 40 ? 1 : 2] };
+    }
+    return null;
+  });
 
   async function connect(kind = Object.keys(brick.value.transports)[0]) {
     if (status.value !== 'disconnected') return;
@@ -95,11 +118,12 @@ export const useConnectionStore = defineStore('connection', () => {
     } catch (e) {
       log.warn(t('log.brickInfoError', { msg: e.message }));
     }
-    if (can('battery')) {
-      try {
-        batteryMv.value = await n.getBatteryMv();
-      } catch {}
-    }
+    await readBattery(n).catch(() => {});
+  }
+
+  async function readBattery(n) {
+    if (can('battery')) batteryMv.value = await n.getBatteryMv();
+    if (can('batteryPct')) batteryPct.value = await n.getBatteryPct();
   }
 
   async function setModel(id) {
@@ -117,6 +141,7 @@ export const useConnectionStore = defineStore('connection', () => {
     device.value = null;
     firmware.value = null;
     batteryMv.value = null;
+    batteryPct.value = null;
     if (was) events.emit('disconnected');
   }
 
@@ -182,14 +207,14 @@ export const useConnectionStore = defineStore('connection', () => {
 
   addPoller({
     id: 'battery',
-    interval: 15000,
-    enabled: () => can('battery'),
-    run: async (n) => (batteryMv.value = await n.getBatteryMv()),
+    interval: () => (can('batteryPct') ? 5000 : 15000), // percent comes with telemetry: cheap
+    enabled: () => can('battery|batteryPct'),
+    run: readBattery,
   });
 
   return {
-    settings, brick, models, can, setModel,
-    nxt, status, connected, transportLabel, transportKind, isSim, support, device, firmware, batteryMv,
+    settings, brick, models, can, canProgram, setModel,
+    nxt, status, connected, transportLabel, transportKind, isSim, support, device, firmware, batteryMv, batteryPct, battery,
     connect, disconnect, refreshInfo, run, addPoller,
     onConnected: (fn) => events.on('connected', fn),
     onDisconnected: (fn) => events.on('disconnected', fn),

@@ -20,15 +20,18 @@
       <!-- only when there is more than one model to choose from -->
       <template v-if="conn.models.length > 1">
         <q-item-label header>{{ $t('connect.model') }}</q-item-label>
-        <q-item v-for="m in conn.models" :key="m.id" clickable dense @click="conn.setModel(m.id)">
-          <q-item-section avatar>
-            <q-icon :name="m.id === conn.brick.id ? 'radio_button_checked' : 'radio_button_unchecked'" size="xs" />
-          </q-item-section>
-          <q-item-section>{{ tr(m.title) }}</q-item-section>
-          <q-item-section v-if="m.beta" side>
-            <q-badge outline color="orange-9" :label="$t('connect.beta')" />
-          </q-item-section>
-        </q-item>
+        <template v-for="g in groups" :key="g.family">
+          <q-item-label v-if="groups.length > 1" header class="family q-pb-xs q-pt-sm">{{ g.title }}</q-item-label>
+          <q-item v-for="m in g.models" :key="m.id" clickable dense @click="conn.setModel(m.id)">
+            <q-item-section avatar>
+              <q-icon :name="m.id === conn.brick.id ? 'radio_button_checked' : 'radio_button_unchecked'" size="xs" />
+            </q-item-section>
+            <q-item-section>{{ tr(m.title) }}</q-item-section>
+            <q-item-section v-if="m.beta" side>
+              <q-badge outline color="orange-9" :label="$t('connect.beta')" />
+            </q-item-section>
+          </q-item>
+        </template>
         <q-separator />
       </template>
 
@@ -51,6 +54,7 @@ import { computed } from 'vue';
 import { useQuasar } from 'quasar';
 import { useConnectionStore } from '../stores/connection.js';
 import { tr } from '../i18n/index.js';
+import { FAMILIES } from '../lib/bricks/index.js';
 
 const $q = useQuasar();
 const conn = useConnectionStore();
@@ -62,6 +66,19 @@ const KINDS = {
   ble: { icon: 'bluetooth', label: 'connect.ble', hint: 'connect.bleHint' },
   sim: { icon: 'smart_toy', label: 'connect.sim', hint: 'connect.simHint' },
 };
+
+// models grouped by family, families in FAMILIES order (unknown ones last)
+const groups = computed(() => {
+  const order = Object.keys(FAMILIES);
+  const by = new Map();
+  for (const m of conn.models) {
+    if (!by.has(m.family)) by.set(m.family, []);
+    by.get(m.family).push(m);
+  }
+  return [...by.keys()]
+    .sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99))
+    .map((family) => ({ family, title: FAMILIES[family] ?? family, models: by.get(family) }));
+});
 
 const kinds = computed(() => Object.keys(conn.brick.transports));
 // main button: the first real transport this browser supports, else the simulator
@@ -76,3 +93,12 @@ async function connect(kind) {
   }
 }
 </script>
+
+<style scoped>
+.family {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+</style>

@@ -63,7 +63,7 @@
           <div class="text-subtitle1">{{ conn.device?.name ?? tr(conn.brick.title) }}</div>
           <div class="text-caption text-grey">
             <template v-if="!conn.connected">{{ $t('common.notConnected') }}</template>
-            <template v-else-if="conn.can('battery')">{{ $t('test.battery', { v: conn.batteryMv != null ? (conn.batteryMv / 1000).toFixed(1) : '—' }) }}</template>
+            <template v-else-if="conn.can('battery|batteryPct')">{{ $t('brick.battery') }} {{ conn.battery?.short ?? '—' }}</template>
             <span v-if="lowBattery" class="text-negative text-weight-bold"> · {{ $t('test.lowBattery') }}</span>
           </div>
         </div>
@@ -84,7 +84,7 @@
         <q-card flat bordered class="full-height" :class="{ ok: checks[p - 1] }">
           <q-card-section>
             <div class="row items-center no-wrap">
-              <div class="port-badge">{{ p }}</div>
+              <div class="port-badge">{{ portName(conn.brick, p - 1) }}</div>
               <div class="q-ml-sm ellipsis">{{ sensorName(p - 1) }}</div>
               <q-space />
               <q-icon :name="checks[p - 1] ? 'check_circle' : 'radio_button_unchecked'" :color="checks[p - 1] ? 'positive' : 'grey'" size="md" />
@@ -105,6 +105,7 @@ import { useI18n } from 'vue-i18n';
 import { useConnectionStore } from '@/stores/connection.js';
 import { beep as beepOnce } from '@/lib/robots.js';
 import { tr } from '@/i18n/index.js';
+import { portName } from '@/lib/bricks/index.js';
 import { useMotorsStore } from '@/stores/motors.js';
 import { useSensorsStore } from '@/stores/sensors.js';
 import { useDriveStore } from '@/stores/drive.js';
@@ -126,7 +127,7 @@ const instruction = (p) => (locale.value, instrRaw(p));
 useWhileMounted(() => motors.watch());
 useWhileMounted(() => sensors.watch());
 
-const lowBattery = computed(() => conn.batteryMv != null && conn.batteryMv < 6500);
+const lowBattery = computed(() => !!conn.battery?.low);
 
 // what each motor port is in the current robot (model or wizard wiring)
 function motorRole(port) {

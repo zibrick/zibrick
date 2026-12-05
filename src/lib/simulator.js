@@ -64,6 +64,7 @@ export class SimBrick {
     this._last = now;
     const degPerSec = (p) => (p / 100) * RPM_AT_100 * 6;
     for (const m of this.motors) {
+      m.moved = 0;
       if (!m.run || !m.power) continue;
       let d = degPerSec(m.power) * dt;
       if (m.limit) {
@@ -77,18 +78,18 @@ export class SimBrick {
       m.tacho += d;
       m.block += d;
       m.rot += d;
+      m.moved = d; // what the wheel really turned this step (a limit may cut it short)
     }
     // differential drive from wheel motors
     const L = this.motors[this.drive.left];
     const R = this.motors[this.drive.right];
-    const vl = (L.run ? degPerSec(L.power) : 0) * this.drive.dirLeft;
-    const vr = (R.run ? degPerSec(R.power) : 0) * this.drive.dirRight;
-    const cmPerDeg = (Math.PI * WHEEL_D) / 360;
-    const sl = vl * cmPerDeg * dt;
-    const sr = vr * cmPerDeg * dt;
+    // the chosen robot's wheels, so turns by angle come out right in the simulator too
+    const cmPerDeg = (Math.PI * (this.drive.wheel || WHEEL_D)) / 360;
+    const sl = (L?.moved ?? 0) * this.drive.dirLeft * cmPerDeg;
+    const sr = (R?.moved ?? 0) * this.drive.dirRight * cmPerDeg;
     const r = this.robot;
     const ds = (sl + sr) / 2;
-    r.heading += (sl - sr) / AXLE; // positive = clockwise on screen (y down)
+    r.heading += (sl - sr) / (this.drive.axle || AXLE); // positive = clockwise on screen (y down)
     let nx = r.x + ds * Math.cos(r.heading);
     let ny = r.y + ds * Math.sin(r.heading);
     this.bumped = nx < 8 || ny < 8 || nx > FIELD.w - 8 || ny > FIELD.h - 8;

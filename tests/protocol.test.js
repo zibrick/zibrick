@@ -175,3 +175,21 @@ describe('I2C detection', () => {
     await nxt.disconnect();
   });
 });
+
+describe('simulator geometry', () => {
+  it('turning the wheels by angle × axle / wheel degrees turns the robot by that angle', () => {
+    const b = new SimBrick();
+    b.robot.x = 150;
+    b.robot.y = 100; // away from the walls
+    b.drive = { left: 1, right: 2, dirLeft: 1, dirRight: 1, wheel: 3.6, axle: 8.8 };
+    const deg = Math.round((90 * 8.8) / 3.6);
+    Object.assign(b.motors[1], { run: 1, power: 40, limit: deg });
+    Object.assign(b.motors[2], { run: 1, power: -40, limit: deg });
+    for (let i = 0; i < 200 && (b.motors[1].run || b.motors[2].run); i++) {
+      b._last = performance.now() - 20;
+      b.step();
+    }
+    expect(b.motors[1].run).toBe(0);
+    expect((b.robot.heading * 180) / Math.PI).toBeCloseTo((deg * 3.6) / 8.8, 1); // ≈ 90°
+  });
+});

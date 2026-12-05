@@ -6,6 +6,7 @@ import { SerialTransport, UsbTransport } from '../transport.js';
 import { SimTransport } from '../simulator.js';
 
 registerBrick('nxt', {
+  family: 'mindstorms',
   title: 'MINDSTORMS NXT',
   transports: { serial: SerialTransport, usb: UsbTransport, sim: SimTransport },
   create: (transport) => new Nxt(transport),

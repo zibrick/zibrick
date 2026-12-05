@@ -79,6 +79,25 @@
             {{ $t('drive.gamepad') }}
             <span class="text-caption text-grey">({{ gamepadName ? shortPad(gamepadName) : $t('drive.gamepadNotFound') }})</span>
           </q-toggle>
+          <div v-if="legoRemote.supported" class="q-pl-sm q-pt-xs">
+            <div class="row items-center q-gutter-sm no-wrap">
+              <q-icon name="settings_remote" size="sm" />
+              <span>{{ $t('legoRemote.title') }}</span>
+              <template v-if="legoRemote.state.connected">
+                <span class="text-caption text-grey ellipsis">{{ legoRemote.state.name }}<template v-if="legoRemote.state.battery != null"> · {{ legoRemote.state.battery }} %</template></span>
+                <q-btn flat dense round icon="link_off" @click="legoRemote.disconnect()">
+                  <q-tooltip>{{ $t('legoRemote.disconnect') }}</q-tooltip>
+                </q-btn>
+              </template>
+              <q-btn v-else outline dense no-caps icon="bluetooth" :loading="legoRemote.state.connecting" :label="$t('legoRemote.connect')" @click="legoRemote.connect()" />
+            </div>
+            <div v-if="legoRemote.state.error" class="text-caption text-negative">{{ legoRemote.state.error }}</div>
+            <template v-if="legoRemote.state.connected">
+              <q-btn-toggle v-model="legoRemote.settings.mode" class="q-mt-xs" dense unelevated toggle-color="primary" no-caps :options="[{ value: 'tank', label: $t('legoRemote.tank') }, { value: 'car', label: $t('legoRemote.car') }]" />
+              <div class="text-caption text-grey">{{ $t(legoRemote.settings.mode === 'car' ? 'legoRemote.carHint' : 'legoRemote.tankHint') }}</div>
+            </template>
+            <div v-else class="text-caption text-grey">{{ $t('legoRemote.hint') }}</div>
+          </div>
           <div v-if="tiltAvailable">
             <q-toggle v-model="drive.settings.tilt" :label="$t('drive.tiltToggle')" />
             <div v-if="drive.settings.tilt" class="row items-center q-gutter-sm q-pl-lg">
@@ -104,6 +123,7 @@ import { tr } from '@/i18n/index.js';
 import { useWiringWizard } from '@/composables/useWiringWizard.js';
 import { useDriveStore } from '../../stores/drive.js';
 import { useConnectionStore } from '../../stores/connection.js';
+import { useLegoRemoteStore } from '../../stores/legoRemote.js';
 import { ROBOTS, robotsFor, beep } from '../../lib/robots.js';
 import { gamepadName, tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
 import Joystick from './Joystick.vue';
@@ -115,6 +135,7 @@ import SimField from '../../components/SimField.vue';
 const $q = useQuasar();
 const drive = useDriveStore();
 const conn = useConnectionStore();
+const legoRemote = useLegoRemoteStore();
 
 const { locale } = useI18n();
 const wizard = useWiringWizard();

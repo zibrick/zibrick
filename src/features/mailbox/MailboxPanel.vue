@@ -12,7 +12,7 @@
             <q-input v-model="text" dense outlined :label="$t('mailbox.message')" maxlength="58" class="col" @keyup.enter="send" />
             <q-btn color="primary" icon="send" :disable="!conn.connected || !text" @click="send" />
           </div>
-          <div class="row q-gutter-xs q-mt-sm">
+          <div class="row q-gutter-xs q-mt-sm preset-row">
             <q-btn v-for="q in quick" :key="q" dense outline no-caps :label="q" :disable="!conn.connected" @click="mailbox.send(inbox, q)" />
           </div>
         </q-card-section>

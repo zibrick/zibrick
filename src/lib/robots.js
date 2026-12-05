@@ -8,6 +8,8 @@
 //   left, right, actionMotor: motor ports (MOTOR.A/B/C; actionMotor null = none),
 //   dirLeft, dirRight, dirAction: 1 | -1 (flip if a motor is mounted backwards),
 //   swapWhenReversing: boolean,
+//   wheel, axle: wheel diameter and the distance between the wheels, cm (for turns
+//     by angle; approximate, can be corrected on the Programs tab)
 //   action(nxt, { long, robot }): Promise — what the Action button does
 //   setup?(client): Promise — run on connect and when this robot is chosen
 //     (e.g. turn the Mi controller's balancing on or off)
@@ -18,7 +20,7 @@ import { MOTOR } from './nxt.js';
 export const ROBOTS = {};
 
 export function registerRobot(id, def) {
-  ROBOTS[id] = { brick: 'nxt', dirLeft: 1, dirRight: 1, dirAction: 1, actionMotor: null, swapWhenReversing: false, action: defaultAction, ...def };
+  ROBOTS[id] = { brick: 'nxt', dirLeft: 1, dirRight: 1, dirAction: 1, actionMotor: null, swapWhenReversing: false, action: defaultAction, wheel: 5.6, axle: 11.5, ...def };
 }
 
 /** Robot ids that can be built from the given brick model; the model's own robots first. */
@@ -41,6 +43,7 @@ export function playScheduled(nxt, melody) {
 /** Wave the attachment: forward then back (reversed on a long press), with a tune. */
 export async function defaultAction(nxt, { long, robot }) {
   const m = robot.actionMotor;
+  if (m == null) return beep(nxt, long); // no attachment motor (e.g. the wiring wizard found none)
   const dir = robot.dirAction * (long ? -1 : 1);
   const swing = async () => {
     await nxt.setMotor(m, 70 * dir);
@@ -110,6 +113,7 @@ registerRobot('track3r', {
   title: 'TRACK3R (EV3 31313)',
   brick: 'ev3',
   left: MOTOR.B, right: MOTOR.C, actionMotor: MOTOR.A,
+  wheel: 3.0, axle: 14, // tracks slip when turning: a rough guess, correct it on the Programs tab
 });
 
 registerRobot('ev3rstorm', {
@@ -147,4 +151,63 @@ registerRobot('mibalance', {
   left: 0, right: 1,
   action: miAction,
   setup: (client) => client.setBalancing(true),
+});
+
+// LEGO SPIKE Prime / Robot Inventor: a driving base with the wheel motors on A
+// (left) and B (right), the default "movement motors" of the SPIKE App. Other
+// ports can be chosen on the Programs tab. Programs run on the hub
+// (features/blocks/python.js); in the simulator they drive the field robot.
+registerRobot('spikebase', {
+  title: 'robots.spikebase',
+  brick: 'spike',
+  left: 0, right: 1,
+  wheel: 5.6, axle: 11.2, // the SPIKE Prime driving base
+  action: (client, { long }) => beep(client, long),
+});
+
+// SPIKE Essential: both ports drive (small motors on A left, B right).
+registerRobot('spikeessbase', {
+  title: 'robots.spikebase',
+  brick: 'spikeEssential',
+  left: 0, right: 1,
+  wheel: 3.6, axle: 8.8, // small wheels; a guess until checked on a real hub
+  action: (client, { long }) => beep(client, long),
+});
+
+// LEGO Powered Up hubs (lib/bricks/poweredup.js): wheels or tracks on A (left) and B (right).
+// BOOST: the Move Hub's own motors drive (Vernie, M.T.R.4), the Interactive Motor on D
+// moves the attachment. Wheel sizes are guesses until checked on a real robot.
+registerRobot('boostbase', {
+  title: 'robots.boostbase',
+  brick: 'boost',
+  left: 0, right: 1, actionMotor: 3,
+  wheel: 3.5, axle: 9.5,
+});
+
+registerRobot('technicbase', {
+  title: 'robots.technicbase',
+  brick: 'technichub',
+  left: 0, right: 1,
+  action: (client, { long }) => beep(client, long),
+});
+
+registerRobot('citybase', {
+  title: 'robots.citybase',
+  brick: 'cityhub',
+  left: 0, right: 1,
+  action: (client, { long }) => beep(client, long),
+});
+
+// The same SPIKE driving bases with the Pybricks firmware (lib/bricks/pybricks.js).
+registerRobot('pybricksbase', { ...ROBOTS.spikebase, brick: 'pybricksPrime' });
+registerRobot('pybricksessbase', { ...ROBOTS.spikeessbase, brick: 'pybricksEssential' });
+
+// WeDo 2.0 (lib/bricks/wedo2.js): the set has one motor, a second one (45303) makes a
+// two-wheel base: A left, B right. With one motor on A the robot only drives straight.
+registerRobot('wedobase', {
+  title: 'robots.wedobase',
+  brick: 'wedo2',
+  left: 0, right: 1,
+  wheel: 3.0, axle: 8.0, // not used: no rotation sensors, turns go by time
+  action: (client, { long }) => beep(client, long),
 });

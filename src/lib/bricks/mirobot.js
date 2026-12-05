@@ -6,6 +6,7 @@ import { registerBrick } from './registry.js';
 import { MiRobot, BleUartTransport, MiSimTransport } from '../mirobot.js';
 
 registerBrick('mirobot', {
+  family: 'xiaomi',
   title: 'Mi Robot Builder',
   beta: true,
   transports: { ble: BleUartTransport, sim: MiSimTransport },

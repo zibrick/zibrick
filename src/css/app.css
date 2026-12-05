@@ -350,3 +350,15 @@ body {
 .body--dark .text-positive {
   color: #5dea8f !important;
 }
+
+/* rows of small value buttons (motor power, quick messages): finger-sized */
+.preset-row .q-btn {
+  min-height: 40px;
+  min-width: 48px;
+  font-family: var(--font-mono);
+}
+/* every card heading looks the same, also when it sits in a row with buttons */
+.q-card .text-subtitle1 {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}

@@ -59,12 +59,18 @@ export const lightTheme = Blockly.Theme.defineTheme('nxt-light', {
 
 // port dropdowns follow the selected brick model (setBlockPorts, called by BlocksPanel)
 const ports = { motor: [['A', '0'], ['B', '1'], ['C', '2']], sensor: [['1', '0'], ['2', '1'], ['3', '2'], ['4', '3']] };
-export function setBlockPorts({ motorPorts, sensorPorts }) {
+export function setBlockPorts({ motorPorts, sensorPorts, portNames, usualSensorPorts }) {
   ports.motor = motorPorts.map((name, i) => [name, String(i)]);
-  if (sensorPorts) ports.sensor = Array.from({ length: sensorPorts }, (_, i) => [String(i + 1), String(i)]);
+  ports.usual = usualSensorPorts ?? {};
+  if (sensorPorts) ports.sensor = Array.from({ length: sensorPorts }, (_, i) => [portNames?.[i] ?? String(i + 1), String(i)]);
 }
 const MOTOR_OPTS = () => ports.motor;
-const PORT_OPTS = () => ports.sensor;
+/** Sensor ports with the usual port of that sensor first (the default of a new block). */
+const sensorOpts = (usual) => () => {
+  const port = ports.usual?.[usual] ?? usual; // the model may plug that sensor elsewhere
+  const first = ports.sensor.find((o) => o[1] === String(port)) ?? ports.sensor[0];
+  return [first, ...ports.sensor.filter((o) => o !== first)];
+};
 const NOTE_OPTS = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'].map((n) => [
   `%{BKY_NXT_NOTE_${n[0]}} ${n[1]}`,
   n,
@@ -113,6 +119,38 @@ const BLOCKS = [
     args0: [{ type: 'field_dropdown', name: 'DIR', options: [['%{BKY_NXT_LEFT}', '-1'], ['%{BKY_NXT_RIGHT}', '1']] }, num('SPEED'), num('SECS')],
     previousStatement: null, nextStatement: null, colour: COLORS.move, inputsInline: true,
     tooltip: '%{BKY_NXT_TURN_FOR_TOOLTIP}',
+  },
+  // by distance and angle: exact with rotation sensors (the wheels' degrees),
+  // estimated from time on models without them
+  {
+    type: 'nxt_drive_rot',
+    message0: '%{BKY_NXT_DRIVE_ROT}',
+    args0: [{ type: 'field_dropdown', name: 'DIR', options: [['%{BKY_NXT_FORWARD}', '1'], ['%{BKY_NXT_BACKWARD}', '-1']] }, num('ROT'), num('SPEED')],
+    previousStatement: null, nextStatement: null, colour: COLORS.move, inputsInline: true,
+    tooltip: '%{BKY_NXT_DRIVE_ROT_TOOLTIP}',
+  },
+  {
+    type: 'nxt_turn_deg',
+    message0: '%{BKY_NXT_TURN_DEG}',
+    args0: [{ type: 'field_dropdown', name: 'DIR', options: [['%{BKY_NXT_LEFT}', '-1'], ['%{BKY_NXT_RIGHT}', '1']] }, num('ANGLE'), num('SPEED')],
+    previousStatement: null, nextStatement: null, colour: COLORS.move, inputsInline: true,
+    tooltip: '%{BKY_NXT_TURN_DEG_TOOLTIP}',
+  },
+  // steering like the SPIKE / EV3 apps: 0 straight, ±50 one wheel stands, ±100 spin on the spot
+  {
+    type: 'nxt_steer',
+    message0: '%{BKY_NXT_STEER}',
+    args0: [num('STEERING'), num('SPEED')],
+    previousStatement: null, nextStatement: null, colour: COLORS.move, inputsInline: true,
+    tooltip: '%{BKY_NXT_STEER_TOOLTIP}',
+  },
+  // a block of an imported LEGO program that Zibrick has no counterpart for: does nothing
+  {
+    type: 'lego_unknown',
+    message0: '%{BKY_LEGO_UNKNOWN}',
+    args0: [{ type: 'field_label_serializable', name: 'OP', text: '' }],
+    previousStatement: null, nextStatement: null, colour: '#5b5b66',
+    tooltip: '%{BKY_LEGO_UNKNOWN_TOOLTIP}',
   },
   {
     type: 'nxt_tracks',
@@ -171,27 +209,27 @@ const BLOCKS = [
   {
     type: 'nxt_touch',
     message0: '%{BKY_NXT_TOUCH}',
-    args0: [{ type: 'field_dropdown', name: 'PORT', options: PORT_OPTS }],
+    args0: [{ type: 'field_dropdown', name: 'PORT', options: sensorOpts(0) }],
     output: 'Boolean', colour: COLORS.sensor,
   },
   {
     type: 'nxt_distance',
     message0: '%{BKY_NXT_DISTANCE}',
-    args0: [{ type: 'field_dropdown', name: 'PORT', options: [['4', '3'], ['1', '0'], ['2', '1'], ['3', '2']] }],
+    args0: [{ type: 'field_dropdown', name: 'PORT', options: sensorOpts(3) }],
     output: 'Number', colour: COLORS.sensor,
     tooltip: '%{BKY_NXT_DISTANCE_TOOLTIP}',
   },
   {
     type: 'nxt_gyro',
     message0: '%{BKY_NXT_GYRO}',
-    args0: [{ type: 'field_dropdown', name: 'PORT', options: [['2', '1'], ['1', '0'], ['3', '2'], ['4', '3']] }],
+    args0: [{ type: 'field_dropdown', name: 'PORT', options: sensorOpts(1) }],
     output: 'Number', colour: COLORS.sensor,
     tooltip: '%{BKY_NXT_GYRO_TOOLTIP}',
   },
   {
     type: 'nxt_infrared',
     message0: '%{BKY_NXT_INFRARED}',
-    args0: [{ type: 'field_dropdown', name: 'PORT', options: [['4', '3'], ['1', '0'], ['2', '1'], ['3', '2']] }],
+    args0: [{ type: 'field_dropdown', name: 'PORT', options: sensorOpts(3) }],
     output: 'Number', colour: COLORS.sensor,
     tooltip: '%{BKY_NXT_INFRARED_TOOLTIP}',
   },
@@ -199,7 +237,7 @@ const BLOCKS = [
     type: 'nxt_light',
     message0: '%{BKY_NXT_LIGHT}',
     args0: [
-      { type: 'field_dropdown', name: 'PORT', options: [['3', '2'], ['1', '0'], ['2', '1'], ['4', '3']] },
+      { type: 'field_dropdown', name: 'PORT', options: sensorOpts(2) },
       { type: 'field_dropdown', name: 'LED', options: [['%{BKY_NXT_ON}', 'lightActive'], ['%{BKY_NXT_OFF}', 'lightAmbient']] },
     ],
     output: 'Number', colour: COLORS.sensor,
@@ -207,21 +245,21 @@ const BLOCKS = [
   {
     type: 'nxt_on_line',
     message0: '%{BKY_NXT_ON_LINE}',
-    args0: [{ type: 'field_dropdown', name: 'PORT', options: [['3', '2'], ['1', '0'], ['2', '1'], ['4', '3']] }],
+    args0: [{ type: 'field_dropdown', name: 'PORT', options: sensorOpts(2) }],
     output: 'Boolean', colour: COLORS.sensor,
     tooltip: '%{BKY_NXT_ON_LINE_TOOLTIP}',
   },
   {
     type: 'nxt_sound_level',
     message0: '%{BKY_NXT_SOUND_LEVEL}',
-    args0: [{ type: 'field_dropdown', name: 'PORT', options: [['2', '1'], ['1', '0'], ['3', '2'], ['4', '3']] }],
+    args0: [{ type: 'field_dropdown', name: 'PORT', options: sensorOpts(1) }],
     output: 'Number', colour: COLORS.sensor,
   },
   {
     type: 'nxt_color_is',
     message0: '%{BKY_NXT_COLOR_IS}',
     args0: [
-      { type: 'field_dropdown', name: 'PORT', options: [['3', '2'], ['1', '0'], ['2', '1'], ['4', '3']] },
+      { type: 'field_dropdown', name: 'PORT', options: sensorOpts(2) },
       { type: 'field_dropdown', name: 'COLOR', options: COLOR_OPTS },
     ],
     output: 'Boolean', colour: COLORS.sensor,
@@ -333,6 +371,10 @@ const GENERATORS = {
   nxt_drive: (b) => `await api.drive(${f(b, 'DIR')} * (${val(b, 'SPEED', '50')}));\n`,
   nxt_drive_for: (b) => `await api.driveFor(${f(b, 'DIR')} * (${val(b, 'SPEED', '50')}), ${val(b, 'SECS', '1')});\n`,
   nxt_turn_for: (b) => `await api.turnFor(${f(b, 'DIR')} * (${val(b, 'SPEED', '50')}), ${val(b, 'SECS', '1')});\n`,
+  nxt_drive_rot: (b) => `await api.driveRot(${f(b, 'DIR')} * (${val(b, 'SPEED', '50')}), ${val(b, 'ROT', '1')});\n`,
+  nxt_turn_deg: (b) => `await api.turnDeg(${f(b, 'DIR')} * (${val(b, 'SPEED', '50')}), ${val(b, 'ANGLE', '90')});\n`,
+  nxt_steer: (b) => `await api.steer(${val(b, 'STEERING', '0')}, ${val(b, 'SPEED', '50')});\n`,
+  lego_unknown: (b) => `// not imported: ${String(f(b, 'OP')).replace(/[^\w-]/g, '')}\n`,
   nxt_tracks: (b) => `await api.tracks(${val(b, 'LEFT')}, ${val(b, 'RIGHT')});\n`,
   nxt_stop: () => 'await api.stop();\n',
   nxt_action: (b) => `await api.action(${f(b, 'LONG')});\n`,

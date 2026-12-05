@@ -16,14 +16,14 @@
               <tr v-if="conn.device?.btAddress"><td class="text-grey">Bluetooth</td><td>{{ conn.device?.btAddress ?? '—' }}</td></tr>
               <tr v-if="conn.firmware?.firmware"><td class="text-grey">{{ $t('brick.firmware') }}</td><td>{{ conn.firmware?.firmware ?? '—' }}</td></tr>
               <tr v-if="conn.firmware?.protocol"><td class="text-grey">{{ $t('brick.protocol') }}</td><td>{{ conn.firmware?.protocol ?? '—' }}</td></tr>
-              <tr v-if="conn.can('battery')"><td class="text-grey">{{ $t('brick.battery') }}</td><td>{{ conn.batteryMv != null ? $t('common.volts', { v: (conn.batteryMv / 1000).toFixed(2) }) : '—' }}</td></tr>
+              <tr v-if="conn.can('battery|batteryPct')"><td class="text-grey">{{ $t('brick.battery') }}</td><td>{{ conn.battery?.text ?? '—' }}</td></tr>
               <tr v-if="conn.device?.freeFlash != null"><td class="text-grey">{{ $t('brick.free') }}</td><td>{{ conn.device?.freeFlash != null ? $t('common.kb', { v: (conn.device.freeFlash / 1024).toFixed(1) }) : '—' }}</td></tr>
               <tr><td class="text-grey">{{ $t('brick.channel') }}</td><td>{{ conn.transportLabel || '—' }}</td></tr>
             </tbody>
           </q-markup-table>
         </q-card-section>
         <q-card-section v-if="conn.can('rename')" class="row q-gutter-sm items-center">
-          <q-input v-model="newName" dense outlined :label="$t('brick.newName')" maxlength="15" class="col" />
+          <q-input v-model="newName" dense outlined :label="$t('brick.newName', { n: conn.brick.nameMax ?? 15 })" :maxlength="conn.brick.nameMax ?? 15" class="col" />
           <q-btn color="primary" :label="$t('brick.rename')" :disable="!conn.connected || !newName" @click="rename" />
         </q-card-section>
       </q-card>

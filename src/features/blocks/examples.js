@@ -1,5 +1,6 @@
 // Starter programs (Blockly JSON serialization), built with tiny helpers.
 // Each entry is a function so texts inside the blocks follow the current language.
+// Sensor blocks leave PORT out: the block's default is the usual port on the selected model.
 import { t } from '@/i18n/index.js';
 
 const num = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
@@ -37,7 +38,7 @@ export const EXAMPLES = {
       B('nxt_forever', {}, {
         DO: stack(
           ifElse(
-            compare('LT', val(B('nxt_distance', { PORT: '3' })), num(25)),
+            compare('LT', val(B('nxt_distance')), num(25)),
             [B('nxt_stop'), B('nxt_note', { NOTE: 'A4' }, { MS: num(150) }), driveFor(-1, 50, 0.5), turnFor(1, 50, 0.75)],
             [B('nxt_drive', { DIR: '1' }, { SPEED: num(50) })],
           ),
@@ -51,7 +52,7 @@ export const EXAMPLES = {
       B('nxt_forever', {}, {
         DO: stack(
           B('nxt_drive', { DIR: '1' }, { SPEED: num(60) }),
-          B('nxt_wait_until', {}, { COND: val(B('nxt_touch', { PORT: '0' })) }),
+          B('nxt_wait_until', {}, { COND: val(B('nxt_touch')) }),
           B('nxt_say', {}, { TEXT: txt(t('examples.ouch')) }),
           driveFor(-1, 50, 0.7),
           turnFor(-1, 50, 0.5),
@@ -65,7 +66,7 @@ export const EXAMPLES = {
       B('nxt_forever', {}, {
         DO: stack(
           ifElse(
-            B('nxt_on_line', { PORT: '2' }),
+            B('nxt_on_line'),
             [B('nxt_tracks', {}, { LEFT: num(50), RIGHT: num(10) })],
             [B('nxt_tracks', {}, { LEFT: num(10), RIGHT: num(50) })],
           ),
@@ -78,10 +79,10 @@ export const EXAMPLES = {
     start(30, 30,
       B('nxt_forever', {}, {
         DO: stack(
-          B('nxt_wait_until', {}, { COND: val(compare('GT', val(B('nxt_sound_level', { PORT: '1' })), num(60))) }),
+          B('nxt_wait_until', {}, { COND: val(compare('GT', val(B('nxt_sound_level')), num(60))) }),
           B('nxt_drive', { DIR: '1' }, { SPEED: num(50) }),
           B('nxt_wait', {}, { SECS: num(0.5) }),
-          B('nxt_wait_until', {}, { COND: val(compare('GT', val(B('nxt_sound_level', { PORT: '1' })), num(60))) }),
+          B('nxt_wait_until', {}, { COND: val(compare('GT', val(B('nxt_sound_level')), num(60))) }),
           B('nxt_stop'),
           B('nxt_wait', {}, { SECS: num(0.5) }),
         ),

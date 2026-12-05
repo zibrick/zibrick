@@ -39,7 +39,7 @@ let raf = 0;
 watch(
   () => drive.robot,
   (r) => {
-    if (brick) brick.drive = { left: r.left, right: r.right, dirLeft: r.dirLeft, dirRight: r.dirRight };
+    if (brick) brick.drive = { left: r.left, right: r.right, dirLeft: r.dirLeft, dirRight: r.dirRight, wheel: r.wheel, axle: r.axle };
   },
   { immediate: true },
 );

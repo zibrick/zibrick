@@ -22,6 +22,7 @@ export default {
     "stopAll": "Stop everything (Esc)"
   },
   "blocks": {
+    "backup": "Download all programs (backup)",
     "code": "Code",
     "defaultProject": "My program",
     "delete": "Delete project",
@@ -30,10 +31,12 @@ export default {
     "export": "Download project",
     "focus": "Fullscreen coding",
     "focusExit": "Exit fullscreen coding (Esc)",
-    "icons": "Icons mode",
-    "iconsCaption": "For kids who can’t read yet",
-    "iconsHint": "Icons mode: blocks with pictures instead of words, only simple blocks",
-    "import": "Open project",
+    "icons": "Emoji blocks",
+    "iconsCaption": "Blocks with emoji instead of words",
+    "iconsHint": "Emoji: the same blocks with pictures instead of words, only simple ones",
+    "import": "Open a program, a backup or a LEGO app file (.llsp3, .lms, .lmsp)",
+    "modeBlocks": "Blocks",
+    "modeBlocksCaption": "Blocks with words",
     "new": "New project",
     "newName": "New name",
     "openError": "Couldn't open: {msg}",
@@ -42,13 +45,24 @@ export default {
     "project": "Project",
     "projectN": "Project {n}",
     "projectName": "Project name",
+    "restored": "Programs added from the backup: {n}. Already here: {skipped}.",
     "running": "Program running",
     "showCode": "Show JavaScript code",
+    "showPython": "Show the MicroPython code for the hub",
     "slowdown": "Slow motion: {v} ms",
     "slowdownHint": "Slow motion: pause after every block ({v} ms) to see which block is running",
     "speak": "Speak aloud",
     "speakHint": "The “say” block speaks the text aloud",
-    "start": "Start"
+    "start": "Start",
+    "wheelAxle": "Between the wheels",
+    "wheelDiameter": "Wheel diameter",
+    "wheelLeft": "Left wheel",
+    "wheelRight": "Right wheel",
+    "wheelSize": "Wheel size",
+    "wheelSizeHint": "Turns by angle are computed from these. If the robot turns too little, make the distance between the wheels larger; too much — smaller.",
+    "wheelSizeReset": "Reset",
+    "wheels": "Wheels",
+    "wheelsHint": "Which ports the wheel motors are on, and their size for turns by angle"
   },
   "brick": {
     "battery": "Battery",
@@ -62,7 +76,7 @@ export default {
     "log": "Log",
     "model": "Model",
     "name": "Name",
-    "newName": "New name (up to 15 characters)",
+    "newName": "New name (up to {n} characters)",
     "packets": "Packet log",
     "packetsHint": "What goes to the robot (→) and comes back (←). Copy it and send it to the developers if something does not work.",
     "protocol": "Protocol",
@@ -73,12 +87,17 @@ export default {
     "vibrate": "Vibrate when the NXT asks"
   },
   "colors": {
+    "azure": "light blue",
     "black": "black",
     "blue": "blue",
     "brown": "brown",
     "green": "green",
+    "magenta": "magenta",
     "none": "no color",
+    "orange": "orange",
+    "purple": "purple",
     "red": "red",
+    "turquoise": "turquoise",
     "white": "white",
     "yellow": "yellow"
   },
@@ -87,6 +106,7 @@ export default {
     "kb": "{v} KB",
     "no": "no",
     "notConnected": "not connected",
+    "ok": "OK",
     "refresh": "Refresh",
     "seconds": "{v} s",
     "stop": "Stop",
@@ -139,12 +159,12 @@ export default {
     "tiltToggle": "Phone tilt (like MINDdroid)"
   },
   "examples": {
-    "avoid": "Obstacle avoidance (ultrasonic, port 4)",
-    "bumper": "Bumper (touch, port 1)",
-    "clap": "Clap: start and stop (sound, port 2)",
+    "avoid": "Obstacle avoidance (distance sensor)",
+    "bumper": "Bumper (touch sensor)",
+    "clap": "Clap: start and stop (sound sensor)",
     "dance": "Melody and dance",
     "done": "Done!",
-    "line": "Line following (light, port 3)",
+    "line": "Line following (light sensor)",
     "ouch": "Ouch!",
     "square": "Square",
     "squareSay": "Driving a square"
@@ -196,6 +216,7 @@ export default {
   "kits": {
     "applied": "Set: {kit}. Sensor ports and robot model configured",
     "black": "Black: {v}",
+    "boost17101": "LEGO BOOST Creative Toolbox (17101)",
     "calibrateHint": "For line following: put the sensor over the line, press “Black”; over the floor, press “White”.",
     "edu9797": "MINDSTORMS Education NXT (9797)",
     "ev3edu45544": "MINDSTORMS EV3 Education (45544)",
@@ -205,8 +226,31 @@ export default {
     "nxt8547": "MINDSTORMS NXT 2.0 (8547)",
     "other": "Other / custom",
     "reset": "Set up ports",
+    "ri51515": "MINDSTORMS Robot Inventor (51515)",
+    "spike45345": "SPIKE Essential (45345)",
+    "spike45678": "SPIKE Prime (45678)",
     "threshold": "threshold {v} %",
+    "wedo45300": "LEGO Education WeDo 2.0 (45300)",
     "white": "White: {v}"
+  },
+  "legoImport": {
+    "all": "Everything has a counterpart in Zibrick.",
+    "badPorts": "The program uses ports {list}, which {model} doesn’t have: those blocks now show the first port. Choose the right ports in them.",
+    "check": "Check the motor and sensor ports before running: Zibrick uses the robot settings for the wheels and speeds close to the LEGO app.",
+    "missing": "Not imported (grey ⚠️ blocks, they do nothing): {list}.",
+    "python": "This is a Python program. Zibrick can open only block programs from the LEGO apps for now.",
+    "result": "{converted} of {total} blocks of the LEGO program were converted.",
+    "title": "Imported: {name}"
+  },
+  "legoRemote": {
+    "car": "Car",
+    "carHint": "Left buttons: forward and back, right buttons: turn (+ right). Red: stop, green: action.",
+    "connect": "Connect",
+    "disconnect": "Disconnect the remote",
+    "hint": "The Powered Up remote drives any robot in Zibrick. Press its green button, then Connect.",
+    "tank": "Tank",
+    "tankHint": "Left buttons: left wheels, right buttons: right wheels. Red: stop, green: action.",
+    "title": "LEGO remote (88010)"
   },
   "log": {
     "brickInfo": "Brick \"{name}\", {addr}",
@@ -227,6 +271,17 @@ export default {
     "programStopped": "Program stopped",
     "started": "Started: {name}",
     "uploaded": "Uploaded {name} ({n} bytes)"
+  },
+  "lwp3": {
+    "hubs": {
+      "boost": "BOOST Move Hub",
+      "cityhub": "City Hub",
+      "remote": "Powered Up remote",
+      "technichub": "Technic Hub"
+    },
+    "isRemote": "This is the Powered Up remote. Connect the robot first, then the remote on the Drive tab.",
+    "notRemote": "This is a LEGO hub, not the remote. Connect hubs with the Connect button at the top.",
+    "wrongHub": "This is a {hub}. Choose it in the list of models and connect again."
   },
   "macro": {
     "events": "{n} event | {n} events",
@@ -282,8 +337,10 @@ export default {
     "logError": "Program: {msg}",
     "noConnection": "Not connected to the robot: commands go nowhere",
     "noStart": "There is no “when Start is pressed” block",
+    "onHub": "The program runs on the hub. Stop ends it.",
     "owner": "program",
-    "stopped": "Stopped"
+    "stopped": "Stopped",
+    "uploading": "Uploading the program to the hub…"
   },
   "pwa": {
     "later": "Later",
@@ -292,12 +349,26 @@ export default {
     "update": "Update",
     "updateAvailable": "A new version of Zibrick is available"
   },
+  "pybricks": {
+    "noAnswer": "The hub did not answer.",
+    "noRepl": "The hub did not open the Pybricks prompt (REPL). Restart the hub and try again.",
+    "update": "This Pybricks is too old: update it at code.pybricks.com (version 3.3 or newer).",
+    "wrongHub": "This is a {hub}. Choose the matching model in the list and connect again."
+  },
   "robots": {
+    "boostbase": "BOOST: driving base (Vernie, M.T.R.4)",
+    "citybase": "City Hub: two motors (A left, B right)",
     "custom": "Custom model (B+C, action A)",
     "mibalance": "Self-balancing robot",
-    "mirover": "Rover"
+    "mirover": "Rover",
+    "spikebase": "Driving base (SPIKE)",
+    "technicbase": "Technic: two motors (A left, B right)",
+    "wedobase": "WeDo 2.0: motors on A (left) and B (right)"
   },
   "sensorTypes": {
+    "boostColor": "Color & Distance sensor: color",
+    "boostDistance": "Color & Distance sensor: distance",
+    "boostLight": "Color & Distance sensor: reflected light",
     "colorAmbient": "Color: ambient light",
     "colorBlue": "Color: blue lamp",
     "colorFull": "Color (NXT 2.0)",
@@ -311,13 +382,20 @@ export default {
     "infrared": "Infrared: proximity (%)",
     "lightActive": "Light (lamp on)",
     "lightAmbient": "Light (ambient)",
+    "motorAngle": "Motor (angle)",
     "raw": "Raw (any analog sensor)",
     "soundDb": "Sound (dB)",
     "soundDba": "Sound (dBA)",
+    "spikeColor": "Color sensor (color)",
+    "spikeDistance": "Distance sensor",
+    "spikeForce": "Force sensor",
+    "spikeLight": "Color sensor (brightness)",
     "temperature": "Temperature (RCX 9749)",
     "touch": "Touch",
     "touchCount": "Touch (press counter)",
-    "ultrasonic": "Ultrasonic"
+    "ultrasonic": "Ultrasonic",
+    "wedoMotion": "WeDo motion sensor (distance)",
+    "wedoTilt": "WeDo tilt sensor"
   },
   "sensorValues": {
     "cm": "{v} cm",
@@ -361,6 +439,15 @@ export default {
     "silence": "Silence",
     "tone": "Tone"
   },
+  "spike": {
+    "nameTooLong": "The name is too long (at most {n} bytes)",
+    "noAnswer": "The hub did not answer",
+    "refused": "The hub refused: {what}",
+    "simRuns": "The simulated hub runs the blocks in the browser",
+    "whatName": "rename",
+    "whatStart": "program start",
+    "whatUpload": "program upload"
+  },
   "tabs": {
     "blocks": "Programs",
     "brick": "Brick",
@@ -375,7 +462,6 @@ export default {
   "test": {
     "again": "Test again",
     "back": "Turn backward",
-    "battery": "Battery {v} V",
     "beep": "Beep",
     "connectFirst": "Connect the robot (Connect button at the top) to test it. The simulator works too.",
     "forward": "Turn forward",
@@ -385,6 +471,36 @@ export default {
     "motorOk": "Turns: the tachometer counted the rotation",
     "sensorOk": "Works!",
     "sensorsHint": "No tick? The sensor is probably in another port or its cable is loose. “What goes where?” shows the right ports."
+  },
+  "tiles": {
+    "addHere": "Put a tile here",
+    "deleteRow": "Delete the row",
+    "mode": "Tiles",
+    "modeCaption": "For those who can’t read yet: a program of big pictures",
+    "modeHint": "Tiles: big pictures in a row, for the youngest",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "newRow": "New row",
+    "notTiles": "This program is made of blocks that have no tiles. Open it in the block editor or start a new one.",
+    "noteNames": "C D E F G A B C",
+    "openInBlocks": "Open in blocks",
+    "t": {
+      "action": "Action",
+      "back": "Back",
+      "color": "Wait for a color",
+      "forever": "Repeat forever",
+      "forward": "Forward",
+      "left": "Turn left",
+      "motor": "Turn a motor",
+      "near": "Wait until something is close",
+      "note": "Play a note",
+      "repeat": "Repeat",
+      "right": "Turn right",
+      "sound": "Play a sound",
+      "stop": "Stop",
+      "touch": "Wait for a press",
+      "wait": "Wait"
+    }
   },
   "wiring": {
     "attachment": "Attachment",
@@ -398,6 +514,7 @@ export default {
     "doColor": "Show it something colored",
     "doGyro": "Turn the robot around",
     "doLight": "Cover the sensor with your hand, then take it away",
+    "doMotor": "Turn the motor by hand",
     "doNone": "Nothing should be plugged in here",
     "doSound": "Clap your hands",
     "doTouch": "Press the button on the sensor",

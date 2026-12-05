@@ -9,7 +9,7 @@ const block = (type, inputs) => ({ kind: 'block', type, ...(inputs ? { inputs } 
 // What a block needs from the brick model (feature or 'sensor:<id>', see lib/bricks).
 // Blocks the model can't run are left out of the toolbox; empty categories vanish.
 export const BLOCK_NEEDS = {
-  nxt_drive: 'motors', nxt_drive_for: 'motors', nxt_turn_for: 'motors', nxt_tracks: 'motors', nxt_stop: 'motors',
+  nxt_drive: 'motors', nxt_drive_for: 'motors', nxt_turn_for: 'motors', nxt_drive_rot: 'motors', nxt_turn_deg: 'motors', nxt_steer: 'motors', nxt_tracks: 'motors', nxt_stop: 'motors',
   nxt_action: 'motors',
   nxt_motor_on: 'motors', nxt_motor_stop: 'motors', nxt_motor_rotate: 'tacho', nxt_motor_reset: 'tacho', nxt_motor_degrees: 'tacho',
   nxt_touch: 'sensor:touch', nxt_distance: 'sensor:ultrasonic', nxt_gyro: 'sensor:gyro', nxt_infrared: 'sensor:infrared', nxt_light: 'sensor:lightActive', nxt_on_line: 'sensor:lightActive',
@@ -24,7 +24,7 @@ export const BLOCK_NEEDS = {
  * `can(need)`: the brick model's capabilities (default: everything).
  * `color: false` hides the color sensor block (kits without that sensor).
  */
-export const toolbox = (icons = false, { color = true, can = () => true } = {}) =>
+export const toolbox = ({ icons = false, color = true, can = () => true } = {}) =>
   filterBlocks(icons ? iconsToolbox() : fullToolbox(), (type) => (color || type !== 'nxt_color_is') && can(BLOCK_NEEDS[type]));
 
 /** Keep blocks whose type passes `keep` (also the blocks nested in their inputs); drop emptied categories. */
@@ -47,6 +47,9 @@ const fullToolbox = () => ({
         block('nxt_start'),
         block('nxt_drive_for', { SPEED: n(50), SECS: n(1) }),
         block('nxt_turn_for', { SPEED: n(50), SECS: n(0.5) }),
+        block('nxt_drive_rot', { ROT: n(2), SPEED: n(50) }),
+        block('nxt_turn_deg', { ANGLE: n(90), SPEED: n(50) }),
+        block('nxt_steer', { STEERING: n(30), SPEED: n(50) }),
         block('nxt_drive', { SPEED: n(50) }),
         block('nxt_tracks', { LEFT: n(50), RIGHT: n(-50) }),
         block('nxt_stop'),
@@ -153,6 +156,8 @@ const iconsToolbox = () => ({
         block('nxt_start'),
         block('nxt_drive_for', { SPEED: n(50), SECS: n(1) }),
         block('nxt_turn_for', { SPEED: n(50), SECS: n(0.5) }),
+        block('nxt_drive_rot', { ROT: n(2), SPEED: n(50) }),
+        block('nxt_turn_deg', { ANGLE: n(90), SPEED: n(50) }),
         block('nxt_drive', { SPEED: n(50) }),
         block('nxt_stop'),
         block('nxt_action'),

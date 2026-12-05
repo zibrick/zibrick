@@ -52,10 +52,10 @@ describe('block programs', () => {
     await applyBlocklyLocale('ru', { icons: true });
     const ws = new Blockly.Workspace();
     expect(ws.newBlock('nxt_drive_for').toString()).toBe('🚗 ⬆️ 💨 ? ⏱️ ?');
-    const cats = toolbox(true).contents.map((c) => c.name);
+    const cats = toolbox({ icons: true }).contents.map((c) => c.name);
     expect(cats).not.toContain('%{BKY_NXT_CAT_MATH}');
     // every block of the icons toolbox loads
-    for (const c of toolbox(true).contents) for (const b of c.contents) Blockly.serialization.blocks.append(b, ws);
+    for (const c of toolbox({ icons: true }).contents) for (const b of c.contents) Blockly.serialization.blocks.append(b, ws);
     ws.dispose();
     await applyBlocklyLocale('en');
   });

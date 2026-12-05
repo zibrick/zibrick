@@ -76,7 +76,7 @@
                 <q-icon :name="checks[p - 1] ? 'check_circle' : 'radio_button_unchecked'" :color="checks[p - 1] ? 'positive' : 'grey'" size="md" />
               </q-item-section>
               <q-item-section>
-                <q-item-label>{{ $t('sensors.port', { p }) }}: {{ sensorName(p - 1) }}</q-item-label>
+                <q-item-label>{{ $t('sensors.port', { p: portName(conn.brick, p - 1) }) }}: {{ sensorName(p - 1) }}</q-item-label>
                 <q-item-label caption>{{ instruction(p - 1) }}</q-item-label>
               </q-item-section>
               <q-item-section side class="text-h6">{{ sensors.values[p - 1]?.display ?? '—' }}</q-item-section>
@@ -106,6 +106,7 @@
 import { ref, reactive, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { tr } from '@/i18n/index.js';
+import { portName } from '@/lib/bricks/index.js';
 import { useWiringWizard } from '@/composables/useWiringWizard.js';
 import { useConnectionStore } from '@/stores/connection.js';
 import { useDriveStore } from '@/stores/drive.js';

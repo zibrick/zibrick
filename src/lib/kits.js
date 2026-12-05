@@ -53,6 +53,57 @@ registerKit('ev3home31313', {
   robot: 'track3r',
 });
 
+// LEGO SPIKE Prime (45678): force, distance and color sensor, three motors. Every
+// port takes a motor or a sensor and the hub tells which, so the ports follow what
+// is plugged in; these are the simulator's places (wheels on A and B).
+registerKit('spike45678', {
+  title: 'kits.spike45678',
+  brick: 'spike',
+  sensors: ['none', 'none', 'ultrasonic', 'colorFull', 'touch', 'none'],
+  color: true,
+  robot: 'spikebase',
+});
+
+// LEGO MINDSTORMS Robot Inventor (51515): distance and color sensor, four motors, no force sensor.
+registerKit('ri51515', {
+  title: 'kits.ri51515',
+  brick: 'spike',
+  sensors: ['none', 'none', 'ultrasonic', 'colorFull', 'none', 'none'],
+  color: true,
+  robot: 'spikebase',
+});
+
+// LEGO SPIKE Essential (45345): small hub with 2 ports, two small motors, color sensor, 3×3 light.
+registerKit('spike45345', {
+  title: 'kits.spike45345',
+  brick: 'spikeEssential',
+  sensors: ['none', 'none'],
+  color: true,
+  robot: 'spikeessbase',
+});
+
+// LEGO BOOST Creative Toolbox (17101): Move Hub, Interactive Motor (D), Color & Distance sensor (C).
+registerKit('boost17101', {
+  title: 'kits.boost17101',
+  brick: 'boost',
+  sensors: ['colorFull', 'none'],
+  color: true,
+  robot: 'boostbase',
+});
+
+// The SPIKE sets again, for the hubs with the Pybricks firmware.
+registerKit('pybricks45678', { ...KITS.spike45678, brick: 'pybricksPrime', robot: 'pybricksbase' });
+registerKit('pybricks51515', { ...KITS.ri51515, brick: 'pybricksPrime', robot: 'pybricksbase' });
+registerKit('pybricks45345', { ...KITS.spike45345, brick: 'pybricksEssential', robot: 'pybricksessbase' });
+
+// LEGO Education WeDo 2.0 Core Set (45300): one motor, motion sensor, tilt sensor; two ports.
+registerKit('wedo45300', {
+  title: 'kits.wedo45300',
+  brick: 'wedo2',
+  sensors: ['none', 'ultrasonic'],
+  robot: 'wedobase',
+});
+
 // Anything else: every sensor and block available, ports set by hand.
 registerKit('other', {
   title: 'kits.other',

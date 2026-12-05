@@ -24,7 +24,7 @@
             :disable="!conn.connected"
             @update:model-value="(v) => motors.setPower(i, v)"
           />
-          <div class="row q-gutter-sm">
+          <div class="row q-gutter-sm preset-row">
             <q-btn dense outline label="-100" :disable="!conn.connected" @click="motors.setPower(i, -100)" />
             <q-btn dense outline label="-50" :disable="!conn.connected" @click="motors.setPower(i, -50)" />
             <q-btn dense color="negative" icon="stop" :disable="!conn.connected" @click="motors.setPower(i, 0)" />

@@ -30,7 +30,10 @@ export const useDriveStore = defineStore('drive', () => {
     tiltSensitivity: 1,
     // motor wiring found by the connection wizard; overrides the model's ports
     wiring: null, // { left, right, action, dirLeft, dirRight }
+    // wheel size per robot id, corrected by the user for turns by angle: { [robot]: { wheel, axle } }
+    size: {},
   });
+  settings.size ??= {};
   // the chosen robot must be buildable from the selected brick model;
   // each model remembers its own robot (and wiring) for when it is chosen again
   settings.byModel ??= {};
@@ -59,7 +62,7 @@ export const useDriveStore = defineStore('drive', () => {
     const { action, ...rest } = settings.wiring;
     settings.wiring = { ...rest, actionMotor: action };
   }
-  const robot = computed(() => ({ ...ROBOTS[settings.robot], ...(settings.wiring ?? {}) }));
+  const robot = computed(() => ({ ...ROBOTS[settings.robot], ...(settings.wiring ?? {}), ...(settings.size[settings.robot] ?? {}) }));
   // robot-specific controller setup (e.g. Mi balancing on/off): on connect and on change
   const setupRobot = () => conn.run((n) => robot.value.setup?.(n));
   watch(() => settings.robot, () => conn.connected && setupRobot());

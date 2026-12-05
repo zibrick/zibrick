@@ -15,6 +15,12 @@
 //   sensorDrivers?: { id: driver },      // the model's own sensor drivers (lib/sensors.js format)
 //   programExt?: ['rxe', …],             // program files the Files tab can start
 //   beta?: true,                         // not yet tested on real hardware: marked in the UI
+//   family: 'spike',                     // group in the model menu, see FAMILIES
+//   nameMax?: 15,                        // longest brick name for 'rename'
+//   portNames?: ['A', …],                // names of the sensor ports (default 1, 2, 3…)
+//   programFeatures?: ['motors', …],     // hubPrograms: what a program on the brick can do
+//                                        // beyond `features` (decides which blocks appear)
+//   hub?: { matrix, speaker },           // hubPrograms: what the brick has, for the MicroPython compiler
 // })
 //
 // CLIENT CONTRACT — what the app calls on conn.nxt (the connected client):
@@ -34,6 +40,7 @@
 //   sensors     sensor ports, Sensors tab
 //   tone        beep / notes, Sound tab
 //   battery     battery voltage
+//   batteryPct  battery charge in %, getBatteryPct() (SPIKE)
 //   soundFiles  playSoundFile(name, loop) — sound files stored on the brick
 //   files       listFiles, uploadFile, downloadFile, deleteFile — Files tab
 //   programs    startProgram, stopProgram, getCurrentProgramName
@@ -45,6 +52,9 @@
 //   sounds      playSound(n) — built-in sounds by number, 1..client.soundCount
 //   volume      setVolume(0..100 %)
 //   balance     setBalancing(on) — self-balancing robot mode
+//   hubPrograms block programs are compiled to MicroPython and run on the brick:
+//               runPython(code), stopHubProgram(), waitProgramEnd(signal), programRunning,
+//               onconsole(text), onprogram(running); runsBlocksLocally: simulator runs them here
 //   packetLog   client.traffic: last packets [{ dir: 'tx'|'rx', hex, at }] (new protocols, debugging)
 //
 // `need` in can()/brickHas(): a feature, 'sensor:<id>', 'a|b' (any of them) or an array (all).
@@ -56,6 +66,8 @@ export const CONTRACT = {
   tacho: ['getOutputState', 'resetMotorPosition'],
   tone: ['playTone', 'stopSound'],
   battery: ['getBatteryMv'],
+  batteryPct: ['getBatteryPct'],
+  hubPrograms: ['runPython', 'stopHubProgram', 'waitProgramEnd'],
   soundFiles: ['playSoundFile'],
   files: ['listFiles', 'uploadFile', 'downloadFile', 'deleteFile'],
   programs: ['startProgram', 'stopProgram', 'getCurrentProgramName'],
@@ -72,8 +84,17 @@ export const CONTRACT = {
 
 export const BRICKS = {};
 
+/** Families of models, in menu order: name shown as the group header (brand names, not translated). */
+export const FAMILIES = {
+  mindstorms: 'LEGO MINDSTORMS',
+  spike: 'LEGO SPIKE',
+  poweredup: 'LEGO Powered Up',
+  wedo: 'LEGO Education WeDo',
+  xiaomi: 'Xiaomi',
+};
+
 export function registerBrick(id, def) {
-  BRICKS[id] = { id, motorPorts: [], sensorPorts: 0, sensors: [], features: [], ...def };
+  BRICKS[id] = { id, family: 'other', motorPorts: [], sensorPorts: 0, sensors: [], features: [], ...def };
   BRICKS[id].features = new Set(BRICKS[id].features);
 }
 
@@ -88,4 +109,15 @@ export function brickHas(brick, need) {
   if (need.startsWith('sensor:')) return brick.sensors.includes(need.slice(7));
   return brick.features.has(need);
 }
+
+/** Can a block program do `need` on this model (on the brick itself for hubPrograms)? */
+export function brickCanProgram(brick, need) {
+  if (brickHas(brick, need)) return true;
+  if (!brick?.programFeatures || !need) return false;
+  const withProgram = { ...brick, features: new Set([...brick.features, ...brick.programFeatures]) };
+  return brickHas(withProgram, need);
+}
+
+/** Display name of sensor port `i` (0-based). */
+export const portName = (brick, i) => brick?.portNames?.[i] ?? String(i + 1);
 

@@ -5,3 +5,7 @@ export * from './registry.js';
 import './nxt.js';
 import './ev3.js';
 import './mirobot.js';
+import './spike.js';
+import './poweredup.js';
+import './pybricks.js';
+import './wedo2.js';

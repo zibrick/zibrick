@@ -26,6 +26,7 @@ export function sensorReacted(id, v, seen) {
   if (id.startsWith('color')) return range > 0;
   if (id.startsWith('gyro')) return range >= 15;
   if (id === 'infrared') return range >= 15;
+  if (id === 'motorAngle') return range >= 30;
   return false;
 }
 
@@ -73,6 +74,7 @@ export function useSensorChecks() {
     if (id.startsWith('color')) return t('wiring.doColor');
     if (id.startsWith('gyro')) return t('wiring.doGyro');
     if (id === 'infrared') return t('wiring.doUltrasonic');
+    if (id === 'motorAngle') return t('wiring.doMotor');
     return t('wiring.doNone');
   }
 

@@ -23,7 +23,7 @@
       <div v-for="p in sensors.settings.ports.length" :key="p" class="col-12 col-sm-6 col-lg-3">
         <q-card flat bordered>
           <q-card-section>
-            <div class="text-h6">{{ $t('sensors.port', { p }) }}</div>
+            <div class="text-h6">{{ $t('sensors.port', { p: portName(conn.brick, p - 1) }) }}</div>
             <q-select
               :model-value="sensors.settings.ports[p - 1]"
               :options="options"
@@ -81,6 +81,7 @@ import { ref, watch, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { tr } from '@/i18n/index.js';
+import { portName } from '@/lib/bricks/index.js';
 import { useSensorsStore } from '../../stores/sensors.js';
 import { useKitStore } from '../../stores/kit.js';
 import { KITS, kitsFor } from '../../lib/kits.js';
@@ -109,7 +110,7 @@ async function detectNow() {
   for (let p = 0; p < sensors.settings.ports.length; p++) if (sensors.settings.ports[p] !== 'none') await sensors.configure(p).catch(() => {});
   $q.notify({ message: changed ? t('sensors.detected', { n: changed }) : t('sensors.detectedSame'), timeout: 1500 });
 }
-const kitPorts = computed(() => (locale.value, kit.kit.sensors.map((s, i) => `${i + 1}: ${tr(sensors.label(s))}`).join(' · ')));
+const kitPorts = computed(() => (locale.value, kit.kit.sensors.map((s, i) => `${portName(conn.brick, i)}: ${tr(sensors.label(s))}`).join(' · ')));
 
 function calibrate(port, which) {
   const v = sensors.values[port]?.value;
@@ -132,7 +133,7 @@ watch(
 watch(recording, (on) => on && (recorded.value = []));
 
 function exportCsv() {
-  const head = ['time', ...[1, 2, 3, 4].map((p) => `port${p}_${sensors.settings.ports[p - 1]}`)];
+  const head = ['time', ...sensors.settings.ports.map((id, p) => `port${portName(conn.brick, p)}_${id}`)];
   const csv = [head, ...recorded.value].map((r) => r.map((v) => v ?? '').join(',')).join('\n');
   saveBlob('nxt-sensors.csv', csv, 'text/csv');
 }

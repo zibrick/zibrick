@@ -24,9 +24,9 @@
         @update:model-value="loadProject"
       />
 
-      <q-btn-dropdown flat dense icon="auto_stories" :label="compact ? undefined : $t('blocks.examples')" no-caps>
+      <q-btn-dropdown v-if="Object.keys(examples).length" flat dense icon="auto_stories" :label="compact ? undefined : $t('blocks.examples')" no-caps>
         <q-list>
-          <q-item v-for="(make, id) in EXAMPLES" :key="id" v-close-popup clickable @click="loadExample($t('examples.' + id), make())">
+          <q-item v-for="(make, id) in examples" :key="id" v-close-popup clickable @click="loadExample($t('examples.' + id), make())">
             <q-item-section>{{ $t('examples.' + id) }}</q-item-section>
           </q-item>
         </q-list>
@@ -36,17 +36,19 @@
 
       <!-- wide screens: every action as an icon button -->
       <template v-if="!compact">
-        <div class="row items-center no-wrap" style="width: 180px">
+        <div v-if="!onHub" class="row items-center no-wrap" style="width: 180px">
           <q-icon name="speed" class="q-mr-sm" />
           <q-slider v-model="program.settings.stepDelay" :min="0" :max="1000" :step="50" dense />
           <q-tooltip>{{ $t('blocks.slowdownHint', { v: program.settings.stepDelay }) }}</q-tooltip>
         </div>
-        <q-toggle v-model="program.settings.speak" icon="record_voice_over" dense><q-tooltip>{{ $t('blocks.speakHint') }}</q-tooltip></q-toggle>
-        <q-btn flat dense round icon="emoji_symbols" :color="program.settings.icons ? 'primary' : undefined" @click="program.settings.icons = !program.settings.icons">
-          <q-tooltip>{{ $t('blocks.iconsHint') }}</q-tooltip>
-        </q-btn>
+        <q-toggle v-if="!onHub" v-model="program.settings.speak" icon="record_voice_over" dense><q-tooltip>{{ $t('blocks.speakHint') }}</q-tooltip></q-toggle>
+        <q-btn-toggle v-model="program.settings.editor" :options="toggleOptions" flat dense toggle-color="primary" class="editor-toggle">
+          <template v-for="o in editorOptions" #[o.slot] :key="o.value">
+            <q-tooltip>{{ $t(o.hint) }}</q-tooltip>
+          </template>
+        </q-btn-toggle>
         <q-btn v-for="a in actions" :key="a.id" flat dense round :icon="a.icon" :color="a.active?.() ? 'primary' : undefined" @click="a.run">
-          <q-tooltip>{{ $t(a.label) }}</q-tooltip>
+          <q-tooltip>{{ $t(labelOf(a)) }}</q-tooltip>
         </q-btn>
         <q-btn v-if="focus" flat dense round icon="terminal" @click="sheet = true">
           <q-badge v-if="unread" color="negative" floating rounded>{{ unread }}</q-badge>
@@ -62,30 +64,29 @@
         <q-btn flat dense round icon="more_vert">
           <q-menu>
             <q-list style="min-width: 240px">
-              <q-item>
+              <q-item v-if="!onHub">
                 <q-item-section avatar><q-icon name="speed" /></q-item-section>
                 <q-item-section>
                   <q-item-label caption>{{ $t('blocks.slowdown', { v: program.settings.stepDelay }) }}</q-item-label>
                   <q-slider v-model="program.settings.stepDelay" :min="0" :max="1000" :step="50" dense />
                 </q-item-section>
               </q-item>
-              <q-item tag="label">
+              <q-item v-if="!onHub" tag="label">
                 <q-item-section avatar><q-icon name="record_voice_over" /></q-item-section>
                 <q-item-section>{{ $t('blocks.speak') }}</q-item-section>
                 <q-item-section side><q-toggle v-model="program.settings.speak" dense /></q-item-section>
               </q-item>
-              <q-item tag="label">
-                <q-item-section avatar><q-icon name="emoji_symbols" /></q-item-section>
+              <q-item v-for="o in editorOptions" :key="o.value" v-close-popup clickable :active="program.settings.editor === o.value" @click="program.settings.editor = o.value">
+                <q-item-section avatar><q-icon :name="o.icon" /></q-item-section>
                 <q-item-section>
-                  <q-item-label>{{ $t('blocks.icons') }}</q-item-label>
-                  <q-item-label caption>{{ $t('blocks.iconsCaption') }}</q-item-label>
+                  <q-item-label>{{ $t(o.label) }}</q-item-label>
+                  <q-item-label caption>{{ $t(o.caption) }}</q-item-label>
                 </q-item-section>
-                <q-item-section side><q-toggle v-model="program.settings.icons" dense /></q-item-section>
               </q-item>
               <q-separator />
               <q-item v-for="a in actions" :key="a.id" v-close-popup clickable @click="a.run">
                 <q-item-section avatar><q-icon :name="a.icon" :color="a.active?.() ? 'primary' : undefined" /></q-item-section>
-                <q-item-section>{{ $t(a.label) }}</q-item-section>
+                <q-item-section>{{ $t(labelOf(a)) }}</q-item-section>
               </q-item>
             </q-list>
           </q-menu>
@@ -94,12 +95,22 @@
       <q-btn flat dense round :icon="focus ? 'fullscreen_exit' : 'fullscreen'" :color="focus ? 'primary' : undefined" @click="toggleFocus">
         <q-tooltip>{{ focus ? $t('blocks.focusExit') : $t('blocks.focus') }}</q-tooltip>
       </q-btn>
-      <input ref="fileInput" type="file" accept=".json,.zibrick,.nxtblocks" hidden @change="importProject" />
+      <input ref="fileInput" type="file" accept=".json,.zibrick,.nxtblocks,.llsp3,.llsp,.lms,.lmsp" hidden @change="importProject" />
     </div>
 
     <div class="row no-wrap col">
-      <div ref="blocklyDiv" class="col blockly-host" />
-      <ProgramSide v-if="!useSheet" class="side q-pl-sm" :code="showCode ? code : ''" />
+      <div v-show="!tilesMode" ref="blocklyDiv" class="col blockly-host" />
+      <div v-if="tilesMode" class="col tiles-host">
+        <TileEditor v-if="tileProgram" :program="tileProgram" :can-program="tileCan" :ports="tilePorts" :running="runningTile" @change="saveTiles" />
+        <q-banner v-else rounded class="bg-grey-3 text-dark q-ma-md">
+          {{ $t('tiles.notTiles') }}
+          <template #action>
+            <q-btn flat no-caps :label="$t('tiles.openInBlocks')" @click="program.settings.editor = 'blocks'" />
+            <q-btn flat no-caps icon="add" :label="$t('blocks.new')" @click="newProject" />
+          </template>
+        </q-banner>
+      </div>
+      <ProgramSide v-if="!useSheet" class="side q-pl-sm" :code="showCode ? shownCode : ''" />
     </div>
 
     <q-dialog v-if="useSheet" v-model="sheet" position="bottom" seamless>
@@ -111,31 +122,118 @@
           <q-btn dense flat round icon="close" @click="sheet = false" />
         </q-bar>
         <q-card-section class="q-pt-none sheet-body">
-          <ProgramSide class="full-height" sheet :code="showCode ? code : ''" />
+          <ProgramSide class="full-height" sheet :code="showCode ? shownCode : ''" />
         </q-card-section>
+      </q-card>
+    </q-dialog>
+
+    <!-- hubs that run programs themselves: which ports the wheels are on -->
+    <q-dialog v-model="wheelsOpen">
+      <q-card style="min-width: 300px">
+        <q-card-section>
+          <div class="text-h6">{{ $t('blocks.wheels') }}</div>
+          <div class="text-caption text-grey">{{ $t('blocks.wheelsHint') }}</div>
+        </q-card-section>
+        <q-card-section v-if="onHub" class="row q-col-gutter-md">
+          <q-select v-model="wheelLeft" :options="motorOptions" emit-value map-options outlined dense class="col-6" :label="$t('blocks.wheelLeft')" />
+          <q-select v-model="wheelRight" :options="motorOptions" emit-value map-options outlined dense class="col-6" :label="$t('blocks.wheelRight')" />
+        </q-card-section>
+        <!-- turns by angle are computed from the wheel size: correct it if 90° is not a quarter turn -->
+        <q-card-section v-if="conn.can('tacho')" class="q-pt-none">
+          <div class="text-subtitle2">{{ $t('blocks.wheelSize') }}</div>
+          <div class="text-caption text-grey q-mb-sm">{{ $t('blocks.wheelSizeHint') }}</div>
+          <div class="row q-col-gutter-md">
+            <q-input v-model.number="wheelDiameter" type="number" step="0.1" min="1" outlined dense class="col-6" :label="$t('blocks.wheelDiameter')" suffix="cm" />
+            <q-input v-model.number="wheelAxle" type="number" step="0.1" min="1" outlined dense class="col-6" :label="$t('blocks.wheelAxle')" suffix="cm" />
+          </div>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn v-if="drive.settings.size[drive.settings.robot]" flat no-caps :label="$t('blocks.wheelSizeReset')" @click="delete drive.settings.size[drive.settings.robot]" />
+          <q-btn v-close-popup flat :label="$t('common.ok')" color="primary" />
+        </q-card-actions>
       </q-card>
     </q-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { ref, reactive, toRaw, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { Blockly, compile, lightTheme, darkTheme, lightIconsTheme, darkIconsTheme, applyBlocklyLocale, setBlockPorts } from './blocks.js';
-import { toolbox } from './toolbox.js';
+import { toolbox, BLOCK_NEEDS } from './toolbox.js';
+import { compilePython } from './python.js';
+import { isLegoFile } from '@/lib/legoimport.js';
+import { useDriveStore } from '../../stores/drive.js';
 import { EXAMPLES } from './examples.js';
+import { makeBackup, isBackup, mergeBackup, backupFileName } from '@/lib/backup.js';
 import { useProgramStore } from '../../stores/program.js';
 import { useKitStore } from '../../stores/kit.js';
 import { saveBlob } from '../../stores/files.js';
 import { useConnectionStore } from '../../stores/connection.js';
 import ProgramSide from './ProgramSide.vue';
+import TileEditor from './TileEditor.vue';
+import { projectToTiles, tilesProject, emptyProgram } from './tiles.js';
 
 const $q = useQuasar();
 const { t, locale } = useI18n();
 const program = useProgramStore();
 const kit = useKitStore();
 const conn = useConnectionStore();
+const drive = useDriveStore();
+// the model runs programs itself (SPIKE): they are compiled to MicroPython and uploaded
+const onHub = computed(() => conn.can('hubPrograms'));
+const python = ref({ code: '', starts: 0 });
+// only the examples whose every block the model can run
+const blockTypesOf = (json) => JSON.stringify(json).match(/"type":"nxt_\w+"/g)?.map((m) => m.slice(8, -1)) ?? [];
+const examples = computed(() =>
+  Object.fromEntries(
+    Object.entries(EXAMPLES).filter(([, make]) => {
+      const json = make();
+      return blockTypesOf(json).every((ty) => conn.canProgram(BLOCK_NEEDS[ty])) && (!tilesMode.value || projectToTiles(json));
+    }),
+  ),
+);
+
+// ---- tiles: the picture mode for the youngest (TileEditor), same projects ----
+// three editors for one project: blocks, blocks with emoji instead of words, tiles
+const editorOptions = [
+  { value: 'blocks', icon: 'extension', slot: 'e-blocks', label: 'blocks.modeBlocks', caption: 'blocks.modeBlocksCaption', hint: 'blocks.modeBlocksCaption' },
+  { value: 'icons', icon: 'emoji_symbols', slot: 'e-icons', label: 'blocks.icons', caption: 'blocks.iconsCaption', hint: 'blocks.iconsHint' },
+  { value: 'tiles', icon: 'apps', slot: 'e-tiles', label: 'tiles.mode', caption: 'tiles.modeCaption', hint: 'tiles.modeHint' },
+];
+// the toggle shows only the pictures (a `label` would be printed on the button)
+const toggleOptions = editorOptions.map(({ value, icon, slot }) => ({ value, icon, slot }));
+const tilesMode = computed(() => program.settings.editor === 'tiles');
+// what the tiles may use: the model's abilities and the kit's sensors (as the toolbox)
+const tileCan = (need) => conn.canProgram(need) && (kit.kit.color || need !== 'sensor:colorFull');
+const emojiMode = () => program.settings.editor === 'icons';
+let wsEmoji = null; // which messages the Blockly workspace was built with
+const tileProgram = ref(null); // null: this project has blocks that have no tile
+const runningTile = ref(null);
+const tilePorts = computed(() => ({
+  motor: conn.brick.motorPorts,
+  sensor: Array.from({ length: conn.brick.sensorPorts }, (_, i) => conn.brick.portNames?.[i] ?? String(i + 1)),
+  usual: (p) => conn.brick.usualSensorPorts?.[p] ?? p,
+}));
+// tiles are compiled through a workspace without a screen
+let headless = null;
+function saveTiles() {
+  if (!tileProgram.value) return;
+  const json = tilesProject(structuredClone(toRaw(tileProgram.value)));
+  program.projects[program.current] = json;
+  headless ??= new Blockly.Workspace();
+  headless.clear();
+  Blockly.serialization.workspaces.load(json, headless);
+  compileFrom(headless);
+}
+function loadTiles(json) {
+  const tiles = json ? projectToTiles(json) : emptyProgram();
+  // a saved project comes from the store as a reactive proxy, which structuredClone refuses
+  tileProgram.value = tiles ? reactive(structuredClone(toRaw(tiles))) : null;
+  if (tiles) saveTiles();
+}
+const shownCode = computed(() => (onHub.value ? python.value.code : code.value));
 
 const blocklyDiv = ref(null);
 const fileInput = ref(null);
@@ -159,14 +257,43 @@ watch(sheet, (open) => open && (seen.value = program.output.length));
 watch(() => program.output.length, (n) => sheet.value && (seen.value = n));
 
 // secondary actions: icon buttons on wide screens, a menu on phones
-const actions = [
+const allActions = [
   { id: 'new', icon: 'add', label: 'blocks.new', run: () => newProject() },
   { id: 'rename', icon: 'edit', label: 'brick.rename', run: () => renameProject() },
   { id: 'delete', icon: 'delete', label: 'blocks.delete', run: () => deleteProject() },
-  { id: 'code', icon: 'code', label: 'blocks.showCode', run: () => toggleCode(), active: () => showCode.value },
+  { id: 'code', icon: 'code', label: () => (onHub.value ? 'blocks.showPython' : 'blocks.showCode'), run: () => toggleCode(), active: () => showCode.value },
   { id: 'export', icon: 'download', label: 'blocks.export', run: () => exportProject() },
   { id: 'import', icon: 'upload', label: 'blocks.import', run: () => fileInput.value.click() },
+  { id: 'backup', icon: 'inventory_2', label: 'blocks.backup', run: () => exportAll() },
+  { id: 'wheels', icon: 'settings_input_component', label: 'blocks.wheels', run: () => (wheelsOpen.value = true), wheels: true },
 ];
+const labelOf = (a) => (typeof a.label === 'function' ? a.label() : a.label);
+const actions = computed(() => allActions.filter((a) => !a.wheels || onHub.value || conn.can('tacho')));
+
+// wheel ports for hub programs: stored like the wiring wizard's result
+const wheelsOpen = ref(false);
+const motorOptions = computed(() => conn.brick.motorPorts.map((label, value) => ({ label, value })));
+const wheel = (side) =>
+  computed({
+    get: () => drive.robot[side],
+    set: (v) => (drive.settings.wiring = { ...(drive.settings.wiring ?? {}), left: drive.robot.left, right: drive.robot.right, [side]: v }),
+  });
+const size = (key) =>
+  computed({
+    get: () => drive.robot[key],
+    set: (v) => {
+      if (!(Number(v) > 0)) return;
+      const id = drive.settings.robot;
+      drive.settings.size[id] = { wheel: drive.robot.wheel, axle: drive.robot.axle, ...drive.settings.size[id], [key]: Number(v) };
+    },
+  });
+const wheelDiameter = size('wheel');
+const wheelAxle = size('axle');
+// the Python program has the turn factor built in
+watch(() => [drive.robot.wheel, drive.robot.axle], () => onHub.value && saveNow());
+const wheelLeft = wheel('left');
+const wheelRight = wheel('right');
+watch(() => [drive.robot.left, drive.robot.right], () => saveNow());
 
 function toggleCode() {
   showCode.value = !showCode.value;
@@ -181,17 +308,27 @@ const projectNames = computed(() => {
 
 
 function theme() {
-  if (program.settings.icons) return $q.dark.isActive ? darkIconsTheme : lightIconsTheme;
+  if (wsEmoji) return $q.dark.isActive ? darkIconsTheme : lightIconsTheme;
   return $q.dark.isActive ? darkTheme : lightTheme;
 }
 
 function saveNow() {
+  if (tilesMode.value) return saveTiles();
   if (!ws || loading) return;
   program.projects[program.current] = Blockly.serialization.workspaces.save(ws);
-  code.value = compile(ws);
+  compileFrom(ws);
+}
+
+function compileFrom(workspace) {
+  code.value = compile(workspace);
+  if (onHub.value) {
+    const r = drive.robot;
+    python.value = compilePython(workspace, { ...conn.brick.hub, left: r.left, right: r.right, wheel: r.wheel, axle: r.axle, actionMotor: r.actionMotor, lightThreshold: kit.lightThreshold });
+  }
 }
 
 function loadJson(json) {
+  if (tilesMode.value) return loadTiles(json);
   loading = true;
   try {
     ws.clear();
@@ -204,7 +341,8 @@ function loadJson(json) {
 
 function loadProject(name) {
   if (program.running) program.stop();
-  loadJson(program.projects[name] ?? EXAMPLES.square());
+  // a project not saved yet: an empty row of tiles, or the square example in blocks
+  loadJson(program.projects[name] ?? (tilesMode.value ? null : EXAMPLES.square()));
 }
 
 function loadExample(name, json) {
@@ -254,7 +392,9 @@ async function importProject(e) {
   e.target.value = '';
   if (!f) return;
   try {
+    if (isLegoFile(f.name)) return await importLego(f);
     const json = JSON.parse(await f.text());
+    if (isBackup(json)) return restoreBackup(json);
     program.current = f.name.replace(/\.(json|zibrick|nxtblocks)$/, '');
     loadJson(json);
   } catch (err) {
@@ -262,12 +402,55 @@ async function importProject(e) {
   }
 }
 
+// a program from LEGO's apps (SPIKE, Robot Inventor, EV3 Classroom): converted to blocks
+async function importLego(f) {
+  const { readLegoFile, scratchToBlockly } = await import('@/lib/legoimport.js');
+  const lego = await readLegoFile(new Uint8Array(await f.arrayBuffer()), f.name);
+  if (lego.kind === 'python') {
+    $q.dialog({ title: lego.name, message: t('legoImport.python') });
+    return;
+  }
+  const { json, total, converted, missing, badPorts } = scratchToBlockly(lego.project, {
+    motorPorts: conn.brick.motorPorts.length,
+    sensorPorts: conn.brick.sensorPorts.length,
+  });
+  saveNow();
+  let name = lego.name;
+  for (let i = 2; program.projects[name]; i++) name = `${lego.name} (${i})`;
+  program.projects[name] = json;
+  program.current = name;
+  // the tile editor shows only programs made of tiles; LEGO programs open in blocks
+  if (tilesMode.value && !projectToTiles(json)) program.settings.editor = 'blocks';
+  else loadJson(json);
+  const lost = Object.entries(missing).map(([op, n]) => `${op.replace(/^(flipper|horizontal|ev3)[a-z]*_/, '')}${n > 1 ? ` ×${n}` : ''}`);
+  $q.dialog({
+    title: t('legoImport.title', { name }),
+    message: [t('legoImport.result', { converted, total }), lost.length ? t('legoImport.missing', { list: lost.join(', ') }) : t('legoImport.all'),
+      ...(badPorts.length ? [t('legoImport.badPorts', { list: [...new Set(badPorts.map((p) => p.slice(2)))].sort().join(', '), model: conn.brick.title })] : []),
+      t('legoImport.check')].join('\n\n'),
+    style: 'white-space: pre-line',
+  });
+}
+
+// all programs in one file, opened again with the same "Open" button
+function exportAll() {
+  saveNow();
+  saveBlob(backupFileName(), JSON.stringify(makeBackup(program.projects)), 'application/json');
+}
+
+function restoreBackup(json) {
+  saveNow();
+  const { added, skipped } = mergeBackup(program.projects, json);
+  $q.notify({ type: 'positive', message: t('blocks.restored', { n: added.length, skipped }) });
+}
+
 function runProgram() {
   saveNow();
   seen.value = 0;
   // on small screens show the simulator / output while the program runs
   if (useSheet.value && conn.isSim) sheet.value = true;
-  program.run(code.value, (id) => ws?.highlightBlock(id));
+  const highlight = tilesMode.value ? (id) => (runningTile.value = id) : (id) => ws?.highlightBlock(id);
+  program.run(code.value, highlight, { python: onHub.value ? python.value : undefined });
 }
 
 watch(
@@ -278,17 +461,18 @@ watch(
 // (Re)create the workspace: block texts are resolved when blocks are created,
 // so a language or icons-mode change means a fresh workspace.
 async function mountWorkspace() {
-  const icons = program.settings.icons;
+  const icons = emojiMode();
+  wsEmoji = icons;
   await applyBlocklyLocale(locale.value, { icons });
   setBlockPorts(conn.brick);
   if (!blocklyDiv.value) return; // unmounted while loading
   ws = Blockly.inject(blocklyDiv.value, {
-    toolbox: toolbox(icons, { color: kit.kit.color, can: conn.can }),
+    toolbox: toolbox({ icons, color: kit.kit.color, can: conn.canProgram }),
     renderer: 'zelos',
     theme: theme(),
     trashcan: true,
     grid: { spacing: 40, length: 2, colour: 'rgba(128,128,128,0.3)', snap: true },
-    // icons mode: bigger blocks for small fingers
+    // emoji blocks: bigger for small fingers
     zoom: { controls: true, wheel: true, startScale: ($q.screen.lt.sm ? 0.55 : 0.7) * (icons ? 1.2 : 1), maxScale: 2.5, minScale: 0.3, pinch: true },
     move: { scrollbars: true, drag: true, wheel: false },
   });
@@ -312,22 +496,34 @@ watch(
   () => [conn.brick.id, kit.kit.color],
   () => {
     setBlockPorts(conn.brick);
-    ws?.updateToolbox(toolbox(program.settings.icons, { color: kit.kit.color, can: conn.can }));
+    saveNow();
+    ws?.updateToolbox(toolbox({ icons: wsEmoji, color: kit.kit.color, can: conn.canProgram }));
   },
 );
 
+// another editor: the same project in it. Block texts are resolved when blocks
+// are created, so words ⇄ emoji means a fresh Blockly workspace.
 watch(
-  () => program.settings.icons,
-  async () => {
-    if (!ws) return;
+  () => program.settings.editor,
+  async (editor, before) => {
     if (program.running) program.stop();
     clearTimeout(saveTimer);
-    saveNow();
-    ws.dispose();
-    ws = null;
-    await mountWorkspace();
+    // keep the last edit of the editor being left (its debounced save may not have run)
+    if (before !== 'tiles' && ws && !loading) program.projects[program.current] = Blockly.serialization.workspaces.save(ws);
+    if (editor === 'tiles') {
+      tileProgram.value = null;
+      loadProject(program.current);
+    } else if (ws && wsEmoji === emojiMode()) {
+      loadProject(program.current);
+      nextTick(() => ws && Blockly.svgResize(ws));
+    } else {
+      ws?.dispose();
+      ws = null;
+      await mountWorkspace();
+    }
   },
 );
+watch(() => program.running, (on) => !on && (runningTile.value = null));
 
 // ---- fullscreen coding ----
 // The workspace covers the whole screen (header, navigation and the output
@@ -399,6 +595,12 @@ onBeforeUnmount(() => {
   min-width: 0;
   border: 1px solid rgba(128, 128, 128, 0.3);
   border-radius: 6px;
+  overflow: hidden;
+}
+.tiles-host {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid rgba(128, 128, 128, 0.3);
   overflow: hidden;
 }
 .side {

@@ -11,7 +11,15 @@ Drive and program robot construction kits straight from the browser — no insta
 | LEGO® MINDSTORMS® NXT | ✅ supported | Bluetooth (Web Serial), USB (WebUSB) |
 | LEGO® MINDSTORMS® EV3 | 🧪 beta | Bluetooth (Web Serial), USB (WebHID) |
 | Xiaomi Mi Robot Builder (Rover, self-balancing) | 🧪 beta | Bluetooth LE (Web Bluetooth) |
-| LEGO® SPIKE™ Prime / Essential / Robot Inventor | planned | — |
+| LEGO® SPIKE™ Prime / Essential / MINDSTORMS® Robot Inventor (SPIKE App 3 firmware) | 🧪 beta: sensors, block programs run on the hub | Bluetooth LE (Web Bluetooth) |
+| LEGO® BOOST Move Hub, Technic™ Hub, City Hub (LEGO firmware, Powered Up protocol) | 🧪 beta: live driving, motors, Color & Distance sensor | Bluetooth LE (Web Bluetooth) |
+| LEGO® SPIKE™ Prime / Essential / Robot Inventor with [Pybricks](https://pybricks.com) firmware | 🧪 beta: live driving, motors, sensors | Bluetooth LE (Web Bluetooth) |
+| LEGO® Education WeDo 2.0 | 🧪 beta: live driving, motors, motion and tilt sensor, sound | Bluetooth LE (Web Bluetooth) |
+
+The LEGO Powered Up remote (88010) can drive any of these robots: connect it on the Drive tab.
+
+Programs from LEGO's apps (`.llsp3`, `.llsp`, `.lms`, `.lmsp` block projects) open with **Open** on the Programs tab:
+blocks with a Zibrick counterpart are converted, the rest are marked.
 
 *Beta* means the driver follows the published protocol but hasn't been tried on many real robots yet.
 If something doesn't work, open the **Brick** tab, copy the packet log and [file an issue](https://github.com/zibrick/zibrick/issues/new/choose).
