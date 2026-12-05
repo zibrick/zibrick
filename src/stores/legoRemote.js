@@ -7,6 +7,7 @@ import { Lwp3BleTransport } from '../lib/lwp3.js';
 import { persistedReactive } from '../composables/persisted.js';
 import { useDriveStore } from './drive.js';
 import { useLogStore } from './log.js';
+import { track } from '../lib/analytics.js';
 
 export const useLegoRemoteStore = defineStore('legoRemote', () => {
   const drive = useDriveStore();
@@ -47,6 +48,7 @@ export const useLegoRemoteStore = defineStore('legoRemote', () => {
       r.onchange = onButtons;
       remote.value = r;
       state.connected = true;
+      track('brick_connect', { brick_model: 'legoRemote88010', brick_family: 'poweredup', connection: transport instanceof Lwp3BleTransport ? 'ble' : 'sim' });
       state.name = (await r.getDeviceInfo()).name;
       state.battery = await r.getBatteryPct();
       r.setLight(LEGO_COLOR.green).catch(() => {});

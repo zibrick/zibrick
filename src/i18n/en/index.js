@@ -131,7 +131,7 @@ export default {
     "accept": "Allow",
     "decline": "Decline",
     "settings": "Cookie settings",
-    "text": "We would like to use cookies to collect usage statistics with Google Analytics, so we can see which features people use. No advertising cookies. Your programs never leave your device."
+    "text": "We would like to use cookies to collect usage statistics with Google Analytics, so we can see which features people use and which kits they connect. No advertising cookies. Your programs never leave your device."
   },
   "drive": {
     "action": "Action",

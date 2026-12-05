@@ -21,6 +21,7 @@ import { Emitter } from '../lib/emitter.js';
 import { persistedReactive } from '../composables/persisted.js';
 import { useLogStore } from './log.js';
 import { t } from '../i18n/index.js';
+import { track } from '../lib/analytics.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LEVELS = [
@@ -91,7 +92,10 @@ export const useConnectionStore = defineStore('connection', () => {
       await n.connect();
     } catch (e) {
       status.value = 'disconnected';
-      if (e.name !== 'NotFoundError') log.error(t('log.connectFailed', { msg: e.message }));
+      if (e.name !== 'NotFoundError') {
+        log.error(t('log.connectFailed', { msg: e.message }));
+        track('brick_connect_failed', { brick_model: brick.value.id, brick_family: brick.value.family, connection: kind, error: e.name });
+      }
       throw e;
     }
     nxt.value = n;
@@ -99,6 +103,8 @@ export const useConnectionStore = defineStore('connection', () => {
     transportKind.value = kind;
     status.value = 'connected';
     log.info(t('log.connected', { v: transport.label }));
+    // which kits are popular: model, family and the way of connecting ('sim' = the simulator)
+    track('brick_connect', { brick_model: brick.value.id, brick_family: brick.value.family, connection: kind });
     await refreshInfo();
     events.emit('connected', n);
     startPolling();
