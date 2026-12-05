@@ -11,6 +11,17 @@
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32x32.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-icon-180x180.png" />
+    <!-- analytics: Google Tag Manager. Loaded from the network, so offline it simply doesn't load;
+         the service worker doesn't cache it. Consent Mode v2: analytics is denied until the user
+         allows it in the cookie banner (src/components/CookieBanner.vue), ad storage is always denied. -->
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', wait_for_update: 500 });
+      try { if (localStorage.getItem('webnxt.consent') === '"granted"') gtag('consent', 'update', { analytics_storage: 'granted' }); } catch (e) {}
+      gtag('js', new Date());
+    </script>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PC8XLH2G"></script>
   </head>
   <body>
     <!-- quasar:entry-point -->

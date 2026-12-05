@@ -107,6 +107,12 @@ export default {
     "usb": "USB cable",
     "usbHint": "WebUSB / WebHID, brick on a USB cable"
   },
+  "consent": {
+    "accept": "Allow",
+    "decline": "Decline",
+    "settings": "Cookie settings",
+    "text": "We would like to use cookies to collect usage statistics with Google Analytics, so we can see which features people use. No advertising cookies. Your programs never leave your device."
+  },
   "drive": {
     "action": "Action",
     "actionHint": "Tap: short action. Hold longer than 0.5 s: long action. Key: Space",

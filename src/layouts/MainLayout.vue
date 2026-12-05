@@ -59,6 +59,10 @@
                 <q-item-section avatar><q-icon name="bug_report" /></q-item-section>
                 <q-item-section>{{ $t('app.report') }}</q-item-section>
               </q-item>
+              <q-item clickable @click="consent.reopen()">
+                <q-item-section avatar><q-icon name="cookie" /></q-item-section>
+                <q-item-section>{{ $t('consent.settings') }}</q-item-section>
+              </q-item>
               <q-item clickable @click="help = true">
                 <q-item-section avatar><q-icon name="help_outline" /></q-item-section>
                 <q-item-section>{{ $t('app.howToConnect') }}</q-item-section>
@@ -120,6 +124,7 @@
     </q-page-container>
 
     <HelpDialog v-model="help" />
+    <CookieBanner v-if="!help" />
     <WiringWizard />
   </q-layout>
 </template>
@@ -139,6 +144,8 @@ import { useInstallPrompt } from '@/composables/useInstallPrompt.js';
 import { useOnline } from '@/composables/useOnline.js';
 import ConnectButton from '@/components/ConnectButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
+import CookieBanner from '@/components/CookieBanner.vue';
+import { useConsent } from '@/composables/useConsent.js';
 import WiringWizard from '@/components/WiringWizard.vue';
 import { useWiringWizard } from '@/composables/useWiringWizard.js';
 import { ISSUES_URL } from '@/lib/project.js';
@@ -159,6 +166,7 @@ navigator.storage?.persist?.().catch(() => {});
 // eslint-disable-next-line no-undef -- replaced at build time (quasar.config.js)
 const version = __APP_VERSION__;
 const wizard = useWiringWizard();
+const consent = useConsent();
 const ui = persistedReactive('ui', { helpShown: false });
 const theme = useThemeStore();
 const toggleDark = theme.toggleDark;
