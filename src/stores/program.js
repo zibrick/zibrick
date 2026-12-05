@@ -1,0 +1,253 @@
+// Runs compiled block programs. The `api` object below is everything a
+// program can do; blocks.js compiles each block into a call on it.
+import { defineStore } from 'pinia';
+import { ref, reactive } from 'vue';
+import { persistedRef, persistedReactive } from '../composables/persisted.js';
+import { noteToHz } from '../lib/music.js';
+import { t, speechLang } from '../i18n/index.js';
+import { useConnectionStore } from './connection.js';
+import { useDriveStore } from './drive.js';
+import { useSensorsStore } from './sensors.js';
+import { useKitStore } from './kit.js';
+import { useMailboxStore } from './mailbox.js';
+import { useFilesStore } from './files.js';
+import { useLogStore } from './log.js';
+
+class StopError extends Error {}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const clamp = (v, lo = -100, hi = 100) => Math.max(lo, Math.min(hi, Number(v) || 0));
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
+export const useProgramStore = defineStore('program', () => {
+  const conn = useConnectionStore();
+  const drive = useDriveStore();
+  const sensors = useSensorsStore();
+  const kit = useKitStore();
+  const mailbox = useMailboxStore();
+  const files = useFilesStore();
+  const log = useLogStore();
+
+  const running = ref(false);
+  const output = ref([]); // { t, text, kind: 'print' | 'say' | 'error' | 'info' }
+  const settings = persistedReactive('program', { stepDelay: 0, speak: true, icons: false });
+  // projects: { [name]: blocklyJson }, current: name
+  const projects = persistedRef('projects', {});
+  const current = persistedRef('project.current', t('blocks.defaultProject'));
+
+  let ctx = null;
+  let highlighter = () => {};
+
+  conn.onDisconnected(() => stop());
+  drive.onStop(() => stop());
+
+  function out(text, kind = 'print') {
+    output.value.push({ t: new Date(), text: String(text), kind });
+    if (output.value.length > 300) output.value.shift();
+  }
+
+  function createApi(c) {
+    const check = () => {
+      if (c.aborted) throw new StopError();
+    };
+    const nxt = () => conn.nxt;
+    const wait = async (secs) => {
+      const end = performance.now() + Math.max(0, Number(secs) || 0) * 1000;
+      while (performance.now() < end) {
+        check();
+        await sleep(Math.min(50, end - performance.now()));
+      }
+      check();
+    };
+    async function ensureSensor(port, id) {
+      if (sensors.settings.ports[port] !== id) {
+        await sensors.configure(port, id);
+        await sleep(id === 'ultrasonic' ? 300 : 120);
+      }
+      check();
+      const v = await sensors.read(port).catch(() => null);
+      check();
+      return v?.value ?? null;
+    }
+    let steps = 0;
+
+    return {
+      hat: (fn) => c.hats.push(fn),
+      async step(id) {
+        check();
+        highlighter(id);
+        if (settings.stepDelay > 0) await sleep(settings.stepDelay);
+        else if (++steps % 50 === 0) await sleep(0); // keep the UI responsive
+        check();
+      },
+      async tick(ms = 0) {
+        check();
+        await sleep(ms);
+        check();
+      },
+
+      // movement
+      async tracks(l, r) {
+        check();
+        await drive.setTracks(clamp(l), clamp(r));
+      },
+      drive(speed) {
+        return this.tracks(speed, speed);
+      },
+      async driveFor(speed, secs) {
+        await this.tracks(speed, speed);
+        await wait(secs);
+        await this.tracks(0, 0);
+      },
+      async turnFor(speed, secs) {
+        await this.tracks(speed, -speed);
+        await wait(secs);
+        await this.tracks(0, 0);
+      },
+      stop() {
+        return this.tracks(0, 0);
+      },
+      async action(long) {
+        check();
+        await drive.action(long);
+      },
+
+      // motors
+      async motor(port, power) {
+        check();
+        await nxt()?.setMotor(port, clamp(power));
+      },
+      async rotate(port, deg, power) {
+        check();
+        const n = nxt();
+        if (!n) return;
+        deg = Number(deg) || 0;
+        if (!deg) return;
+        await n.setMotor(port, Math.abs(clamp(power)) * Math.sign(deg), Math.abs(deg));
+        const deadline = performance.now() + 2000 + Math.abs(deg) * 20;
+        await sleep(60);
+        while (performance.now() < deadline) {
+          check();
+          const s = await n.getOutputState(port);
+          if (!s.runState) break;
+          await sleep(40);
+        }
+      },
+      async resetMotor(port) {
+        check();
+        await nxt()?.resetMotorPosition(port, false);
+      },
+      async motorDegrees(port) {
+        check();
+        const s = await nxt()?.getOutputState(port);
+        return s ? s.rotationCount : 0;
+      },
+
+      // sensors
+      touch: async (port) => (await ensureSensor(port, 'touch')) === 1,
+      distance: async (port) => (await ensureSensor(port, 'ultrasonic')) ?? 255,
+      light: async (port, mode) => (await ensureSensor(port, mode)) ?? 0,
+      // dark line under the light sensor, using the calibration from the Sensors tab
+      onLine: async (port) => ((await ensureSensor(port, 'lightActive')) ?? 100) < kit.lightThreshold,
+      gyro: async (port) => (await ensureSensor(port, 'gyro')) ?? 0,
+      infrared: async (port) => (await ensureSensor(port, 'infrared')) ?? 100,
+      soundLevel: async (port) => (await ensureSensor(port, 'soundDb')) ?? 0,
+      color: async (port) => (await ensureSensor(port, 'colorFull')) ?? 0,
+      async battery() {
+        check();
+        const mv = await nxt()?.getBatteryMv();
+        return mv ? Math.round(mv / 10) / 100 : 0;
+      },
+      timer: () => Math.round((performance.now() - c.timerStart) / 10) / 100,
+      resetTimer: () => (c.timerStart = performance.now()),
+
+      // control
+      wait,
+
+      // sound
+      async tone(hz, ms) {
+        check();
+        await nxt()?.playTone(clamp(hz, 200, 14000), clamp(ms, 1, 10000));
+        await wait(ms / 1000);
+      },
+      note(name, ms) {
+        return this.tone(noteToHz(name), ms);
+      },
+      async playSound(n) {
+        check();
+        await nxt()?.playSound(clamp(n, 1, nxt()?.soundCount ?? 1));
+        await wait(0.3);
+      },
+      async soundFile(name) {
+        check();
+        await files.playSound(name);
+      },
+
+      // talk
+      async say(text) {
+        check();
+        out(text, 'say');
+        if (!settings.speak || !('speechSynthesis' in window)) return;
+        const u = new SpeechSynthesisUtterance(String(text));
+        u.lang = speechLang();
+        const done = new Promise((r) => {
+          u.onend = r;
+          u.onerror = r;
+          setTimeout(r, 10000);
+        });
+        speechSynthesis.speak(u);
+        await done;
+        check();
+      },
+      print: (text) => out(text, 'print'),
+      async mailSend(box, text) {
+        check();
+        await mailbox.send(box, text);
+      },
+      async mailRead(box) {
+        check();
+        return (await mailbox.readOnce(box)) ?? '';
+      },
+    };
+  }
+
+  /** code: output of compile(); highlight(blockId|null) marks the running block. */
+  async function run(code, highlight = () => {}) {
+    if (running.value) return;
+    highlighter = highlight;
+    const c = { aborted: false, hats: [], timerStart: performance.now() };
+    ctx = c;
+    running.value = true;
+    output.value = [];
+    if (!conn.connected) out(t('program.noConnection'), 'info');
+    const release = drive.lock(t('program.owner'));
+    try {
+      const api = createApi(c);
+      await new AsyncFunction('api', code)(api);
+      if (!c.hats.length) out(t('program.noStart'), 'info');
+      await Promise.all(c.hats.map((h) => h()));
+      if (!c.aborted) out(t('program.finished'), 'info');
+    } catch (e) {
+      if (e instanceof StopError) out(t('program.stopped'), 'info');
+      else {
+        out(t('program.error', { msg: e.message }), 'error');
+        log.error(t('program.logError', { msg: e.message }));
+      }
+    } finally {
+      c.aborted = true;
+      await drive.setTracks(0, 0).catch(() => {});
+      await conn.run((n) => n.stopAllMotors());
+      release();
+      highlighter(null);
+      running.value = false;
+      ctx = null;
+    }
+  }
+
+  function stop() {
+    if (ctx) ctx.aborted = true;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+  }
+
+  return { running, output, settings, projects, current, run, stop };
+});

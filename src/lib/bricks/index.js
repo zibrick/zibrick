@@ -1,0 +1,7 @@
+// Brick models: the registry (see registry.js for the model and client contract)
+// plus every built-in model. Add a model: create <model>.js calling registerBrick()
+// and import it here.
+export * from './registry.js';
+import './nxt.js';
+import './ev3.js';
+import './mirobot.js';

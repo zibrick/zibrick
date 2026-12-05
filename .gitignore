@@ -1,0 +1,17 @@
+.DS_Store
+.thumbs.db
+node_modules
+/dist
+/src-capacitor
+/src-cordova
+/.quasar
+/quasar.config.*.temporary.compiled*
+/src-ssr
+npm-debug.log*
+/coverage
+.env
+.env.*
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea

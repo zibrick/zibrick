@@ -1,0 +1,91 @@
+# Zibrick
+
+**English** · [Русский](README.ru.md)
+
+Drive and program robot construction kits straight from the browser — no install, no account, works offline.
+
+**App:** [zibrick.app](https://zibrick.app) · **Project site:** [zibrick.com](https://zibrick.com)
+
+| Kit | Status | Connection |
+|---|---|---|
+| LEGO® MINDSTORMS® NXT | ✅ supported | Bluetooth (Web Serial), USB (WebUSB) |
+| LEGO® MINDSTORMS® EV3 | 🧪 beta | Bluetooth (Web Serial), USB (WebHID) |
+| Xiaomi Mi Robot Builder (Rover, self-balancing) | 🧪 beta | Bluetooth LE (Web Bluetooth) |
+| LEGO® SPIKE™ Prime / Essential / Robot Inventor | planned | — |
+
+*Beta* means the driver follows the published protocol but hasn't been tried on many real robots yet.
+If something doesn't work, open the **Brick** tab, copy the packet log and [file an issue](https://github.com/zibrick/zibrick/issues/new/choose).
+
+## Features
+
+- **Drive** with an on-screen joystick, keyboard, gamepad or by tilting the phone; full-screen remote; macros.
+- **Program** with blocks (Blockly, Scratch-like): motors, sensors, sound, speech, loops, variables, functions.
+  An icon mode for children who can't read yet. Programs run in the browser and highlight the current block.
+- **Test** screen and a **"What goes where?"** wizard: spin each motor, check each sensor, the app learns
+  which wheel is which.
+- Motors, sensors (live graphs, CSV), sound (piano, melodies), files and programs on the brick, messages (NXT).
+- A **simulator** for every kit, so you can try everything without a robot.
+- English and Russian; phone, tablet and desktop layouts; installs as a PWA and works without internet.
+
+The UI only shows what the selected kit can do — no greyed-out buttons for features it doesn't have.
+
+## Browser support
+
+| Device | Bluetooth | USB | Simulator |
+|---|---|---|---|
+| Desktop Chrome / Edge 117+ | ✅ | ✅ | ✅ |
+| Android Chrome 137+ | ✅ | ✅ NXT over OTG | ✅ |
+| iPhone / iPad (any browser) | ❌ | ❌ | ✅ |
+
+Firefox and Safari don't implement Web Serial, WebUSB, WebHID or Web Bluetooth.
+
+## Development
+
+```bash
+npm install
+npm run dev        # https://localhost:9000 and https://<your-ip>:9000 (self-signed, for phones on the same Wi-Fi)
+npm test           # vitest: protocols, simulators, blocks, translations
+npm run build      # PWA in dist/pwa/
+npm run serve      # serve dist/pwa on http://localhost:4173
+```
+
+Vue 3, Quasar (Vite), Pinia, Blockly. No backend.
+
+### Architecture
+
+```
+src/lib/            plain JS, no Vue — drivers, protocols, simulators (testable in Node)
+  bricks/           brick models: ports, sensors, transports, driver, features
+  nxt.js ev3.js mirobot.js        drivers;  transport.js  Web Serial / WebUSB
+  simulator.js ev3sim.js          simulated bricks on a shared field
+  robots.js kits.js sensors.js    registries
+src/stores/         Pinia stores; connection.js is the extension point
+src/features/       one folder per tab; features/index.js is the tab registry
+src/i18n/           en, ru (UI texts and block labels)
+tests/              vitest
+```
+
+**Adding a kit:** create `src/lib/bricks/<model>.js` with `registerBrick({ transports, create, motorPorts,
+sensorPorts, sensors, features })` and import it in `bricks/index.js`. `tests/bricks.test.js` checks that the
+driver implements every method its features require (`CONTRACT` in `registry.js`). See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Releases
+
+Pushing a tag `vX.Y.Z` runs the tests, builds the PWA with that version and publishes it to GitHub Pages
+(`.github/workflows/pages.yml`, domain in `public/CNAME`). Installed apps offer the update.
+
+## Credits
+
+- NXT protocol from the LEGO MINDSTORMS NXT Bluetooth and Hardware Developer Kits; the idea comes from
+  LEGO's MINDdroid app (no code copied).
+- EV3 protocol from the LEGO MINDSTORMS EV3 Communication Developer Kit.
+- Mi Robot Builder protocol from [mi-robot-web-controller](https://github.com/goodteacher1online/mi-robot-web-controller) (MIT).
+
+## License
+
+[MIT](LICENSE).
+
+LEGO®, MINDSTORMS® and SPIKE™ are trademarks of the LEGO Group, which does not sponsor, authorize or endorse
+this project. Xiaomi and Mi are trademarks of Xiaomi Inc.; this project is not affiliated with Xiaomi.
+No LEGO or Xiaomi artwork or sounds are used.

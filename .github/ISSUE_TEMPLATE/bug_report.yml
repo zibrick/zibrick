@@ -1,0 +1,48 @@
+name: Something doesn't work
+description: A robot doesn't react, connects badly, or the app misbehaves
+labels: [bug]
+body:
+  - type: dropdown
+    id: kit
+    attributes:
+      label: Kit
+      options:
+        - LEGO MINDSTORMS NXT
+        - LEGO MINDSTORMS EV3
+        - Xiaomi Mi Robot Builder
+        - Simulator only
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options: [Bluetooth, Bluetooth LE, USB, Simulator]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: e.g. Pixel 9, Chrome 140 / Windows 11, Edge 139
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: Steps to reproduce help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Packet log (beta kits)
+      description: Brick tab → Packet log → Copy, then paste here.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Zibrick version
+      description: Shown at the bottom of the ⋮ menu.

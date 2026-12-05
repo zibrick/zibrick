@@ -1,0 +1,352 @@
+/* bundled, so they work offline (Tektur has Cyrillic; Chakra Petch doesn't) */
+@import '@fontsource/tektur/500.css';
+@import '@fontsource/tektur/600.css';
+@import '@fontsource/tektur/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/700.css';
+
+html,
+body {
+  overscroll-behavior-y: none; /* no pull-to-refresh while driving */
+  /* clip, not hidden: overflow-x:hidden on both html and body turns body into its
+     own scroll container, and mobile browsers then stop scrolling the page on swipe */
+  overflow-x: clip;
+}
+
+/* Safe areas: camera cutout, rounded corners, gesture bar.
+   viewport-fit=cover (index.html) lets the page draw under them, so every edge
+   that touches the screen border keeps its content out of these zones. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+.q-header {
+  padding-top: var(--safe-top); /* matters in fullscreen / installed app */
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+.q-footer {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+  padding-bottom: var(--safe-bottom);
+}
+/* QLayout sets only top/bottom padding inline; sides are ours (landscape cutout) */
+.q-page-container {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+.q-notifications__list--top {
+  padding-top: var(--safe-top);
+}
+.q-notifications__list--bottom {
+  padding-bottom: var(--safe-bottom);
+}
+/* full-screen dialogs (help on phones) */
+.safe-area-dialog {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+
+/* ==== Neon theme ====================================================
+   Near-black surfaces, thin lines, chamfered corners, one accent color.
+   --accent / --q-primary come from src/lib/theme.js (bright in the dark
+   theme with dark text on it, deep in the light theme with white text). */
+:root {
+  --font-display: 'Tektur', 'Roboto', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --cut: 12px; /* chamfer size */
+  --chamfer: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  --chamfer-sm: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  --header-bg: #0b0b11;
+  --stop: #ff3b5c;
+}
+.body--dark {
+  --line: #23232e;
+  --line-strong: #33333f;
+  --muted: #9a96b0;
+  --on-accent: #07070c;
+  color: #ecebf5;
+  background-color: #07070c;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-attachment: fixed;
+  --grid: rgba(255, 255, 255, 0.025);
+}
+.body--light {
+  --line: #dcdce4;
+  --line-strong: #c4c4cf;
+  --muted: #5c5a6b;
+  --on-accent: #ffffff;
+  color: #14141c;
+  background-color: #f3f3f6;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-attachment: fixed;
+  --grid: rgba(20, 20, 40, 0.04);
+}
+.text-mono {
+  font-family: var(--font-mono);
+}
+.text-h4,
+.text-h5,
+.text-h6,
+.text-subtitle1,
+.text-subtitle2 {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+.q-card > .q-card__section > .text-subtitle1:first-child,
+.q-card .text-h6 {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.body--light .text-grey {
+  color: #616161 !important; /* captions and hints: 6.2:1 on white (Quasar grey is 2.7:1) */
+}
+
+/* -- header (dark in both themes) -- */
+.app-header {
+  background: var(--header-bg);
+  color: #ecebf5;
+  border-bottom: 1px solid #23232e;
+}
+.app-toolbar {
+  gap: 8px;
+}
+.app-logo {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 0 4px 0 6px;
+  background: var(--accent-bright);
+  clip-path: polygon(30% 0, 100% 0, 100% 70%, 70% 100%, 0 100%, 0 30%);
+  filter: drop-shadow(0 0 6px var(--accent-bright));
+}
+.app-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 19px;
+  padding-left: 4px;
+}
+.hud-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #33333f;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  color: #ecebf5;
+}
+.hud-tag.hud-off {
+  color: #9a96b0;
+}
+.hud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-bright);
+  box-shadow: 0 0 8px var(--accent-bright);
+}
+.app-header .text-positive {
+  color: #5dea8f !important;
+}
+.app-header .text-negative {
+  color: #ff5c77 !important;
+}
+.app-header .q-btn--flat:not(.q-btn--round) {
+  border: 1px solid #33333f;
+  border-radius: 0;
+}
+.neon-tabs {
+  border-top: 1px solid #1a1a23;
+  color: #9a96b0;
+  padding: 4px 6px;
+}
+.neon-tabs .q-tab {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  min-height: 32px;
+  margin-right: 2px;
+}
+.neon-tabs .q-tab__label {
+  font-size: 13px;
+}
+.neon-tabs .q-tab--active {
+  background: var(--accent-bright);
+  color: #07070c;
+  clip-path: var(--chamfer-sm);
+}
+.neon-tabs .q-tab:not(.q-tab--active):hover {
+  color: #ecebf5;
+}
+.bottom-nav {
+  border-top: 1px solid var(--line);
+}
+.body--dark .bottom-nav {
+  background: var(--header-bg);
+  color: #9a96b0;
+}
+.body--light .bottom-nav {
+  background: #fff;
+  color: #4a4858;
+}
+.bottom-nav .q-tab__label {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+.accent-row {
+  display: flex;
+  gap: 10px;
+}
+.accent-swatch {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  clip-path: var(--chamfer-sm);
+  outline-offset: 3px;
+}
+.accent-swatch.active {
+  box-shadow: inset 0 0 0 3px var(--on-accent);
+}
+.accent-swatch:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+/* -- cards, menus, dialogs -- */
+.q-card {
+  border-radius: 0;
+  box-shadow: none;
+  border: 1px solid var(--line);
+  clip-path: var(--chamfer);
+}
+.body--dark .q-card {
+  background: rgba(13, 13, 19, 0.94);
+}
+.q-dialog .q-card {
+  clip-path: none;
+}
+.q-menu {
+  border-radius: 0;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.body--dark .q-menu {
+  background: #0d0d13;
+}
+.q-separator--dark {
+  background: var(--line);
+}
+
+/* -- buttons -- */
+.q-btn {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+}
+/* pills too: the whole UI is square-cut */
+.q-btn:not(.q-btn--round) {
+  border-radius: 0;
+}
+.q-btn:not(.q-btn--round):not(.q-btn--flat):not(.q-btn--outline):not(.q-btn-group .q-btn):not(.q-btn-item.q-chip) {
+  clip-path: var(--chamfer-sm);
+}
+.q-btn-group:not(.q-btn-group--flat):not(.q-btn-group--outline) {
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: var(--chamfer-sm);
+}
+.q-btn:not(.q-btn--flat):not(.q-btn--outline) {
+  box-shadow: none;
+}
+.q-btn--outline:before {
+  border-color: var(--line-strong);
+}
+/* text on the accent: dark on bright, white on deep */
+.bg-primary.text-white,
+.bg-primary .q-btn__content {
+  color: var(--on-accent) !important;
+}
+.text-primary {
+  color: var(--q-primary) !important;
+}
+.bg-negative {
+  background: var(--stop) !important;
+}
+.bg-negative.text-white {
+  color: #07070c !important; /* 5.5:1 on the neon red */
+}
+.text-negative {
+  color: var(--stop) !important;
+}
+.body--light .text-negative {
+  color: #c4122f !important;
+}
+.body--light .bg-negative {
+  background: #d4183a !important;
+}
+.body--light .bg-negative.text-white {
+  color: #fff !important;
+}
+
+/* -- form fields, chips, banners -- */
+.q-field--outlined .q-field__control,
+.q-field--filled .q-field__control,
+.q-field--standout .q-field__control {
+  border-radius: 0;
+}
+.body--dark .q-field--outlined .q-field__control:before {
+  border-color: var(--line-strong);
+}
+.q-chip {
+  border-radius: 2px;
+}
+.q-banner {
+  border-radius: 0;
+}
+.q-badge {
+  border-radius: 2px;
+  font-family: var(--font-mono);
+}
+.q-linear-progress {
+  border-radius: 0;
+}
+.body--dark ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.body--dark ::-webkit-scrollbar-thumb {
+  background: #2a2a36;
+}
+.body--dark ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.q-chip__icon--remove {
+  opacity: 0.8; /* Quasar's 0.6 gives ~2.2:1 */
+}
+
+/* light hint banners (bg-grey-3 / bg-orange-1) turn into dark panels */
+.body--dark .q-banner.bg-grey-3,
+.body--dark .q-banner.bg-orange-1 {
+  background: #14141c !important;
+  color: #ecebf5 !important;
+  border: 1px solid var(--line-strong);
+}
+.body--dark .q-banner.bg-orange-1 {
+  border-color: rgba(255, 176, 0, 0.5);
+}
+.q-banner.bg-warning {
+  color: #14141c;
+}
+/* Quasar's positive green (#188833) is too dark for text on near-black */
+.body--dark .text-positive {
+  color: #5dea8f !important;
+}

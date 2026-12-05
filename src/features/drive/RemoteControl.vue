@@ -1,0 +1,173 @@
+<template>
+  <q-dialog v-model="model" maximized persistent transition-show="fade" transition-hide="fade" @show="onShow" @hide="onHide">
+    <div class="remote" :class="[landscape ? 'landscape' : 'portrait', $q.dark.isActive ? 'bg-dark' : 'bg-grey-2']">
+      <!-- top bar -->
+      <div class="topbar row items-center no-wrap">
+        <q-btn flat round icon="close" @click="model = false" />
+        <q-chip v-if="conn.batteryMv" dense :icon="'battery_full'" class="q-ml-xs">{{ $t('common.volts', { v: (conn.batteryMv / 1000).toFixed(1) }) }}</q-chip>
+        <q-chip v-if="!conn.connected" dense color="negative" text-color="white" icon="link_off">{{ $t('common.notConnected') }}</q-chip>
+        <q-space />
+        <q-btn
+          v-if="tiltAvailable"
+          flat
+          round
+          :color="drive.settings.tilt ? 'primary' : undefined"
+          icon="screen_rotation"
+          @click="toggleTilt"
+        >
+          <q-tooltip>{{ $t('drive.tilt') }}</q-tooltip>
+        </q-btn>
+        <q-btn v-if="drive.settings.tilt" flat round icon="my_location" @click="calibrate" />
+        <q-btn flat round icon="speed">
+          <q-menu anchor="bottom right" self="top right">
+            <div class="q-pa-md" style="width: 240px">
+              <div>{{ $t('drive.maxSpeedValue', { v: drive.settings.maxSpeed }) }}</div>
+              <q-slider v-model="drive.settings.maxSpeed" :min="10" :max="100" :step="5" />
+            </div>
+          </q-menu>
+        </q-btn>
+      </div>
+
+      <div class="body">
+        <div class="stick-area">
+          <Joystick :deadzone="drive.settings.deadzone" :size="stickSize" @move="(x, y) => drive.setInput('joystick', x, y)" />
+          <div v-if="drive.settings.tilt" class="text-caption text-grey q-mt-sm text-center">
+            {{ $t('drive.tiltHint') }}
+          </div>
+        </div>
+
+        <div class="buttons-area">
+          <!-- the field only fits on tall screens; on phones the buttons matter more -->
+          <SimField v-if="conn.isSim && landscape && $q.screen.height >= 560" class="sim" />
+          <div class="motor-readout text-caption text-grey">L {{ drive.out.left }} · R {{ drive.out.right }}</div>
+          <ActionButton color="primary" round :size="btnSize" icon="bolt" />
+          <div class="row q-gutter-md justify-center">
+            <q-btn round :size="smallBtn" color="negative" icon="stop" @click="drive.stopAll()" />
+            <q-btn v-if="conn.can('tone|sounds')" round :size="smallBtn" outline icon="campaign" :disable="!conn.connected" @click="horn" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </q-dialog>
+</template>
+
+<script setup>
+import { computed } from 'vue';
+import { useQuasar } from 'quasar';
+import { useDriveStore } from '../../stores/drive.js';
+import { useConnectionStore } from '../../stores/connection.js';
+import { beep } from '../../lib/robots.js';
+import { tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
+import Joystick from './Joystick.vue';
+import ActionButton from './ActionButton.vue';
+import SimField from '../../components/SimField.vue';
+
+const model = defineModel({ type: Boolean });
+const $q = useQuasar();
+const drive = useDriveStore();
+const conn = useConnectionStore();
+
+const landscape = computed(() => $q.screen.width > $q.screen.height);
+// joystick takes most of the short side
+const stickSize = computed(() => {
+  const w = $q.screen.width;
+  const h = $q.screen.height - 56;
+  const s = landscape.value ? Math.min(h - 24, w * 0.5) : Math.min(w - 32, h * 0.55);
+  return Math.max(180, Math.round(s));
+});
+const btnSize = computed(() => (Math.min($q.screen.width, $q.screen.height) < 420 ? '28px' : '34px'));
+const smallBtn = computed(() => (Math.min($q.screen.width, $q.screen.height) < 420 ? '18px' : '22px'));
+
+function horn() {
+  navigator.vibrate?.(15);
+  conn.run((n) => beep(n));
+}
+
+function toggleTilt() {
+  drive.settings.tilt = !drive.settings.tilt;
+}
+
+function calibrate() {
+  calibrateTilt().catch(() => {});
+  navigator.vibrate?.(20);
+}
+
+async function onShow() {
+  // phones: go fullscreen and prefer landscape like a game controller
+  if ($q.platform.is.mobile) {
+    try {
+      await $q.fullscreen.request();
+      await screen.orientation?.lock?.('landscape');
+    } catch {
+      /* not supported (iOS, desktop) — fine */
+    }
+  }
+}
+
+function onHide() {
+  drive.setInput('joystick', 0, 0);
+  try {
+    screen.orientation?.unlock?.();
+  } catch {}
+  if ($q.fullscreen.isActive) $q.fullscreen.exit().catch(() => {});
+}
+</script>
+
+<style scoped>
+.remote {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  /* cutout / gesture bar insets, but at least 12px: on phones with strongly rounded
+     corners (e.g. Pixel) the insets don't cover the corners themselves */
+  padding: max(var(--safe-top), 12px) max(var(--safe-right), 12px) max(var(--safe-bottom), 12px) max(var(--safe-left), 12px);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.topbar {
+  height: 56px;
+  flex: none;
+  padding: 0 12px; /* keep corner buttons clear of the rounded corners */
+}
+.body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.landscape .body {
+  flex-direction: row;
+}
+.portrait .body {
+  flex-direction: column;
+}
+.stick-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.buttons-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 12px 24px;
+}
+.buttons-area {
+  overflow: hidden;
+}
+.landscape .buttons-area {
+  width: 40%;
+  max-width: 420px;
+}
+.portrait .buttons-area {
+  padding-bottom: 32px;
+}
+.sim {
+  width: 100%;
+}
+</style>

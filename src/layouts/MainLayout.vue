@@ -1,0 +1,228 @@
+<template>
+  <q-layout view="hHh lpR fFf" :style="{ '--app-chrome': chromeHeight + 'px' }">
+    <q-header class="app-header">
+      <q-toolbar class="q-px-sm app-toolbar">
+        <span class="app-logo" aria-hidden="true"></span>
+        <q-toolbar-title class="gt-xs app-title">Zibrick</q-toolbar-title>
+        <q-space class="lt-sm" />
+
+        <template v-if="conn.connected">
+          <span class="hud-tag gt-sm"><span class="hud-dot"></span>{{ conn.device?.name ?? tr(conn.brick.title) }}</span>
+          <span v-if="conn.batteryMv" class="hud-tag hud-battery" :class="'text-' + batteryColor">
+            <q-icon :name="batteryIcon" size="16px" />
+            {{ $t('common.volts', { v: (conn.batteryMv / 1000).toFixed(1) }) }}
+          </span>
+        </template>
+        <span v-else class="hud-tag hud-off gt-xs"><q-icon name="link_off" size="16px" />{{ $t('common.notConnected') }}</span>
+        <q-icon v-if="!online" name="cloud_off" size="sm" class="q-mx-xs">
+          <q-tooltip>{{ $t('pwa.offline') }}</q-tooltip>
+        </q-icon>
+
+        <q-btn flat round icon="emergency" :disable="!conn.connected" @click="drive.stopAll()">
+          <q-tooltip>{{ $t('app.stopAll') }}</q-tooltip>
+        </q-btn>
+        <ConnectButton />
+        <q-btn flat round icon="more_vert">
+          <q-menu auto-close>
+            <q-list style="min-width: 200px">
+              <q-item-label header class="q-pb-xs">{{ $t('app.accent') }}</q-item-label>
+              <div class="accent-row q-px-md q-pb-sm">
+                <button
+                  v-for="id in theme.accents"
+                  :key="id"
+                  type="button"
+                  class="accent-swatch"
+                  :class="{ active: theme.settings.accent === id }"
+                  :style="{ background: theme.dark ? ACCENTS[id].dark : ACCENTS[id].light }"
+                  :aria-label="$t('app.accent_' + id)"
+                  :aria-pressed="theme.settings.accent === id"
+                  @click.stop="theme.setAccent(id)"
+                ></button>
+              </div>
+              <q-item clickable @click="toggleDark">
+                <q-item-section avatar><q-icon :name="$q.dark.isActive ? 'light_mode' : 'dark_mode'" /></q-item-section>
+                <q-item-section>{{ $q.dark.isActive ? $t('app.lightTheme') : $t('app.darkTheme') }}</q-item-section>
+              </q-item>
+              <q-item v-if="canFullscreen" clickable @click="toggleFullscreen">
+                <q-item-section avatar><q-icon :name="$q.fullscreen.isActive ? 'fullscreen_exit' : 'fullscreen'" /></q-item-section>
+                <q-item-section>{{ $q.fullscreen.isActive ? $t('app.exitFullscreen') : $t('app.fullscreen') }}</q-item-section>
+              </q-item>
+              <q-item v-if="install.available" clickable @click="install.prompt()">
+                <q-item-section avatar><q-icon name="install_mobile" /></q-item-section>
+                <q-item-section>{{ $t('app.install') }}</q-item-section>
+              </q-item>
+              <q-item clickable @click="wizard.show()">
+                <q-item-section avatar><q-icon name="cable" /></q-item-section>
+                <q-item-section>{{ $t('wiring.open') }}</q-item-section>
+              </q-item>
+              <q-item clickable tag="a" :href="ISSUES_URL" target="_blank">
+                <q-item-section avatar><q-icon name="bug_report" /></q-item-section>
+                <q-item-section>{{ $t('app.report') }}</q-item-section>
+              </q-item>
+              <q-item clickable @click="help = true">
+                <q-item-section avatar><q-icon name="help_outline" /></q-item-section>
+                <q-item-section>{{ $t('app.howToConnect') }}</q-item-section>
+              </q-item>
+              <q-separator />
+              <q-item-label header class="q-py-sm">{{ $t('app.language') }}</q-item-label>
+              <q-item v-for="(l, code) in LANGUAGES" :key="code" clickable dense @click="setLanguage(code)">
+                <q-item-section avatar><q-icon :name="$i18n.locale === code ? 'radio_button_checked' : 'radio_button_unchecked'" size="xs" /></q-item-section>
+                <q-item-section>{{ l.name }}</q-item-section>
+              </q-item>
+              <q-separator />
+              <q-item-label caption class="q-px-md q-py-sm text-grey">Zibrick {{ version }}</q-item-label>
+            </q-list>
+          </q-menu>
+        </q-btn>
+      </q-toolbar>
+
+      <q-tabs v-if="!mobile" dense align="left" outside-arrows inline-label class="neon-tabs" indicator-color="transparent">
+        <q-route-tab v-for="f in visibleFeatures" :key="f.id" :to="'/' + f.id" :icon="f.icon" :label="$t(f.title)" no-caps />
+      </q-tabs>
+    </q-header>
+
+    <!-- phones & tablets: bottom navigation, reachable with a thumb -->
+    <q-footer v-if="mobile" class="bottom-nav">
+      <!-- explicit model: with the extra "More" tab QTabs doesn't pick the route tab itself -->
+      <q-tabs :model-value="isSecondary ? '__more' : tab" dense no-caps active-color="primary" indicator-color="primary" class="full-width">
+        <q-route-tab v-for="f in primaryFeatures" :key="f.id" :name="f.id" :to="'/' + f.id" :icon="f.icon" :label="$t(f.title)" class="nav-tab" />
+        <q-tab name="__more" icon="apps" :label="$t('app.more')" class="nav-tab" @click.stop="moreOpen = true" />
+      </q-tabs>
+    </q-footer>
+    <q-dialog v-model="moreOpen" position="bottom">
+      <q-card class="full-width">
+        <q-list>
+          <q-item v-for="f in secondaryFeatures" :key="f.id" v-close-popup clickable :to="'/' + f.id" active-class="text-primary">
+            <q-item-section avatar><q-icon :name="f.icon" /></q-item-section>
+            <q-item-section>{{ $t(f.title) }}</q-item-section>
+          </q-item>
+        </q-list>
+      </q-card>
+    </q-dialog>
+
+    <q-page-container>
+      <q-page :class="$q.screen.xs ? 'q-pa-sm' : 'q-pa-md'">
+        <q-banner v-if="isApple && !conn.support.real" class="bg-warning q-mb-md" rounded dense>
+          {{ $t('app.bannerIos') }}
+        </q-banner>
+        <q-banner v-else-if="!conn.support.real" class="bg-negative text-white q-mb-md" rounded dense>
+          {{ $t('app.bannerUnsupported') }}
+        </q-banner>
+        <q-banner v-else-if="!conn.support.secure" class="bg-warning q-mb-md" rounded dense>
+          {{ $t('app.bannerInsecure') }}
+        </q-banner>
+
+        <div :class="current?.wide ? '' : 'page-narrow'">
+          <!-- remount on language change: Blockly and other non-reactive texts are rebuilt -->
+          <router-view :key="$i18n.locale" />
+        </div>
+      </q-page>
+    </q-page-container>
+
+    <HelpDialog v-model="help" />
+    <WiringWizard />
+  </q-layout>
+</template>
+
+<script setup>
+import { ref, computed, watch } from 'vue';
+import { useQuasar } from 'quasar';
+import { useRoute, useRouter } from 'vue-router';
+import { features, featuresFor } from '@/features/index.js';
+import { LANGUAGES, setLanguage, tr } from '@/i18n/index.js';
+import { useConnectionStore } from '@/stores/connection.js';
+import { useDriveStore } from '@/stores/drive.js';
+import { persistedReactive } from '@/composables/persisted.js';
+import { useInputSources } from '@/composables/useInputSources.js';
+import { useWakeLock } from '@/composables/useWakeLock.js';
+import { useInstallPrompt } from '@/composables/useInstallPrompt.js';
+import { useOnline } from '@/composables/useOnline.js';
+import ConnectButton from '@/components/ConnectButton.vue';
+import HelpDialog from '@/components/HelpDialog.vue';
+import WiringWizard from '@/components/WiringWizard.vue';
+import { useWiringWizard } from '@/composables/useWiringWizard.js';
+import { ISSUES_URL } from '@/lib/project.js';
+import { ACCENTS } from '@/lib/theme.js';
+import { useThemeStore } from '@/stores/theme.js';
+
+const $q = useQuasar();
+const conn = useConnectionStore();
+const drive = useDriveStore();
+useInputSources(); // global keyboard / gamepad / tilt driving
+useWakeLock(() => conn.connected); // keep the phone screen on while driving
+const install = useInstallPrompt();
+
+const online = useOnline();
+// programs live in localStorage: ask the browser not to clear it when disk space runs low
+// (granted silently for installed apps and often-used sites)
+navigator.storage?.persist?.().catch(() => {});
+// eslint-disable-next-line no-undef -- replaced at build time (quasar.config.js)
+const version = __APP_VERSION__;
+const wizard = useWiringWizard();
+const ui = persistedReactive('ui', { helpShown: false });
+const theme = useThemeStore();
+const toggleDark = theme.toggleDark;
+const route = useRoute();
+const router = useRouter();
+const tab = computed(() => route.meta.feature);
+const current = computed(() => features.find((f) => f.id === tab.value));
+// only the tabs the selected brick model supports
+const visibleFeatures = computed(() => featuresFor(conn.can));
+// on a tab the model can't use (another model chosen, old link): go to the first one it can
+watch(
+  [tab, visibleFeatures],
+  ([id, list]) => id && !list.some((f) => f.id === id) && router.replace('/' + list[0].id),
+  { immediate: true },
+);
+// zibrick.app/#/drive?sim — links from the site: connect the simulator right away
+router.isReady().then(() => {
+  if (!('sim' in route.query)) return;
+  router.replace({ query: {} });
+  if (!conn.connected) conn.connect('sim').catch(() => {});
+});
+// reopen the last tab next time (see router/routes.js)
+watch(tab, (id) => id && localStorage.setItem('webnxt.lastTab', id), { immediate: true });
+
+// < 1024 px: phones and tablets in portrait get the bottom navigation
+const mobile = computed(() => $q.screen.lt.md);
+const primaryFeatures = computed(() => visibleFeatures.value.filter((f) => f.primary).slice(0, $q.screen.xs ? 4 : 5));
+const secondaryFeatures = computed(() => visibleFeatures.value.filter((f) => !primaryFeatures.value.includes(f)));
+const isSecondary = computed(() => secondaryFeatures.value.some((f) => f.id === tab.value));
+const moreOpen = ref(false);
+// header + nav + page padding; panels that fill the screen use var(--app-chrome)
+const chromeHeight = computed(() => (mobile.value ? 50 + 58 + ($q.screen.xs ? 16 : 32) : 50 + 36 + 32));
+
+const help = ref(!ui.helpShown);
+watch(help, (v) => !v && (ui.helpShown = true));
+
+
+const canFullscreen = !!document.documentElement.requestFullscreen;
+const toggleFullscreen = () => $q.fullscreen.toggle().catch(() => {});
+
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// NXT battery: 6 AA ≈ 9 V full, < 6.5 V is low
+const batteryColor = computed(() => (conn.batteryMv < 6500 ? 'negative' : conn.batteryMv < 7300 ? 'warning' : 'positive'));
+const batteryIcon = computed(() => (conn.batteryMv < 6500 ? 'battery_alert' : conn.batteryMv < 7300 ? 'battery_3_bar' : 'battery_full'));
+</script>
+
+<style>
+.page-narrow {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.bottom-nav .nav-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 2px;
+  min-height: 56px;
+}
+.bottom-nav .nav-tab .q-tab__label {
+  font-size: 11px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+</style>

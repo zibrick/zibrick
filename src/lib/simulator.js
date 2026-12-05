@@ -1,0 +1,454 @@
+// Virtual NXT brick speaking LCP, used as a transport. Lets you try the app
+// and block programs without hardware, and is used by the tests.
+//
+// Simulates: motors with tacho counts, differential-drive robot pose on a
+// 2D field with walls (for the ultrasonic sensor), a dark line (for the light
+// sensor), touch bumper, file system, mailboxes, battery.
+import { CMD, REPLY } from './nxt.js';
+import { t } from '../i18n/index.js';
+
+const enc = (s, size) => {
+  const out = new Uint8Array(size);
+  for (let i = 0; i < Math.min(s.length, size - 1); i++) out[i] = s.charCodeAt(i);
+  return out;
+};
+const dec = (b, off, size) => {
+  let s = '';
+  for (let i = off; i < off + size && b[i]; i++) s += String.fromCharCode(b[i]);
+  return s;
+};
+
+export const FIELD = { w: 300, h: 200 }; // cm
+const RPM_AT_100 = 160; // NXT motor ≈ 160–170 rpm unloaded
+const WHEEL_D = 5.6; // cm
+const AXLE = 11.5; // cm, Tribot-like
+
+export class SimBrick {
+  constructor({ motors = 3 } = {}) {
+    this.name = 'SimNXT';
+    this.motors = Array.from({ length: motors }, () => ({ power: 0, mode: 0, reg: 0, turn: 0, run: 0, limit: 0, tacho: 0, block: 0, rot: 0 }));
+    this.inputs = [0, 1, 2, 3].map(() => ({ type: 0, mode: 0, count: 0, last: 0 }));
+    this.robot = { x: 60, y: 100, heading: 0, trail: [] }; // heading in radians, 0 = +x
+    this.drive = { left: 1, right: 2, dirLeft: 1, dirRight: 1 }; // motor ports used as wheels
+    this.files = new Map([
+      ['Demo.rxe', new Uint8Array(1200)],
+      ['Hello.rso', new Uint8Array(3000)],
+      ['! Click.rso', new Uint8Array(400)],
+    ]);
+    this.handles = new Map();
+    this.nextHandle = 1;
+    this.inbox = Array.from({ length: 20 }, () => []);
+    this.program = null;
+    this.battery = 8200;
+    this.lsBuf = [[], [], [], []];
+    // what is physically plugged in (like the 9797 set): only port 4 answers on I2C
+    this.i2cPort = 3;
+    this.soundLevel = 5;
+    this.tones = []; // for UIs that want to show what played
+    this.onchange = null;
+    this._last = performance.now();
+    this._timer = null;
+  }
+
+  start() {
+    this._timer = setInterval(() => this.step(), 20);
+  }
+  stop() {
+    clearInterval(this._timer);
+  }
+
+  // ---------- physics ----------
+  step() {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - this._last) / 1000);
+    this._last = now;
+    const degPerSec = (p) => (p / 100) * RPM_AT_100 * 6;
+    for (const m of this.motors) {
+      if (!m.run || !m.power) continue;
+      let d = degPerSec(m.power) * dt;
+      if (m.limit) {
+        const left = m.limit - Math.abs(m.tacho);
+        if (left <= Math.abs(d)) {
+          d = Math.sign(d) * left;
+          m.run = 0;
+          m.power = 0;
+        }
+      }
+      m.tacho += d;
+      m.block += d;
+      m.rot += d;
+    }
+    // differential drive from wheel motors
+    const L = this.motors[this.drive.left];
+    const R = this.motors[this.drive.right];
+    const vl = (L.run ? degPerSec(L.power) : 0) * this.drive.dirLeft;
+    const vr = (R.run ? degPerSec(R.power) : 0) * this.drive.dirRight;
+    const cmPerDeg = (Math.PI * WHEEL_D) / 360;
+    const sl = vl * cmPerDeg * dt;
+    const sr = vr * cmPerDeg * dt;
+    const r = this.robot;
+    const ds = (sl + sr) / 2;
+    r.heading += (sl - sr) / AXLE; // positive = clockwise on screen (y down)
+    let nx = r.x + ds * Math.cos(r.heading);
+    let ny = r.y + ds * Math.sin(r.heading);
+    this.bumped = nx < 8 || ny < 8 || nx > FIELD.w - 8 || ny > FIELD.h - 8;
+    r.x = Math.max(8, Math.min(FIELD.w - 8, nx));
+    r.y = Math.max(8, Math.min(FIELD.h - 8, ny));
+    if (ds !== 0 || sl !== sr) {
+      const last = r.trail[r.trail.length - 1];
+      if (!last || Math.hypot(last[0] - r.x, last[1] - r.y) > 1.5) {
+        r.trail.push([r.x, r.y]);
+        if (r.trail.length > 1500) r.trail.shift();
+      }
+      this.onchange?.();
+    }
+    this.battery = Math.max(6000, this.battery - dt * 0.2);
+  }
+
+  reset() {
+    Object.assign(this.robot, { x: 60, y: 100, heading: 0, trail: [] });
+    this.onchange?.();
+  }
+
+  /** Distance from robot front to the nearest wall along the heading, cm. */
+  wallDistance() {
+    const { x, y, heading: h } = this.robot;
+    const c = Math.cos(h);
+    const s = Math.sin(h);
+    const ts = [];
+    if (c > 1e-6) ts.push((FIELD.w - x) / c);
+    if (c < -1e-6) ts.push(-x / c);
+    if (s > 1e-6) ts.push((FIELD.h - y) / s);
+    if (s < -1e-6) ts.push(-y / s);
+    const d = Math.min(...ts) - 6;
+    return d > 250 ? 255 : Math.max(3, Math.round(d));
+  }
+
+  /** The field has a dark oval line; light sensor sits 6 cm in front. */
+  onLine() {
+    const { x, y, heading: h } = this.robot;
+    const sx = x + 6 * Math.cos(h);
+    const sy = y + 6 * Math.sin(h);
+    const nx = (sx - FIELD.w / 2) / 100;
+    const ny = (sy - FIELD.h / 2) / 55;
+    return Math.abs(Math.hypot(nx, ny) - 1) < 0.06;
+  }
+
+  readInput(port) {
+    const inp = this.inputs[port];
+    const T = inp.type;
+    let raw = 1023;
+    let scaled = 0;
+    if (T === 1) {
+      const pressed = this.bumped ? 1 : 0;
+      raw = pressed ? 180 : 1023;
+      if ((inp.mode & 0xe0) === 0x40) {
+        if (pressed !== inp.last) inp.count++;
+        scaled = inp.count;
+      } else scaled = pressed;
+      inp.last = pressed;
+    } else if (T === 5 || T === 6 || (T >= 0x0e && T <= 0x11)) {
+      scaled = this.onLine() ? 28 : 62;
+      raw = Math.round(1023 - scaled * 10);
+    } else if (T === 7 || T === 8) {
+      scaled = Math.round(this.soundLevel + Math.random() * 3);
+      raw = scaled * 10;
+    } else if (T === 0x0d) {
+      scaled = this.onLine() ? 1 : 6; // black line on white
+    } else if (T === 2) {
+      scaled = 215;
+    }
+    return { raw, normalized: raw, scaled };
+  }
+
+  // ---------- LCP ----------
+  /** Handle one telegram; returns reply bytes or null. */
+  handle(m) {
+    const type = m[0];
+    const cmd = m[1];
+    const wantsReply = (type & 0x80) === 0;
+    let status = 0;
+    let body = [];
+    const dv = new DataView(m.buffer, m.byteOffset, m.byteLength);
+
+    switch (cmd) {
+      case CMD.SET_OUTPUT_STATE: {
+        const ports = m[2] === 0xff ? [0, 1, 2] : [m[2]];
+        for (const p of ports) {
+          const mo = this.motors[p];
+          mo.power = dv.getInt8(3);
+          mo.mode = m[4];
+          mo.reg = m[5];
+          mo.turn = dv.getInt8(6);
+          mo.run = m[7] === 0x20 && mo.power !== 0 ? 0x20 : 0;
+          mo.limit = dv.getUint32(8, true);
+          mo.tacho = 0;
+        }
+        break;
+      }
+      case CMD.GET_OUTPUT_STATE: {
+        const mo = this.motors[m[2]];
+        const b = new Uint8Array(22);
+        const bd = new DataView(b.buffer);
+        b[0] = m[2];
+        bd.setInt8(1, mo.power);
+        b[2] = mo.mode;
+        b[3] = mo.reg;
+        bd.setInt8(4, mo.turn);
+        b[5] = mo.run;
+        bd.setUint32(6, mo.limit, true);
+        bd.setInt32(10, Math.round(mo.tacho), true);
+        bd.setInt32(14, Math.round(mo.block), true);
+        bd.setInt32(18, Math.round(mo.rot), true);
+        body = [...b];
+        break;
+      }
+      case CMD.RESET_MOTOR_POSITION: {
+        const mo = this.motors[m[2]];
+        if (m[3]) mo.block = 0;
+        else mo.rot = 0;
+        break;
+      }
+      case CMD.SET_INPUT_MODE:
+        this.inputs[m[2]].type = m[3];
+        this.inputs[m[2]].mode = m[4];
+        this.inputs[m[2]].count = 0;
+        break;
+      case CMD.GET_INPUT_VALUES: {
+        const inp = this.inputs[m[2]];
+        const v = this.readInput(m[2]);
+        const b = new Uint8Array(13);
+        const bd = new DataView(b.buffer);
+        b[0] = m[2];
+        b[1] = 1; // valid
+        b[2] = 0;
+        b[3] = inp.type;
+        b[4] = inp.mode;
+        bd.setUint16(5, v.raw, true);
+        bd.setUint16(7, v.normalized, true);
+        bd.setInt16(9, v.scaled, true);
+        bd.setInt16(11, v.scaled, true);
+        body = [...b];
+        break;
+      }
+      case CMD.LS_WRITE: {
+        const port = m[2];
+        const tx = [...m.slice(5, 5 + m[3])];
+        const rxLen = m[4];
+        if (this.inputs[port].type !== 0x0b && this.inputs[port].type !== 0x0a) {
+          status = 0xdd;
+          break;
+        }
+        if (port !== this.i2cPort) {
+          status = 0xe0; // nothing answers on this port's I2C bus
+          break;
+        }
+        // 0x42: distance; 0x08: vendor id, 0x10: device type (how sensors identify themselves)
+        const ascii = (s) => [...s.padEnd(8, '\0')].map((ch) => ch.charCodeAt(0));
+        const reg = tx[1];
+        const data = reg === 0x42 ? [this.wallDistance()] : reg === 0x08 ? ascii('LEGO') : reg === 0x10 ? ascii('Sonar') : [];
+        this.lsBuf[port] = rxLen ? [...data, ...new Array(rxLen).fill(0)].slice(0, rxLen) : [];
+        break;
+      }
+      case CMD.LS_GET_STATUS:
+        body = [this.lsBuf[m[2]].length];
+        break;
+      case CMD.LS_READ: {
+        const d = this.lsBuf[m[2]];
+        const b = new Uint8Array(17);
+        b[0] = d.length;
+        b.set(d.slice(0, 16), 1);
+        this.lsBuf[m[2]] = [];
+        body = [...b];
+        break;
+      }
+      case CMD.PLAY_TONE:
+        this.tones.push({ hz: dv.getUint16(2, true), ms: dv.getUint16(4, true), t: performance.now() });
+        if (this.tones.length > 50) this.tones.shift();
+        this.onchange?.();
+        break;
+      case CMD.PLAY_SOUND_FILE:
+      case CMD.STOP_SOUND_PLAYBACK:
+      case CMD.KEEP_ALIVE:
+        if (cmd === CMD.KEEP_ALIVE) body = [0x60, 0xea, 0, 0];
+        break;
+      case CMD.GET_BATTERY_LEVEL: {
+        const v = Math.round(this.battery);
+        body = [v & 0xff, v >> 8];
+        break;
+      }
+      case CMD.START_PROGRAM: {
+        const name = dec(m, 2, 20);
+        if (!this.files.has(name)) status = 0x87;
+        else this.program = name;
+        break;
+      }
+      case CMD.STOP_PROGRAM:
+        if (!this.program) status = 0xec;
+        this.program = null;
+        break;
+      case CMD.GET_CURRENT_PROGRAM_NAME:
+        if (!this.program) status = 0xec;
+        body = [...enc(this.program ?? '', 20)];
+        break;
+      case CMD.MESSAGE_WRITE:
+        this.inbox[m[2]].push(m.slice(4, 4 + m[3]));
+        // echo program: anything sent to box N appears in response box N+10
+        this.inbox[m[2] + 10].push(m.slice(4, 4 + m[3]));
+        break;
+      case CMD.MESSAGE_READ: {
+        const q = this.inbox[m[2]];
+        if (!q.length) {
+          status = 0x40;
+          body = new Array(61).fill(0);
+          break;
+        }
+        const msg = m[4] ? q.shift() : q[0];
+        const b = new Uint8Array(61);
+        b[0] = m[3];
+        b[1] = msg.length;
+        b.set(msg.slice(0, 59), 2);
+        body = [...b];
+        break;
+      }
+      case CMD.GET_FIRMWARE_VERSION:
+        body = [0x7c, 0x01, 0x1c, 0x01]; // protocol 1.124, firmware 1.28
+        break;
+      case CMD.GET_DEVICE_INFO: {
+        const b = new Uint8Array(30);
+        b.set(enc(this.name, 15), 0);
+        b.set([0x00, 0x16, 0x53, 0x0a, 0x0b, 0x0c, 0x00], 15);
+        const used = [...this.files.values()].reduce((a, f) => a + f.length, 0);
+        new DataView(b.buffer).setUint32(26, 110000 - used, true);
+        body = [...b];
+        break;
+      }
+      case CMD.SET_BRICK_NAME:
+        this.name = dec(m, 2, 16);
+        break;
+      case CMD.FIND_FIRST:
+      case CMD.FIND_NEXT: {
+        let h;
+        if (cmd === CMD.FIND_FIRST) {
+          const pat = dec(m, 2, 20);
+          const ext = pat.startsWith('*.') && pat !== '*.*' ? pat.slice(1) : null;
+          const list = [...this.files.keys()].filter((n) => !ext || n.endsWith(ext));
+          h = this.nextHandle++;
+          this.handles.set(h, { kind: 'find', list, i: 0 });
+        } else h = m[2];
+        const f = this.handles.get(h);
+        if (!f || f.i >= f.list.length) {
+          status = 0x87;
+          this.handles.delete(h);
+          body = [h, ...new Array(24).fill(0)];
+          break;
+        }
+        const name = f.list[f.i++];
+        const b = new Uint8Array(25);
+        b[0] = h;
+        b.set(enc(name, 20), 1);
+        new DataView(b.buffer).setUint32(21, this.files.get(name).length, true);
+        body = [...b];
+        break;
+      }
+      case CMD.OPEN_READ: {
+        const name = dec(m, 2, 20);
+        if (!this.files.has(name)) {
+          status = 0x87;
+          body = [0, 0, 0, 0, 0];
+          break;
+        }
+        const h = this.nextHandle++;
+        this.handles.set(h, { kind: 'read', name, pos: 0 });
+        const size = this.files.get(name).length;
+        body = [h, size & 0xff, (size >> 8) & 0xff, (size >> 16) & 0xff, size >>> 24];
+        break;
+      }
+      case CMD.READ: {
+        const f = this.handles.get(m[2]);
+        const want = m[3] | (m[4] << 8);
+        const data = this.files.get(f.name).slice(f.pos, f.pos + want);
+        f.pos += data.length;
+        body = [m[2], data.length & 0xff, data.length >> 8, ...data];
+        break;
+      }
+      case CMD.OPEN_WRITE: {
+        const name = dec(m, 2, 20);
+        if (this.files.has(name)) {
+          status = 0x8f; // file exists
+          body = [0];
+          break;
+        }
+        const size = dv.getUint32(22, true);
+        const h = this.nextHandle++;
+        this.handles.set(h, { kind: 'write', name, data: new Uint8Array(size), pos: 0 });
+        body = [h];
+        break;
+      }
+      case CMD.WRITE: {
+        const f = this.handles.get(m[2]);
+        const data = m.slice(3);
+        f.data.set(data, f.pos);
+        f.pos += data.length;
+        body = [m[2], data.length & 0xff, data.length >> 8];
+        break;
+      }
+      case CMD.CLOSE: {
+        const f = this.handles.get(m[2]);
+        if (f?.kind === 'write') this.files.set(f.name, f.data);
+        if (!f) status = 0x88;
+        this.handles.delete(m[2]);
+        body = [m[2]];
+        break;
+      }
+      case CMD.DELETE: {
+        const name = dec(m, 2, 20);
+        if (!this.files.delete(name)) status = 0x87;
+        body = [...enc(name, 20)];
+        break;
+      }
+      default:
+        status = 0xbe;
+    }
+    if (!wantsReply) return null;
+    return Uint8Array.from([REPLY, cmd, status, ...body]);
+  }
+}
+
+/** Transport wrapper around SimBrick, same interface as SerialTransport. */
+export class SimTransport {
+  static brick = null; // shared so UI (field view) can read it
+
+  constructor() {
+    this.onmessage = null;
+    this.ondisconnect = null;
+  }
+
+  static isSupported() {
+    return true;
+  }
+
+  get label() {
+    return t('connect.sim');
+  }
+
+  async open() {
+    if (!SimTransport.brick) SimTransport.brick = new SimBrick();
+    this.brick = SimTransport.brick;
+    this.brick.start();
+  }
+
+  async send(telegram) {
+    const copy = Uint8Array.from(telegram);
+    const reply = this.brick.handle(copy);
+    if (!reply) return;
+    // a real brick answers in order, with a few ms of latency
+    const at = Math.max(performance.now(), this._lastReplyAt ?? 0) + 2 + Math.random() * 6;
+    this._lastReplyAt = at;
+    setTimeout(() => this.onmessage?.(reply), at - performance.now());
+  }
+
+  async close() {
+    this.brick?.stop();
+  }
+}

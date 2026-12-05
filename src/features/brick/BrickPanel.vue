@@ -1,0 +1,106 @@
+<template>
+  <div class="row q-col-gutter-md">
+    <div class="col-12 col-md-5 q-gutter-md">
+      <q-card flat bordered>
+        <q-card-section>
+          <div class="row items-center">
+            <div class="text-subtitle1">{{ $t('brick.title') }}</div>
+            <q-space />
+            <q-btn flat dense icon="refresh" :disable="!conn.connected" @click="conn.refreshInfo()" />
+          </div>
+          <q-markup-table flat dense separator="none" class="q-mt-sm">
+            <tbody>
+              <tr><td class="text-grey">{{ $t('brick.name') }}</td><td>{{ conn.device?.name ?? '—' }}</td></tr>
+              <tr><td class="text-grey">{{ $t('brick.model') }}</td><td>{{ tr(conn.brick.title) }}</td></tr>
+              <!-- details appear once the brick reports them -->
+              <tr v-if="conn.device?.btAddress"><td class="text-grey">Bluetooth</td><td>{{ conn.device?.btAddress ?? '—' }}</td></tr>
+              <tr v-if="conn.firmware?.firmware"><td class="text-grey">{{ $t('brick.firmware') }}</td><td>{{ conn.firmware?.firmware ?? '—' }}</td></tr>
+              <tr v-if="conn.firmware?.protocol"><td class="text-grey">{{ $t('brick.protocol') }}</td><td>{{ conn.firmware?.protocol ?? '—' }}</td></tr>
+              <tr v-if="conn.can('battery')"><td class="text-grey">{{ $t('brick.battery') }}</td><td>{{ conn.batteryMv != null ? $t('common.volts', { v: (conn.batteryMv / 1000).toFixed(2) }) : '—' }}</td></tr>
+              <tr v-if="conn.device?.freeFlash != null"><td class="text-grey">{{ $t('brick.free') }}</td><td>{{ conn.device?.freeFlash != null ? $t('common.kb', { v: (conn.device.freeFlash / 1024).toFixed(1) }) : '—' }}</td></tr>
+              <tr><td class="text-grey">{{ $t('brick.channel') }}</td><td>{{ conn.transportLabel || '—' }}</td></tr>
+            </tbody>
+          </q-markup-table>
+        </q-card-section>
+        <q-card-section v-if="conn.can('rename')" class="row q-gutter-sm items-center">
+          <q-input v-model="newName" dense outlined :label="$t('brick.newName')" maxlength="15" class="col" />
+          <q-btn color="primary" :label="$t('brick.rename')" :disable="!conn.connected || !newName" @click="rename" />
+        </q-card-section>
+      </q-card>
+
+      <q-card v-if="conn.can('lejos')" flat bordered>
+        <q-card-section>
+          <div class="text-subtitle1">leJOS MINDdroid</div>
+          <q-toggle v-model="lejos.settings.speak" :label="$t('brick.speak')" />
+          <q-toggle v-model="lejos.settings.vibrate" :label="$t('brick.vibrate')" />
+        </q-card-section>
+      </q-card>
+
+      <q-banner v-if="conn.brick.beta" rounded dense class="bg-orange-1 text-dark">
+        <template #avatar><q-icon name="science" color="orange-9" /></template>
+        {{ $t('brick.betaNote', { model: tr(conn.brick.title) }) }}
+        <template #action>
+          <q-btn flat dense no-caps color="orange-10" icon="bug_report" :label="$t('app.report')" :href="ISSUES_URL" target="_blank" />
+        </template>
+      </q-banner>
+
+      <PacketLog v-if="conn.can('packetLog')" />
+    </div>
+
+    <div class="col-12 col-md-7">
+      <q-card flat bordered>
+        <q-card-section class="row items-center">
+          <div class="text-subtitle1">{{ $t('brick.log') }}</div>
+          <q-space />
+          <q-btn flat dense icon="delete_sweep" @click="log.clear()" />
+        </q-card-section>
+        <q-list dense separator class="log">
+          <q-item v-for="(e, i) in log.entries" :key="i">
+            <q-item-section avatar style="min-width: 24px">
+              <q-icon :name="icons[e.level]" :color="colors[e.level]" size="xs" />
+            </q-item-section>
+            <q-item-section>
+              <q-item-label>{{ e.text }}</q-item-label>
+            </q-item-section>
+            <q-item-section side class="text-caption">{{ e.t.toLocaleTimeString() }}</q-item-section>
+          </q-item>
+        </q-list>
+      </q-card>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import { t, tr } from '@/i18n/index.js';
+import { useConnectionStore } from '../../stores/connection.js';
+import { useLogStore } from '../../stores/log.js';
+import { useLejosStore } from '../../stores/lejos.js';
+import PacketLog from '../../components/PacketLog.vue';
+import { ISSUES_URL } from '../../lib/project.js';
+
+const conn = useConnectionStore();
+const log = useLogStore();
+const lejos = useLejosStore();
+const newName = ref('');
+const icons = { info: 'info', warn: 'warning', error: 'error' };
+const colors = { info: 'primary', warn: 'warning', error: 'negative' };
+
+async function rename() {
+  await conn.run(async (n) => {
+    await n.setBrickName(newName.value);
+    log.info(t('brick.renamed', { name: newName.value }));
+  });
+  newName.value = '';
+  await conn.refreshInfo();
+}
+</script>
+
+<style scoped>
+.log {
+  max-height: 520px;
+  overflow-y: auto;
+  font-family: monospace;
+  font-size: 12px;
+}
+</style>

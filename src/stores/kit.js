@@ -1,0 +1,54 @@
+import { defineStore } from 'pinia';
+import { computed, watch } from 'vue';
+import { KITS, kitsFor } from '../lib/kits.js';
+import { useConnectionStore } from './connection.js';
+import { persistedReactive } from '../composables/persisted.js';
+import { useSensorsStore } from './sensors.js';
+import { useDriveStore } from './drive.js';
+import { useLogStore } from './log.js';
+import { t, tr } from '../i18n/index.js';
+
+export const useKitStore = defineStore('kit', () => {
+  const sensors = useSensorsStore();
+  const drive = useDriveStore();
+  const log = useLogStore();
+  const conn = useConnectionStore();
+
+  // light: calibration of the light sensor (raw % on the black line and on white paper)
+  const settings = persistedReactive('kit', { id: 'edu9797', applied: false, light: { black: null, white: null } });
+  const kit = computed(() => KITS[settings.id] ?? KITS.other);
+
+  /** Configure sensor ports and robot model for the chosen kit. */
+  function apply(id = settings.id) {
+    settings.id = KITS[id] ? id : 'other';
+    const k = kit.value;
+    if (k.sensors) k.sensors.forEach((s, p) => sensors.configure(p, s).catch(() => {}));
+    if (k.robot) drive.settings.robot = k.robot;
+    settings.applied = true;
+    log.info(t('kits.applied', { kit: tr(k.title) }));
+  }
+  // first start: set the ports up for the default kit
+  if (!settings.applied) apply();
+  // another brick model: its last kit, or its first own kit, without touching ports
+  // (the sensor and drive stores restore their own per-model settings)
+  settings.byModel ??= {};
+  watch(
+    () => conn.brick.id,
+    (id, old) => {
+      if (old) settings.byModel[old] = settings.id;
+      const ok = kitsFor(id);
+      const saved = settings.byModel[id];
+      if (ok.includes(saved)) settings.id = saved;
+      else if (old || !ok.includes(settings.id)) settings.id = ok.find((k) => KITS[k].brick === id) ?? ok[0];
+    },
+    { immediate: true },
+  );
+
+  /** Threshold between line and floor: middle of the calibration, 45 % if not calibrated. */
+  const lightThreshold = computed(() => {
+    const { black, white } = settings.light;
+    return black != null && white != null && white > black ? Math.round((black + white) / 2) : 45;
+  });
+
+  return { settings, kit, apply, lightThreshold };
+});

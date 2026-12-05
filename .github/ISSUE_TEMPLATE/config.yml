@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try the app
+    url: https://zibrick.app
+    about: The app itself, with a simulator if you don't have a robot at hand.

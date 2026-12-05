@@ -1,0 +1,64 @@
+# Publishes the PWA to GitHub Pages (https://zibrick.app) when a version tag is pushed:
+#   git tag v1.0.0 && git push origin v1.0.0      (v.1.0.0 works too)
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+      - 'v.[0-9]*.[0-9]*.[0-9]*'
+  workflow_dispatch: # manual re-run from the Actions tab
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from tag
+        id: version
+        run: |
+          ref="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_EVENT_NAME" == "push" && ! "$ref" =~ ^v\.?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '$ref' is not a version like v1.0.0"; exit 1
+          fi
+          v="${ref#v}"; v="${v#.}"
+          [[ "$GITHUB_EVENT_NAME" == "push" ]] || v="$(node -p "require('./package.json').version")-manual"
+          echo "value=$v" >> "$GITHUB_OUTPUT"
+          echo "Version: $v"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Build PWA
+        run: npx quasar build -m pwa
+        env:
+          APP_VERSION: ${{ steps.version.outputs.value }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/pwa
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

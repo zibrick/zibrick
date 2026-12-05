@@ -1,0 +1,20 @@
+name: Idea or new kit
+description: Suggest a feature or support for another robot kit
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Who is it for, and why?
+      placeholder: e.g. "my 7-year-old wants to…", "our robotics club uses…"
+  - type: textarea
+    id: protocol
+    attributes:
+      label: New kit — what do you know about its protocol?
+      description: Links to documentation or open-source projects, and whether you own the kit and can test.
