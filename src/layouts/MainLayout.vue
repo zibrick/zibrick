@@ -2,7 +2,8 @@
   <q-layout view="hHh lpR fFf" :style="{ '--app-chrome': chromeHeight + 'px' }">
     <q-header class="app-header">
       <q-toolbar class="q-px-sm app-toolbar">
-        <span class="app-logo" aria-hidden="true"></span>
+        <!-- the logo: a lightning bolt built from bricks; same shape as the icons (scripts/make-icons.mjs) -->
+        <svg class="app-logo" viewBox="10 12 80 80" aria-hidden="true" fill="currentColor"><rect x="26" y="13" width="10" height="6" rx="1.5"/><rect x="44" y="13" width="10" height="6" rx="1.5"/><rect x="20" y="19" width="46" height="13" rx="2"/><rect x="42" y="35" width="38" height="13" rx="2"/><rect x="22" y="51" width="38" height="13" rx="2"/><polygon points="34,67 62,67 36,90"/></svg>
         <q-toolbar-title class="gt-xs app-title">Zibrick</q-toolbar-title>
         <q-space class="lt-sm" />
 
@@ -130,7 +131,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { useQuasar } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
 import { features, featuresFor } from '@/features/index.js';
@@ -188,6 +189,8 @@ router.isReady().then(() => {
   router.replace({ query: {} });
   if (!conn.connected) conn.connect('sim').catch(() => {});
 });
+// the splash screen (index.html) fades out once the layout is on screen
+onMounted(() => window.zibrickSplash?.hide());
 // reopen the last tab next time (see router/routes.js)
 watch(tab, (id) => id && localStorage.setItem('webnxt.lastTab', id), { immediate: true });
 

@@ -35,14 +35,18 @@ const onLine = ref(false);
 let brick = SimTransport.brick;
 let raf = 0;
 
-// keep the simulated wheel motors in sync with the selected robot model
-watch(
-  () => drive.robot,
-  (r) => {
-    if (brick) brick.drive = { left: r.left, right: r.right, dirLeft: r.dirLeft, dirRight: r.dirRight, wheel: r.wheel, axle: r.axle };
-  },
-  { immediate: true },
-);
+// keep the simulated wheel motors in sync with the selected robot model (and a new simulated
+// brick: connecting to a simulated hub may create one)
+function syncDrive() {
+  const r = drive.robot;
+  const key = JSON.stringify(r);
+  if (!brick || brick.drive.synced === key) return;
+  brick.drive = {
+    left: r.left, right: r.right, dirLeft: r.dirLeft, dirRight: r.dirRight, wheel: r.wheel, axle: r.axle,
+    steer: r.steerMotor ?? undefined, dirSteer: r.dirSteer, turnRadius: r.turnRadius, synced: key,
+  };
+}
+watch(() => drive.robot, syncDrive, { immediate: true, deep: true });
 
 function clearTrail() {
   if (brick) brick.robot.trail = [];
@@ -53,6 +57,7 @@ function draw() {
   brick = SimTransport.brick;
   const c = canvas.value;
   if (!c || !brick) return;
+  syncDrive();
   const w = c.clientWidth;
   const h = (w * FIELD.h) / FIELD.w;
   const dpr = window.devicePixelRatio || 1;
@@ -128,10 +133,23 @@ function draw() {
   g.fill();
   g.shadowBlur = 0;
   g.stroke();
-  // wheels
+  // wheels; a car's front wheels turn with the steering
   g.fillStyle = col.wheel;
-  g.fillRect(-5, -10, 10, 3);
-  g.fillRect(-5, 7, 10, 3);
+  if (brick.drive.steer != null) {
+    g.fillRect(-8, -10, 6, 3);
+    g.fillRect(-8, 7, 6, 3);
+    const a = brick.steerFraction() * 0.5;
+    for (const y of [-8.5, 8.5]) {
+      g.save();
+      g.translate(5, y);
+      g.rotate(a);
+      g.fillRect(-3, -1.5, 6, 3);
+      g.restore();
+    }
+  } else {
+    g.fillRect(-5, -10, 10, 3);
+    g.fillRect(-5, 7, 10, 3);
+  }
   // front marker + light sensor
   g.fillStyle = !sensorsShown ? col.body : brick.onLine() ? col.line : '#ff3b5c';
   g.beginPath();

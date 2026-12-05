@@ -433,7 +433,7 @@ export class PybricksSim {
       if (old) Object.assign(SimTransport.brick.robot, old.robot);
     }
     this.world = SimTransport.brick;
-    this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1 };
+    this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
     this.running = false;
     this.paste = null;
     this.helper = false;

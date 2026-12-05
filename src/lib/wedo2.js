@@ -268,7 +268,7 @@ export class WedoSimTransport {
   async open() {
     if (!SimTransport.brick) SimTransport.brick = new SimBrick({ motors: 3 });
     this.world = SimTransport.brick;
-    this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1 };
+    this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
     this.world.start();
     for (const [port, type] of Object.entries(this.devices)) this._send('port', [Number(port), 1, 0, type, 0, 0]);
     this._timer = setInterval(() => {

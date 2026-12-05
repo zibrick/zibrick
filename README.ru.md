@@ -5,7 +5,8 @@
 Пульт и программирование роботов-конструкторов прямо из браузера.
 Приложение: [zibrick.app](https://zibrick.app) · сайт проекта: [zibrick.com](https://zibrick.com).
 Поддерживаются LEGO MINDSTORMS NXT, MINDSTORMS EV3 (бета), Xiaomi Mi Robot Builder (бета), LEGO SPIKE Prime / Essential /
-Robot Inventor (бета) — с родной прошивкой или с Pybricks (живое управление), хабы LEGO BOOST, Technic и City (бета)
+Robot Inventor (бета) — с родной прошивкой или с Pybricks (живое управление), хабы LEGO BOOST, Technic и City (бета;
+машины с рулём, например Technic Audi RS Q e-tron 42160)
 и LEGO Education WeDo 2.0 (бета). Пульт LEGO Powered Up (88010) управляет любым роботом: подключается на вкладке «Езда». Программы из приложений LEGO
 (`.llsp3`, `.llsp`, `.lms`, `.lmsp`) открываются кнопкой «Открыть» на вкладке «Программы».
 Vue 3 + Quasar CLI (Vite) + Pinia.

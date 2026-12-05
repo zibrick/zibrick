@@ -22,14 +22,17 @@ export const FIELD = { w: 300, h: 200 }; // cm
 const RPM_AT_100 = 160; // NXT motor ≈ 160–170 rpm unloaded
 const WHEEL_D = 5.6; // cm
 const AXLE = 11.5; // cm, Tribot-like
+export const STEER_STOP = 110; // a simulated car's steering turns this far each way, motor degrees
 
 export class SimBrick {
   constructor({ motors = 3 } = {}) {
     this.name = 'SimNXT';
-    this.motors = Array.from({ length: motors }, () => ({ power: 0, mode: 0, reg: 0, turn: 0, run: 0, limit: 0, tacho: 0, block: 0, rot: 0 }));
+    // angle: where the motor really is (the counters above can be reset), for the steering stops
+    this.motors = Array.from({ length: motors }, () => ({ power: 0, mode: 0, reg: 0, turn: 0, run: 0, limit: 0, tacho: 0, block: 0, rot: 0, angle: 0 }));
     this.inputs = [0, 1, 2, 3].map(() => ({ type: 0, mode: 0, count: 0, last: 0 }));
     this.robot = { x: 60, y: 100, heading: 0, trail: [] }; // heading in radians, 0 = +x
-    this.drive = { left: 1, right: 2, dirLeft: 1, dirRight: 1 }; // motor ports used as wheels
+    // motor ports used as wheels; a car also has `steer` (port), `dirSteer` and `turnRadius` (cm)
+    this.drive = { left: 1, right: 2, dirLeft: 1, dirRight: 1 };
     this.files = new Map([
       ['Demo.rxe', new Uint8Array(1200)],
       ['Hello.rso', new Uint8Array(3000)],
@@ -75,6 +78,12 @@ export class SimBrick {
           m.power = 0;
         }
       }
+      // a car's steering stops at the ends: the motor stalls there
+      if (this.motors.indexOf(m) === this.drive.steer && Math.abs(m.angle + d) > STEER_STOP) {
+        d = Math.sign(d) * STEER_STOP - m.angle;
+        if (m.limit) Object.assign(m, { run: 0, power: 0 }); // a turn by degrees gives up
+      }
+      m.angle += d;
       m.tacho += d;
       m.block += d;
       m.rot += d;
@@ -88,8 +97,10 @@ export class SimBrick {
     const sl = (L?.moved ?? 0) * this.drive.dirLeft * cmPerDeg;
     const sr = (R?.moved ?? 0) * this.drive.dirRight * cmPerDeg;
     const r = this.robot;
-    const ds = (sl + sr) / 2;
-    r.heading += (sl - sr) / (this.drive.axle || AXLE); // positive = clockwise on screen (y down)
+    const car = this.drive.steer != null;
+    const ds = car && this.drive.left === this.drive.right ? sl : (sl + sr) / 2;
+    if (car) r.heading += (ds * this.steerFraction()) / (this.drive.turnRadius || 40); // full lock = the smallest circle
+    else r.heading += (sl - sr) / (this.drive.axle || AXLE); // positive = clockwise on screen (y down)
     let nx = r.x + ds * Math.cos(r.heading);
     let ny = r.y + ds * Math.sin(r.heading);
     this.bumped = nx < 8 || ny < 8 || nx > FIELD.w - 8 || ny > FIELD.h - 8;
@@ -104,6 +115,13 @@ export class SimBrick {
       this.onchange?.();
     }
     this.battery = Math.max(6000, this.battery - dt * 0.2);
+  }
+
+  /** A car's front wheels: −1 full left … 1 full right (the app uses 90 % of the way to the stops). */
+  steerFraction() {
+    const m = this.motors[this.drive.steer];
+    if (!m) return 0;
+    return Math.max(-1, Math.min(1, m.angle / (STEER_STOP * 0.9))) * (this.drive.dirSteer || 1);
   }
 
   reset() {

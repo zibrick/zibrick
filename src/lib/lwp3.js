@@ -254,8 +254,14 @@ export class PoweredUpHub {
           const d = this.devices.get(p[i]);
           if (!d) continue;
           const f = p[i + 1];
-          if (f & 0x01) d.busy = true;
-          if (f & (0x02 | 0x04 | 0x08) && !(f & 0x01)) d.busy = false;
+          if (f & 0x01) {
+            d.busy = true;
+            d.started = true;
+          } else if (f & (0x02 | 0x04 | 0x08)) {
+            // "idle" for an earlier command can arrive after a new turn by degrees was sent:
+            // wait for the new one to start (unless it never says so)
+            if (d.started || Date.now() - (d.sentAt ?? 0) > 400) d.busy = false;
+          }
         }
         break;
       case MSG.ERROR:
@@ -327,16 +333,19 @@ export class PoweredUpHub {
     return id != null && isMotor(this.devices.get(id)?.io) ? id : null;
   }
 
-  /** power −100..100; `degrees`: turn that far, then brake (motors with rotation sensors). */
-  async setMotor(port, power, degrees = 0) {
+  /**
+   * power −100..100; `degrees`: turn that far, then brake (motors with rotation sensors);
+   * `hold`: keep the position afterwards (steering, which the wheels push back).
+   */
+  async setMotor(port, power, degrees = 0, { hold = false } = {}) {
     const id = this._motorPort(port);
     if (id == null) return;
     power = clamp(power, -100, 100);
     this.power[port] = power;
     const d = this.devices.get(id);
     if (degrees && power && hasTacho(d.io)) {
-      d.busy = true;
-      return this._write(REQ.speedForDegrees(id, degrees, power));
+      Object.assign(d, { busy: true, started: false, sentAt: Date.now() });
+      return this._write(REQ.speedForDegrees(id, degrees, power, hold ? END_STATE.HOLD : END_STATE.BRAKE));
     }
     d.busy = false;
     return this._write(REQ.power(id, power || 127)); // 127 = brake
@@ -344,6 +353,8 @@ export class PoweredUpHub {
 
   async getOutputState(port) {
     const d = this.devices.get(this.motorPortIds[port]);
+    // a turn by degrees the hub never reported as started (finished at once, or lost)
+    if (d?.busy && !d.started && Date.now() - (d.sentAt ?? 0) > 400) d.busy = false;
     return { power: this.power[port] ?? 0, runState: d?.busy ? 0x20 : 0, rotationCount: d?.position ?? 0, tachoCount: d?.position ?? 0 };
   }
 
@@ -433,7 +444,7 @@ export class Lwp3Sim {
       if (old) Object.assign(SimTransport.brick.robot, old.robot);
     }
     this.world = SimTransport.brick;
-    this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1 };
+    this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
   }
 
   /** Remote: a button event on a side (0 left, 1 right), as the real one sends it. */
@@ -563,14 +574,21 @@ export class Lwp3SimTransport {
   async open() {
     this.sim = new Lwp3Sim(SIM_HUBS[this.constructor.hub]);
     this.sim.world?.start();
-    const deliver = (msgs) => msgs.forEach((m) => setTimeout(() => this.onmessage?.(m), 2 + Math.random() * 4));
-    deliver(this.sim.attachedMessages());
-    this._timer = setInterval(() => deliver(this.sim.tick()), 50);
+    this._deliver(this.sim.attachedMessages());
+    this._timer = setInterval(() => this._deliver(this.sim.tick()), 50);
+  }
+
+  /** A little latency, but in order, as Bluetooth notifications come (one queue: timers may reorder). */
+  _deliver(msgs) {
+    (this._queue ??= []).push(...msgs);
+    this._flush ??= setTimeout(() => {
+      this._flush = null;
+      for (const m of this._queue.splice(0)) this.onmessage?.(m);
+    }, 2 + Math.random() * 4);
   }
 
   async send(bytes) {
-    const out = this.sim.handle(bytes);
-    out.forEach((m) => setTimeout(() => this.onmessage?.(m), 2 + Math.random() * 4));
+    this._deliver(this.sim.handle(bytes));
   }
 
   async close() {

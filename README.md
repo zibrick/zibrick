@@ -12,7 +12,7 @@ Drive and program robot construction kits straight from the browser — no insta
 | LEGO® MINDSTORMS® EV3 | 🧪 beta | Bluetooth (Web Serial), USB (WebHID) |
 | Xiaomi Mi Robot Builder (Rover, self-balancing) | 🧪 beta | Bluetooth LE (Web Bluetooth) |
 | LEGO® SPIKE™ Prime / Essential / MINDSTORMS® Robot Inventor (SPIKE App 3 firmware) | 🧪 beta: sensors, block programs run on the hub | Bluetooth LE (Web Bluetooth) |
-| LEGO® BOOST Move Hub, Technic™ Hub, City Hub (LEGO firmware, Powered Up protocol) | 🧪 beta: live driving, motors, Color & Distance sensor | Bluetooth LE (Web Bluetooth) |
+| LEGO® BOOST Move Hub, Technic™ Hub, City Hub (LEGO firmware, Powered Up protocol) | 🧪 beta: live driving, motors, Color & Distance sensor; cars with steering (e.g. Technic Audi RS Q e-tron 42160) | Bluetooth LE (Web Bluetooth) |
 | LEGO® SPIKE™ Prime / Essential / Robot Inventor with [Pybricks](https://pybricks.com) firmware | 🧪 beta: live driving, motors, sensors | Bluetooth LE (Web Bluetooth) |
 | LEGO® Education WeDo 2.0 | 🧪 beta: live driving, motors, motion and tilt sensor, sound | Bluetooth LE (Web Bluetooth) |
 
@@ -55,6 +55,7 @@ npm run dev        # https://localhost:9000 and https://<your-ip>:9000 (self-sig
 npm test           # vitest: protocols, simulators, blocks, translations
 npm run build      # PWA in dist/pwa/
 npm run serve      # serve dist/pwa on http://localhost:4173
+npm run serve:lan  # the same over https on the local network (a phone); self-signed certificate
 ```
 
 Vue 3, Quasar (Vite), Pinia, Blockly. No backend.

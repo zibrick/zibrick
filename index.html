@@ -25,5 +25,80 @@
   </head>
   <body>
     <!-- quasar:entry-point -->
+    <!-- splash: the logo builds itself while the app loads. Plain HTML/CSS so it shows before
+         the bundle; MainLayout calls window.zibrickSplash.hide() once mounted. The shapes are
+         the header logo's (src/layouts/MainLayout.vue) and the icons' (scripts/make-icons.mjs). -->
+    <div id="splash" aria-hidden="true">
+      <svg class="splash-logo" viewBox="10 8 80 86">
+        <rect class="sp b3" x="22" y="51" width="38" height="13" rx="2" />
+        <rect class="sp b2" x="42" y="35" width="38" height="13" rx="2" />
+        <rect class="sp b1" x="20" y="19" width="46" height="13" rx="2" />
+        <rect class="sp s1" x="26" y="13" width="10" height="6" rx="1.5" />
+        <rect class="sp s2" x="44" y="13" width="10" height="6" rx="1.5" />
+        <polygon class="sp tip" points="34,67 62,67 36,90" />
+      </svg>
+      <div class="splash-name">ZIBRICK</div>
+    </div>
+    <style>
+      #splash {
+        --c: #c6ff3d;
+        position: fixed; inset: 0; z-index: 10000;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+        background-color: #07070c;
+        background-image: linear-gradient(#14141c 1px, transparent 1px), linear-gradient(90deg, #14141c 1px, transparent 1px);
+        background-size: 40px 40px; background-position: center;
+        transition: opacity 0.35s ease;
+      }
+      #splash.done { opacity: 0; pointer-events: none; }
+      .splash-logo { width: min(34vw, 34vh, 180px); height: auto; fill: var(--c); overflow: visible; }
+      .sp { transform-box: fill-box; transform-origin: center; opacity: 0; animation: sp-drop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) forwards; }
+      /* stacked bottom-up like real bricks, the studs click on, then the lightning strikes */
+      .b3 { animation-delay: 0.1s; }
+      .b2 { animation-delay: 0.32s; }
+      .b1 { animation-delay: 0.54s; }
+      .s1 { animation: sp-pop 0.25s cubic-bezier(0.3, 1.8, 0.5, 1) 0.78s forwards; }
+      .s2 { animation: sp-pop 0.25s cubic-bezier(0.3, 1.8, 0.5, 1) 0.86s forwards; }
+      .tip { transform-origin: top; animation: sp-strike 0.18s ease-out 1.02s forwards; }
+      .splash-logo { animation: sp-glow 0.6s ease-out 1.15s forwards; }
+      .splash-name {
+        font: 700 22px Tektur, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0.3em; padding-left: 0.3em;
+        color: #f2f2f5; opacity: 0; animation: sp-fade 0.4s ease 1.2s forwards;
+      }
+      @keyframes sp-drop { from { opacity: 0; transform: translateY(-140%); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+      @keyframes sp-pop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }
+      @keyframes sp-strike { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: none; } }
+      @keyframes sp-glow {
+        0% { filter: drop-shadow(0 0 0 var(--c)); }
+        40% { filter: drop-shadow(0 0 22px var(--c)); }
+        100% { filter: drop-shadow(0 0 8px var(--c)); }
+      }
+      @keyframes sp-fade { to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .sp, .splash-name { animation: none; opacity: 1; }
+        .splash-logo { animation: none; filter: drop-shadow(0 0 8px var(--c)); }
+      }
+    </style>
+    <script>
+      (function () {
+        var el = document.getElementById('splash');
+        var accents = { lime: '#c6ff3d', cyan: '#00e5ff', magenta: '#ff2e88', violet: '#b26bff', amber: '#ffb000' }; // src/lib/theme.js
+        try {
+          var t = JSON.parse(localStorage.getItem('webnxt.theme') || '{}');
+          if (accents[t.accent]) el.style.setProperty('--c', accents[t.accent]);
+        } catch (e) {}
+        var start = Date.now();
+        var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var minShow = reduced ? 400 : 1750; // let the animation finish
+        function remove() {
+          if (!el.parentNode) return;
+          el.classList.add('done');
+          setTimeout(function () { el.remove(); }, 400);
+        }
+        window.zibrickSplash = {
+          hide: function () { setTimeout(remove, Math.max(0, minShow - (Date.now() - start))); },
+        };
+        setTimeout(remove, 8000); // never stay forever, even if the app fails to start
+      })();
+    </script>
   </body>
 </html>

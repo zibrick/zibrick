@@ -23,6 +23,7 @@ export default {
   },
   "blocks": {
     "backup": "Download all programs (backup)",
+    "carSizeHint": "Turns by angle are computed from them. If the car turns too little, make the turning radius bigger; if too much, smaller.",
     "code": "Code",
     "defaultProject": "My program",
     "delete": "Delete project",
@@ -54,6 +55,7 @@ export default {
     "speak": "Speak aloud",
     "speakHint": "The “say” block speaks the text aloud",
     "start": "Start",
+    "turnRadius": "Turning radius",
     "wheelAxle": "Between the wheels",
     "wheelDiameter": "Wheel diameter",
     "wheelLeft": "Left wheel",
@@ -137,6 +139,12 @@ export default {
     "action": "Action",
     "actionHint": "Tap: short action. Hold longer than 0.5 s: long action. Key: Space",
     "calibrate": "Calibrate",
+    "calibrateSteering": "Calibrate steering",
+    "calibrating": "Steering calibration",
+    "carSideDrive": "Stick to the side: drive and turn",
+    "carSideDriveHint": "A car can't turn on the spot: to the side it drives forward at half speed while turning. Backward: pull the stick down.",
+    "carSpeed": "Speed",
+    "carSteer": "Steer",
     "deadzoneValue": "Dead zone: {v}%",
     "fullscreenRemote": "Fullscreen remote",
     "gamepad": "Gamepad",
@@ -149,14 +157,20 @@ export default {
     "maxSpeedValue": "Max speed: {v}%",
     "model": "Model",
     "motorsInfo": "Left motor: {left}, right: {right}, action motor: {action}",
+    "motorsInfoCar": "Drive motors: {drive}, steering: {steer}",
     "motorsInfoWheels": "Left motor: {left}, right: {right}",
     "robot": "Robot",
     "sensitivity": "Sensitivity",
     "source": "Source: {v}",
+    "steeringRange": "Steering: ±{deg}°",
+    "sticksOne": "One joystick",
+    "sticksSwap": "Swap sides",
+    "sticksTwo": "Two joysticks: throttle and steering",
     "stopAllHint": "Stop all motors (Esc / X)",
     "tilt": "Tilt steering",
     "tiltHint": "Tilt the device. The crosshair button at the top makes the current position the zero point.",
-    "tiltToggle": "Phone tilt (like MINDdroid)"
+    "tiltToggle": "Phone tilt (like MINDdroid)",
+    "twinTurn": "Turn"
   },
   "examples": {
     "avoid": "Obstacle avoidance (distance sensor)",
@@ -229,6 +243,7 @@ export default {
     "ri51515": "MINDSTORMS Robot Inventor (51515)",
     "spike45345": "SPIKE Essential (45345)",
     "spike45678": "SPIKE Prime (45678)",
+    "technic42160": "LEGO Technic Audi RS Q e-tron (42160)",
     "threshold": "threshold {v} %",
     "wedo45300": "LEGO Education WeDo 2.0 (45300)",
     "white": "White: {v}"
@@ -270,6 +285,8 @@ export default {
     "pollError": "Polling {id}: {msg}",
     "programStopped": "Program stopped",
     "started": "Started: {name}",
+    "steerCalibrated": "Steering calibrated: ±{deg} motor degrees",
+    "steerNoEnds": "No steering end stops found: the centre is where the wheels were",
     "uploaded": "Uploaded {name} ({n} bytes)"
   },
   "lwp3": {
@@ -362,6 +379,7 @@ export default {
     "mibalance": "Self-balancing robot",
     "mirover": "Rover",
     "spikebase": "Driving base (SPIKE)",
+    "technicCar": "Car with steering (Technic)",
     "technicbase": "Technic: two motors (A left, B right)",
     "wedobase": "WeDo 2.0: motors on A (left) and B (right)"
   },
@@ -520,6 +538,7 @@ export default {
     "doTouch": "Press the button on the sensor",
     "doUltrasonic": "Move your hand in front of the “eyes”",
     "done": "Done",
+    "driveMotor": "Drive motor",
     "duplicate": "Two motors are marked as the same wheel. Press “Again” on one of them.",
     "empty": "empty",
     "findUltrasonic": "Find the ultrasonic sensor",
@@ -537,6 +556,9 @@ export default {
     "rightWheel": "Right wheel",
     "sensorsIntro": "Do what each line says; a tick appears when the sensor reacts.",
     "spin": "Spin motor {port}",
+    "steerLeft": "Left",
+    "steerRight": "Right",
+    "steering": "Steering",
     "stepDiagram": "Diagram",
     "stepMotors": "Motors",
     "stepSensors": "Sensors",
@@ -548,6 +570,7 @@ export default {
     "usNotFound": "Not found: check its cable.",
     "usUse": "Use port {p}",
     "whatMoved": "What moved?",
+    "whichSteer": "Which way did the wheels turn?",
     "whichWay": "Which way did the wheel turn, as if driving?"
   }
 };

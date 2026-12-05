@@ -12,7 +12,9 @@
         @click="remote = true"
       />
 
-      <Joystick :deadzone="drive.settings.deadzone" :size="joySize" @move="(x, y) => drive.setInput('joystick', x, y)" />
+      <SticksToggle />
+      <TwinSticks v-if="drive.settings.sticks === 'two'" :size="twinSize" />
+      <Joystick v-else :deadzone="drive.settings.deadzone" :size="joySize" @move="(x, y) => drive.setInput('joystick', x, y)" />
 
       <div class="row q-gutter-sm justify-center">
         <ActionButton color="primary" :size="btnSize" icon="bolt" :label="$t('drive.action')" />
@@ -29,7 +31,7 @@
           <div class="bar">
             <div class="fill" :class="drive.out[side] >= 0 ? 'pos' : 'neg'" :style="barStyle(drive.out[side])" />
           </div>
-          <div class="text-caption">{{ side === 'left' ? 'L' : 'R' }} {{ drive.out[side] }}</div>
+          <div class="text-caption">{{ barLabel(side) }} {{ drive.out[side] }}</div>
         </div>
       </div>
       <div class="text-caption text-grey">
@@ -55,12 +57,18 @@
             :label="$t('drive.model')"
           />
           <div class="text-caption text-grey">
-            {{ $t(drive.robot.actionMotor == null ? 'drive.motorsInfoWheels' : 'drive.motorsInfo', { left: portName(drive.robot.left), right: portName(drive.robot.right), action: portName(drive.robot.actionMotor) }) }}
+            <template v-if="drive.isCar">{{ $t('drive.motorsInfoCar', { drive: carDrivePorts, steer: portName(drive.robot.steerMotor) }) }}</template>
+            <template v-else>{{ $t(drive.robot.actionMotor == null ? 'drive.motorsInfoWheels' : 'drive.motorsInfo', { left: portName(drive.robot.left), right: portName(drive.robot.right), action: portName(drive.robot.actionMotor) }) }}</template>
             <span v-if="drive.settings.wiring"> · {{ $t('wiring.byWizard') }}</span>
           </div>
           <div class="row q-gutter-sm">
             <q-btn outline dense no-caps icon="cable" :label="$t('wiring.open')" @click="wizard.show()" />
             <q-btn v-if="drive.settings.wiring" flat dense no-caps icon="restart_alt" :label="$t('wiring.resetWiring')" @click="drive.settings.wiring = null" />
+          </div>
+          <!-- a car: the steering end stops are found on connect; again after rebuilding -->
+          <div v-if="drive.isCar && conn.can('tacho')" class="row items-center q-gutter-sm">
+            <q-btn outline dense no-caps icon="sync_alt" :label="$t('drive.calibrateSteering')" :loading="drive.steering.calibrating" :disable="!conn.connected" @click="drive.calibrateSteering()" />
+            <span v-if="drive.steering.range" class="text-caption text-grey">{{ $t('drive.steeringRange', { deg: drive.steering.range }) }}</span>
           </div>
 
           <div class="q-mt-md">{{ $t('drive.maxSpeedValue', { v: drive.settings.maxSpeed }) }}</div>
@@ -68,6 +76,10 @@
           <div>{{ $t('drive.deadzoneValue', { v: Math.round(drive.settings.deadzone * 100) }) }}</div>
           <q-slider v-model="drive.settings.deadzone" :min="0" :max="0.5" :step="0.01" />
           <q-toggle v-model="drive.settings.invertTurn" :label="$t('drive.invertTurn')" />
+          <div v-if="drive.isCar">
+            <q-toggle v-model="drive.settings.carSideDrive" :label="$t('drive.carSideDrive')" />
+            <div class="text-caption text-grey q-pl-xl">{{ $t('drive.carSideDriveHint') }}</div>
+          </div>
         </q-card-section>
 
         <q-separator />
@@ -127,6 +139,8 @@ import { useLegoRemoteStore } from '../../stores/legoRemote.js';
 import { ROBOTS, robotsFor, beep } from '../../lib/robots.js';
 import { gamepadName, tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
 import Joystick from './Joystick.vue';
+import TwinSticks from './TwinSticks.vue';
+import SticksToggle from './SticksToggle.vue';
 import MacroCard from './MacroCard.vue';
 import ActionButton from './ActionButton.vue';
 import RemoteControl from './RemoteControl.vue';
@@ -137,13 +151,18 @@ const drive = useDriveStore();
 const conn = useConnectionStore();
 const legoRemote = useLegoRemoteStore();
 
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const wizard = useWiringWizard();
 const robotOptions = computed(() => (locale.value, robotsFor(conn.brick.id).map((value) => ({ value, label: tr(ROBOTS[value].title) }))));
 const joySize = computed(() => Math.min(300, $q.screen.width - 48));
+// a throttle pill (0.42 × size wide) and a steering pill (size wide) side by side
+const twinSize = computed(() => Math.min(260, Math.round(($q.screen.width - 72) / 1.42)));
 const remote = ref(false);
 const btnSize = computed(() => ($q.screen.xs ? 'md' : 'lg'));
 const portName = (p) => conn.brick.motorPorts[p] ?? '—';
+const carDrivePorts = computed(() => [...new Set([drive.robot.left, drive.robot.right])].map(portName).join(' + '));
+// a car shows its speed and steering instead of the left and right side
+const barLabel = (side) => (locale.value, drive.isCar ? t(side === 'left' ? 'drive.carSpeed' : 'drive.carSteer') : side === 'left' ? 'L' : 'R');
 const shortPad = (id) => id.replace(/\s*\(.*\)\s*/g, ' ').trim().slice(0, 32);
 
 function barStyle(v) {

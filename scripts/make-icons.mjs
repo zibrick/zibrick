@@ -47,36 +47,66 @@ function png(size, pixel) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const AMBER = [227, 160, 0];
-const DARK = [38, 41, 43];
-const WHITE = [255, 255, 255];
+// The logo (chosen 2026-12-05, "5C"): a lightning bolt built from bricks, studs on the top one.
+// The same shapes are the inline SVG in the app header (MainLayout.vue) and on the site
+// (_templates/page.html); coordinates are in that SVG's 0..100 box.
+const LIME = [198, 255, 61]; // theme.js: lime, dark theme
+const BG = [11, 11, 17]; // manifest theme_color
+const GRID = [26, 30, 34];
+const RECTS = [
+  [26, 13, 10, 6, 1.5], [44, 13, 10, 6, 1.5], // studs
+  [20, 19, 46, 13, 2], [42, 35, 38, 13, 2], [22, 51, 38, 13, 2],
+];
+const TIP = [[34, 67], [62, 67], [36, 90]];
+const CENTER = [50, 51.5];
+
+function sdRect(x, y, [rx, ry, w, h, r]) {
+  const qx = Math.abs(x - (rx + w / 2)) - w / 2 + r;
+  const qy = Math.abs(y - (ry + h / 2)) - h / 2 + r;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
+function sdTri(x, y, pts) {
+  let d = Infinity, sign = 1;
+  for (let i = 0; i < 3; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % 3];
+    const ex = bx - ax, ey = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)));
+    d = Math.min(d, Math.hypot(x - ax - ex * t, y - ay - ey * t));
+    if (ex * (y - ay) - ey * (x - ax) < 0) sign = -1; // outside an edge (clockwise in screen space)
+  }
+  return sign < 0 ? d : -d;
+}
+// signed distance to the logo in its 0..100 box (negative inside)
+const markDist = (x, y) => Math.min(...RECTS.map((r) => sdRect(x, y, r)), sdTri(x, y, TIP));
+
+// `mark`: how much of the icon's width the 100-unit box takes (smaller for maskable / Apple,
+// which crop the edges); `grid`: off for favicons, where it is only noise;
+// `rounded`: transparent corners for plain icons, full square for maskable / Apple
+function neon(mark, rounded, grid = true) {
+  return (u, v) => {
+    if (rounded && !inRRect(u, v, 0, 0, 1, 1, 0.22)) return [0, 0, 0, 0];
+    const g = 1 / 8;
+    const onGrid = grid && Math.min(u % g, g - (u % g), v % g, g - (v % g)) < 0.004;
+    let c = onGrid ? GRID : BG;
+    const d = markDist(CENTER[0] + (u - 0.5) * 100 / mark, CENTER[1] + (v - 0.5) * 100 / mark) * mark / 100;
+    if (d <= 0) return [...LIME, 1];
+    c = mix(c, LIME, 0.5 * Math.exp(-d / 0.025)); // glow
+    return [...c, 1];
+  };
+}
+
 const inRRect = (x, y, x0, y0, x1, y1, r) => {
   const cx = Math.max(x0 + r, Math.min(x1 - r, x));
   const cy = Math.max(y0 + r, Math.min(y1 - r, y));
   return (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
 };
-const inCircle = (x, y, cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
 
-// robot head; `pad` shrinks the drawing for the maskable safe zone
-function robot(pad, roundedBg) {
-  const s = (v) => pad + v * (1 - 2 * pad);
-  return (u, v) => {
-    if (roundedBg ? !inRRect(u, v, 0, 0, 1, 1, 0.22) : false) return [0, 0, 0, 0];
-    let c = AMBER;
-    if (inCircle(u, v, s(0.5), s(0.14), 0.035 * (1 - 2 * pad) * 1.6) || (Math.abs(u - s(0.5)) < 0.012 && v > s(0.16) && v < s(0.27))) c = DARK; // antenna
-    if (inRRect(u, v, s(0.2), s(0.27), s(0.8), s(0.78), 0.09)) c = DARK; // head
-    if (inRRect(u, v, s(0.12), s(0.42), s(0.2), s(0.62), 0.03) || inRRect(u, v, s(0.8), s(0.42), s(0.88), s(0.62), 0.03)) c = DARK; // ears
-    if (inCircle(u, v, s(0.37), s(0.47), 0.075 * (1 - 2 * pad)) || inCircle(u, v, s(0.63), s(0.47), 0.075 * (1 - 2 * pad))) c = WHITE; // eyes
-    if (inCircle(u, v, s(0.37), s(0.47), 0.035 * (1 - 2 * pad)) || inCircle(u, v, s(0.63), s(0.47), 0.035 * (1 - 2 * pad))) c = AMBER;
-    if (inRRect(u, v, s(0.34), s(0.63), s(0.66), s(0.69), 0.02)) c = AMBER; // mouth
-    return [...c, 1];
-  };
-}
+const mix = (a, b, t) => a.map((c, i) => c + (b[i] - c) * t);
 
 const out = new URL('../public/icons/', import.meta.url);
 const write = (name, size, draw) => writeFileSync(new URL(name, out), png(size, draw));
-for (const size of [128, 192, 256, 384, 512]) write(`icon-${size}x${size}.png`, size, robot(0.06, true));
-write('icon-maskable-512x512.png', 512, robot(0.16, false));
-for (const size of [120, 152, 167, 180]) write(`apple-icon-${size}x${size}.png`, size, robot(0.1, false));
-for (const size of [16, 32, 96]) write(`favicon-${size}x${size}.png`, size, robot(0.02, true));
+for (const size of [128, 192, 256, 384, 512]) write(`icon-${size}x${size}.png`, size, neon(0.74, true));
+write('icon-maskable-512x512.png', 512, neon(0.6, false));
+for (const size of [120, 152, 167, 180]) write(`apple-icon-${size}x${size}.png`, size, neon(0.7, false));
+for (const size of [16, 32, 96]) write(`favicon-${size}x${size}.png`, size, neon(1.04, true, false));
 console.log('icons written to public/icons');

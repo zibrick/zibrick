@@ -91,6 +91,14 @@ registerKit('boost17101', {
   robot: 'boostbase',
 });
 
+// LEGO Technic Audi RS Q e-tron (42160): Technic Hub, two drive motors and a steering motor, no sensors.
+registerKit('technic42160', {
+  title: 'kits.technic42160',
+  brick: 'technichub',
+  sensors: ['none', 'none', 'none', 'none'],
+  robot: 'audi42160',
+});
+
 // The SPIKE sets again, for the hubs with the Pybricks firmware.
 registerKit('pybricks45678', { ...KITS.spike45678, brick: 'pybricksPrime', robot: 'pybricksbase' });
 registerKit('pybricks51515', { ...KITS.ri51515, brick: 'pybricksPrime', robot: 'pybricksbase' });

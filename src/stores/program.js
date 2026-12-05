@@ -4,6 +4,7 @@ import { defineStore } from 'pinia';
 import { ref, reactive } from 'vue';
 import { persistedRef, persistedReactive } from '../composables/persisted.js';
 import { noteToHz } from '../lib/music.js';
+import { tracksToCar } from '../lib/drive.js';
 import { t, speechLang } from '../i18n/index.js';
 import { useConnectionStore } from './connection.js';
 import { useDriveStore } from './drive.js';
@@ -77,6 +78,17 @@ export const useProgramStore = defineStore('program', () => {
     }
     let steps = 0;
 
+    /** Wait until a motor has finished turning by degrees (or `ms` passed). */
+    async function waitMotor(port, ms) {
+      const deadline = performance.now() + ms;
+      await sleep(60);
+      while (performance.now() < deadline) {
+        check();
+        if (!(await nxt().getOutputState(port)).runState) return;
+        await sleep(40);
+      }
+    }
+
     /** Turn the wheels by `deg` degrees with the given side powers (signs give the direction). */
     async function wheelDegrees(left, right, deg) {
       check();
@@ -90,9 +102,16 @@ export const useProgramStore = defineStore('program', () => {
         return;
       }
       const r = drive.robot;
+      if (drive.isCar) {
+        // a car: turn the front wheels first, then both drive motors the same way
+        const c = tracksToCar(left, right);
+        await drive.steerTo(c.steer);
+        await waitMotor(r.steerMotor, 1500);
+        left = right = c.speed;
+      }
       await Promise.all([
         n.setMotor(r.left, left * r.dirLeft, Math.round(deg)),
-        n.setMotor(r.right, right * r.dirRight, Math.round(deg)),
+        r.right !== r.left && n.setMotor(r.right, right * r.dirRight, Math.round(deg)),
       ]);
       const deadline = performance.now() + 3000 + deg * 25;
       await sleep(60);
@@ -154,7 +173,10 @@ export const useProgramStore = defineStore('program', () => {
       },
       async turnDeg(speed, angle) {
         const r = drive.robot;
-        const wheelDeg = ((Number(angle) || 0) * (r.axle || 11.5)) / (r.wheel || 5.6);
+        // a tank turns on the spot (each wheel on a circle as wide as the axle); a car drives
+        // a quarter of its smallest circle with full lock
+        const track = drive.isCar ? 2 * (r.turnRadius || 40) : r.axle || 11.5;
+        const wheelDeg = ((Number(angle) || 0) * track) / (r.wheel || 5.6);
         await wheelDegrees(clamp(speed), -clamp(speed), wheelDeg);
       },
       stop() {
@@ -298,6 +320,7 @@ export const useProgramStore = defineStore('program', () => {
       c.aborted = true;
       if (conn.can('motors') || conn.nxt?.runsBlocksLocally) await drive.setTracks(0, 0).catch(() => {});
       await conn.run((n) => n.stopAllMotors());
+      drive.steering.target = null; // a car's wheels go back to the middle with the next drive tick
       release();
       highlighter(null);
       running.value = false;

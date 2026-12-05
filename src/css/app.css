@@ -115,13 +115,12 @@ body {
   gap: 8px;
 }
 .app-logo {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   flex: none;
-  margin: 0 4px 0 6px;
-  background: var(--accent-bright);
-  clip-path: polygon(30% 0, 100% 0, 100% 70%, 70% 100%, 0 100%, 0 30%);
-  filter: drop-shadow(0 0 6px var(--accent-bright));
+  margin: 0 2px 0 4px;
+  color: var(--accent-bright);
+  filter: drop-shadow(0 0 5px var(--accent-bright));
 }
 .app-title {
   font-family: var(--font-display);

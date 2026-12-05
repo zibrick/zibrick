@@ -2,16 +2,16 @@
   <div
     ref="pad"
     class="joystick"
-    :class="{ active: dragging }"
+    :class="[{ active: dragging }, 'axis-' + axis]"
     @pointerdown="onDown"
     @pointermove="onMove"
     @pointerup="onUp"
     @pointercancel="onUp"
     @lostpointercapture="onUp"
   >
-    <div class="ring" :style="{ width: deadzonePx + 'px', height: deadzonePx + 'px' }" />
-    <div class="cross h" />
-    <div class="cross v" />
+    <div v-if="axis === 'both'" class="ring" :style="{ width: deadzonePx + 'px', height: deadzonePx + 'px' }" />
+    <div v-if="axis !== 'y'" class="cross h" />
+    <div v-if="axis !== 'x'" class="cross v" />
     <div class="knob" :style="knobStyle" />
   </div>
 </template>
@@ -22,6 +22,8 @@ import { ref, computed } from 'vue';
 const props = defineProps({
   deadzone: { type: Number, default: 0.15 },
   size: { type: Number, default: 260 },
+  // 'x' / 'y': a slider-like stick that moves only sideways / only up and down (two-stick driving)
+  axis: { type: String, default: 'both' },
 });
 const emit = defineEmits(['move']);
 
@@ -31,6 +33,7 @@ let pointerId = null; // follow only the first finger; others may press buttons
 const pos = ref({ x: 0, y: 0 }); // -1..1, y up positive
 
 const deadzonePx = computed(() => props.size * props.deadzone);
+const thinPx = computed(() => `${Math.round(props.size * 0.42)}px`); // a one-axis stick is a long pill
 const knobStyle = computed(() => {
   const r = props.size / 2 - 30;
   return { transform: `translate(${pos.value.x * r}px, ${-pos.value.y * r}px)` };
@@ -38,9 +41,11 @@ const knobStyle = computed(() => {
 
 function update(e) {
   const rect = pad.value.getBoundingClientRect();
-  const r = rect.width / 2 - 30;
+  const r = Math.max(rect.width, rect.height) / 2 - 30;
   let x = (e.clientX - rect.left - rect.width / 2) / r;
   let y = -(e.clientY - rect.top - rect.height / 2) / r;
+  if (props.axis === 'x') y = 0;
+  if (props.axis === 'y') x = 0;
   const m = Math.hypot(x, y);
   if (m > 1) {
     x /= m;
@@ -89,6 +94,14 @@ defineExpose({ pos });
   align-items: center;
   justify-content: center;
   cursor: grab;
+}
+.joystick.axis-x {
+  height: v-bind(thinPx);
+  border-radius: 999px;
+}
+.joystick.axis-y {
+  width: v-bind(thinPx);
+  border-radius: 999px;
 }
 .joystick.active {
   cursor: grabbing;

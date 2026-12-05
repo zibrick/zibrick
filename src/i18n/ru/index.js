@@ -23,6 +23,7 @@ export default {
   },
   "blocks": {
     "backup": "Скачать все программы (резервная копия)",
+    "carSizeHint": "По ним считаются повороты на угол. Если машина недоворачивает, увеличьте радиус поворота; если поворачивает слишком сильно — уменьшите.",
     "code": "Код",
     "defaultProject": "Моя программа",
     "delete": "Удалить проект",
@@ -54,6 +55,7 @@ export default {
     "speak": "Говорить вслух",
     "speakHint": "Блок «сказать» произносит текст вслух",
     "start": "Старт",
+    "turnRadius": "Радиус поворота",
     "wheelAxle": "Между колёсами",
     "wheelDiameter": "Диаметр колеса",
     "wheelLeft": "Левое колесо",
@@ -137,6 +139,12 @@ export default {
     "action": "Действие",
     "actionHint": "Нажатие: короткое действие. Удержание дольше 0,5 с: длинное. Клавиша: пробел",
     "calibrate": "Калибровать",
+    "calibrateSteering": "Найти упоры руля",
+    "calibrating": "Калибровка руля",
+    "carSideDrive": "Джойстик вбок — ехать с поворотом",
+    "carSideDriveHint": "Машина не умеет поворачиваться на месте: джойстик вбок — едет вперёд на половине скорости и поворачивает. Назад — тянуть джойстик вниз.",
+    "carSpeed": "Ход",
+    "carSteer": "Руль",
     "deadzoneValue": "Мёртвая зона: {v}%",
     "fullscreenRemote": "Пульт на весь экран",
     "gamepad": "Геймпад",
@@ -149,14 +157,20 @@ export default {
     "maxSpeedValue": "Макс. скорость: {v}%",
     "model": "Модель",
     "motorsInfo": "Левый мотор: {left}, правый: {right}, мотор действия: {action}",
+    "motorsInfoCar": "Ведущие моторы: {drive}, руль: {steer}",
     "motorsInfoWheels": "Левый мотор: {left}, правый: {right}",
     "robot": "Робот",
     "sensitivity": "Чувствительность",
     "source": "Источник: {v}",
+    "steeringRange": "Руль: ±{deg}°",
+    "sticksOne": "Один джойстик",
+    "sticksSwap": "Поменять стороны",
+    "sticksTwo": "Два джойстика: газ и руль",
     "stopAllHint": "Остановить все моторы (Esc / X)",
     "tilt": "Управление наклоном",
     "tiltHint": "Наклоняйте устройство. «Прицел» сверху задаёт текущее положение как нулевое.",
-    "tiltToggle": "Наклон телефона (как в MINDdroid)"
+    "tiltToggle": "Наклон телефона (как в MINDdroid)",
+    "twinTurn": "Поворот"
   },
   "examples": {
     "avoid": "Объезд препятствий (датчик расстояния)",
@@ -229,6 +243,7 @@ export default {
     "ri51515": "MINDSTORMS Robot Inventor (51515)",
     "spike45345": "SPIKE Essential (45345)",
     "spike45678": "SPIKE Prime (45678)",
+    "technic42160": "LEGO Technic Audi RS Q e-tron (42160)",
     "threshold": "порог {v} %",
     "wedo45300": "LEGO Education WeDo 2.0 (45300)",
     "white": "Белый: {v}"
@@ -270,6 +285,8 @@ export default {
     "pollError": "Опрос {id}: {msg}",
     "programStopped": "Программа остановлена",
     "started": "Запущено: {name}",
+    "steerCalibrated": "Руль откалиброван: ±{deg}° мотора",
+    "steerNoEnds": "Упоры руля не найдены: центр там, где стояли колёса",
     "uploaded": "Загружено {name} ({n} байт)"
   },
   "lwp3": {
@@ -362,6 +379,7 @@ export default {
     "mibalance": "Балансирующий робот",
     "mirover": "Ровер",
     "spikebase": "Тележка (SPIKE)",
+    "technicCar": "Машина с рулём (Technic)",
     "technicbase": "Technic: два мотора (A левый, B правый)",
     "wedobase": "WeDo 2.0: моторы на A (левый) и B (правый)"
   },
@@ -520,6 +538,7 @@ export default {
     "doTouch": "Нажмите кнопку датчика",
     "doUltrasonic": "Поводите ладонью перед «глазами» датчика",
     "done": "Готово",
+    "driveMotor": "Ведущий мотор",
     "duplicate": "Два мотора отмечены как одно колесо. Нажмите «Заново» у одного из них.",
     "empty": "пусто",
     "findUltrasonic": "Найти ультразвуковой датчик",
@@ -537,6 +556,9 @@ export default {
     "rightWheel": "Правое колесо",
     "sensorsIntro": "Сделайте то, что написано в каждой строке: когда датчик отзовётся, появится галочка.",
     "spin": "Покрутить мотор {port}",
+    "steerLeft": "Налево",
+    "steerRight": "Направо",
+    "steering": "Руль",
     "stepDiagram": "Схема",
     "stepMotors": "Моторы",
     "stepSensors": "Датчики",
@@ -548,6 +570,7 @@ export default {
     "usNotFound": "Не найден: проверьте провод.",
     "usUse": "Использовать порт {p}",
     "whatMoved": "Что крутилось?",
+    "whichSteer": "Куда повернулись колёса?",
     "whichWay": "Куда крутилось колесо, если бы робот ехал?"
   }
 };

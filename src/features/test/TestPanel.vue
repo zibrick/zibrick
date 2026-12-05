@@ -133,6 +133,8 @@ const lowBattery = computed(() => !!conn.battery?.low);
 function motorRole(port) {
   locale.value;
   const r = drive.robot;
+  if (port === r.steerMotor) return { emoji: '🛞', title: t('wiring.steering') };
+  if (r.steerMotor != null && (port === r.left || port === r.right)) return { emoji: '🚗', title: t('wiring.driveMotor') };
   if (port === r.left) return { emoji: '⬅️', title: t('wiring.leftWheel') };
   if (port === r.right) return { emoji: '➡️', title: t('wiring.rightWheel') };
   if (port === r.actionMotor) return { emoji: '🔧', title: t('wiring.attachment') };

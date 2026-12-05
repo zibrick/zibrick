@@ -141,10 +141,11 @@
         <!-- turns by angle are computed from the wheel size: correct it if 90° is not a quarter turn -->
         <q-card-section v-if="conn.can('tacho')" class="q-pt-none">
           <div class="text-subtitle2">{{ $t('blocks.wheelSize') }}</div>
-          <div class="text-caption text-grey q-mb-sm">{{ $t('blocks.wheelSizeHint') }}</div>
+          <div class="text-caption text-grey q-mb-sm">{{ $t(drive.isCar ? 'blocks.carSizeHint' : 'blocks.wheelSizeHint') }}</div>
           <div class="row q-col-gutter-md">
             <q-input v-model.number="wheelDiameter" type="number" step="0.1" min="1" outlined dense class="col-6" :label="$t('blocks.wheelDiameter')" suffix="cm" />
-            <q-input v-model.number="wheelAxle" type="number" step="0.1" min="1" outlined dense class="col-6" :label="$t('blocks.wheelAxle')" suffix="cm" />
+            <q-input v-if="drive.isCar" v-model.number="turnRadius" type="number" step="1" min="1" outlined dense class="col-6" :label="$t('blocks.turnRadius')" suffix="cm" />
+            <q-input v-else v-model.number="wheelAxle" type="number" step="0.1" min="1" outlined dense class="col-6" :label="$t('blocks.wheelAxle')" suffix="cm" />
           </div>
         </q-card-section>
         <q-card-actions align="right">
@@ -284,11 +285,12 @@ const size = (key) =>
     set: (v) => {
       if (!(Number(v) > 0)) return;
       const id = drive.settings.robot;
-      drive.settings.size[id] = { wheel: drive.robot.wheel, axle: drive.robot.axle, ...drive.settings.size[id], [key]: Number(v) };
+      drive.settings.size[id] = { ...drive.settings.size[id], [key]: Number(v) };
     },
   });
 const wheelDiameter = size('wheel');
 const wheelAxle = size('axle');
+const turnRadius = size('turnRadius');
 // the Python program has the turn factor built in
 watch(() => [drive.robot.wheel, drive.robot.axle], () => onHub.value && saveNow());
 const wheelLeft = wheel('left');

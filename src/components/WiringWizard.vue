@@ -38,14 +38,26 @@
               :disable="!conn.connected || spinning != null"
               @click="spin(i)"
             />
-            <template v-if="m.spun && !m.role">
+            <!-- a car: drive motors turn together, one motor steers -->
+            <template v-if="m.spun && !m.role && drive.isCar">
+              <span>{{ $t('wiring.whatMoved') }}</span>
+              <q-btn outline no-caps :label="'🚗 ' + $t('wiring.driveMotor')" @click="m.role = 'drive'" />
+              <q-btn outline no-caps :label="'🛞 ' + $t('wiring.steering')" @click="m.role = 'steer'" />
+              <q-btn flat no-caps :label="$t('wiring.nothing')" @click="setRole(m, 'none')" />
+            </template>
+            <template v-else-if="m.role === 'steer' && !m.dir">
+              <span>{{ $t('wiring.whichSteer') }}</span>
+              <q-btn outline no-caps :label="'⬅️ ' + $t('wiring.steerLeft')" @click="m.dir = -1" />
+              <q-btn outline no-caps :label="$t('wiring.steerRight') + ' ➡️'" @click="m.dir = 1" />
+            </template>
+            <template v-else-if="m.spun && !m.role">
               <span>{{ $t('wiring.whatMoved') }}</span>
               <q-btn outline no-caps :label="'⬅️ ' + $t('wiring.leftWheel')" @click="m.role = 'left'" />
               <q-btn outline no-caps :label="$t('wiring.rightWheel') + ' ➡️'" @click="m.role = 'right'" />
               <q-btn v-if="drive.robot.actionMotor != null" outline no-caps :label="'🔧 ' + $t('wiring.attachment')" @click="setRole(m, 'action')" />
               <q-btn flat no-caps :label="$t('wiring.nothing')" @click="setRole(m, 'none')" />
             </template>
-            <template v-else-if="(m.role === 'left' || m.role === 'right') && !m.dir">
+            <template v-else-if="(m.role === 'left' || m.role === 'right' || m.role === 'drive') && !m.dir">
               <span>{{ $t('wiring.whichWay') }}</span>
               <q-btn outline no-caps :label="'⬆️ ' + $t('wiring.forward')" @click="m.dir = 1" />
               <q-btn outline no-caps :label="'⬇️ ' + $t('wiring.backward')" @click="m.dir = -1" />
@@ -178,7 +190,7 @@ async function spin(port) {
   const release = drive.lock(t('wiring.title'));
   try {
     await conn.run(async (n) => {
-      await n.setMotor(port, 60);
+      await n.setMotor(port, drive.isCar ? 40 : 60); // gently: a steering motor runs into its end stop
       await sleep(800);
       await n.setMotor(port, 0);
     });
@@ -198,10 +210,21 @@ const roleText = (m) =>
     right: t('wiring.rightWheel') + (m.dir === -1 ? ` (${t('wiring.reversed')})` : ''),
     action: t('wiring.attachment'),
     none: t('wiring.nothing'),
+    drive: t('wiring.driveMotor') + (m.dir === -1 ? ` (${t('wiring.reversed')})` : ''),
+    steer: t('wiring.steering') + (m.dir === -1 ? ` (${t('wiring.reversed')})` : ''),
   })[m.role];
 
-const duplicate = computed(() => ['left', 'right'].some((r) => motorTests.filter((m) => m.role === r).length > 1));
+const duplicate = computed(() => ['left', 'right', 'steer'].some((r) => motorTests.filter((m) => m.role === r).length > 1));
+// a car: one or two drive motors and the steering motor, each with its direction
+const carWiring = computed(() => {
+  const d = motorTests.map((m, p) => (m.role === 'drive' && m.dir ? p : -1)).filter((p) => p >= 0);
+  const s = motorTests.findIndex((m) => m.role === 'steer' && m.dir);
+  if (!d.length || s < 0 || duplicate.value) return null;
+  const [l, r = d[0]] = d;
+  return { left: l, right: r, dirLeft: motorTests[l].dir, dirRight: motorTests[r].dir, steerMotor: s, dirSteer: motorTests[s].dir, actionMotor: null };
+});
 const wiringReady = computed(() => {
+  if (drive.isCar) return !!carWiring.value;
   const l = motorTests.findIndex((m) => m.role === 'left' && m.dir);
   const r = motorTests.findIndex((m) => m.role === 'right' && m.dir);
   return l >= 0 && r >= 0 && !duplicate.value;
@@ -209,6 +232,7 @@ const wiringReady = computed(() => {
 // save as soon as both wheels are known: driving and block programs use it right away
 watch(wiringReady, (ready) => {
   if (!ready) return;
+  if (drive.isCar) return; // saved below
   const l = motorTests.findIndex((m) => m.role === 'left');
   const r = motorTests.findIndex((m) => m.role === 'right');
   const a = motorTests.findIndex((m) => m.role === 'action');
@@ -219,6 +243,11 @@ watch(wiringReady, (ready) => {
     dirLeft: motorTests[l].dir,
     dirRight: motorTests[r].dir,
   };
+});
+
+// a car: save whenever the answers make a complete wiring (a second drive motor may come later)
+watch(carWiring, (w) => {
+  if (w && drive.isCar) drive.settings.wiring = w;
 });
 
 // ---- sensor check: live values, a tick when the sensor reacts ----

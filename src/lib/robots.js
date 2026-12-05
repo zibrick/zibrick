@@ -13,6 +13,12 @@
 //   action(nxt, { long, robot }): Promise — what the Action button does
 //   setup?(client): Promise — run on connect and when this robot is chosen
 //     (e.g. turn the Mi controller's balancing on or off)
+//   steerMotor: port of a steering motor (null = none). With it the robot is a car: the
+//     drive motors on left and right turn together, the steering motor turns the front
+//     wheels to an angle (needs rotation sensors; stores/drive.js finds the end stops on connect)
+//   dirSteer: 1 | -1 (flip if positive power turns the wheels to the left),
+//   steerRange: motor degrees each side of the centre, used when no end stops are found,
+//   turnRadius: cm, the smallest circle the car drives (for turns by angle)
 // }
 
 import { MOTOR } from './nxt.js';
@@ -20,7 +26,7 @@ import { MOTOR } from './nxt.js';
 export const ROBOTS = {};
 
 export function registerRobot(id, def) {
-  ROBOTS[id] = { brick: 'nxt', dirLeft: 1, dirRight: 1, dirAction: 1, actionMotor: null, swapWhenReversing: false, action: defaultAction, wheel: 5.6, axle: 11.5, ...def };
+  ROBOTS[id] = { brick: 'nxt', dirLeft: 1, dirRight: 1, dirAction: 1, actionMotor: null, steerMotor: null, dirSteer: 1, steerRange: 90, turnRadius: 40, swapWhenReversing: false, action: defaultAction, wheel: 5.6, axle: 11.5, ...def };
 }
 
 /** Robot ids that can be built from the given brick model; the model's own robots first. */
@@ -209,5 +215,24 @@ registerRobot('wedobase', {
   brick: 'wedo2',
   left: 0, right: 1,
   wheel: 3.0, axle: 8.0, // not used: no rotation sensors, turns go by time
+  action: (client, { long }) => beep(client, long),
+});
+
+// Cars with steering (Technic CONTROL+ sets): the drive motors turn together, the steering
+// motor turns the front wheels; the wiring wizard sets other ports. The Audi's ports (A, B
+// drive, D steering) were checked on a real 42160; the wheel size and turning radius are guesses.
+registerRobot('audi42160', {
+  title: 'Audi RS Q e-tron (42160)',
+  brick: 'technichub',
+  left: 0, right: 1, steerMotor: 3,
+  wheel: 8.0, turnRadius: 45,
+  action: (client, { long }) => beep(client, long),
+});
+
+registerRobot('technicCar', {
+  title: 'robots.technicCar',
+  brick: 'technichub',
+  left: 0, right: 1, steerMotor: 3,
+  wheel: 6.0, turnRadius: 40,
   action: (client, { long }) => beep(client, long),
 });

@@ -30,6 +30,7 @@
 //   motors:     setMotor(port, power)           (power -100..100)
 //   tacho:      setMotor(port, power, degrees), getOutputState(port) →
 //               { power, runState, rotationCount }, resetMotorPosition(port, relative)
+//               (setMotor may take a 4th argument { hold }: keep the position after turning; optional)
 //   tone:       playTone(hz, ms), stopSound()
 //   sensors:    whatever the model's sensor drivers use (configure/read)
 //   + one group per feature below.
