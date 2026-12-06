@@ -18,7 +18,7 @@ const hzToMidi = (hz) => Math.max(48, Math.min(108, Math.round(69 + 12 * Math.lo
  */
 export function blocklyToScratch(json, { robot = {} } = {}) {
   const wheel = robot.wheel ?? 5.6;
-  const axle = robot.axle ?? 11.2;
+  const axle = robot.axle ?? 11.5;
   const blocks = {};
   const variables = {};
   const stats = { total: 0, converted: 0, missing: {} };
@@ -164,8 +164,10 @@ export function blocklyToScratch(json, { robot = {} } = {}) {
     const f = b.fields ?? {};
     const i = b.inputs ?? {};
     const out = [];
-    const fwd = (d) => (Number(d) >= 0 ? 'forward' : 'back');
-    const turn = (d) => (Number(d) >= 0 ? 'clockwise' : 'counterclockwise');
+    // a negative speed turns the direction round (the LEGO block takes the speed without a sign)
+    const sign = numOf(i.SPEED) < 0 ? -1 : 1;
+    const fwd = (d) => (Number(d) * sign >= 0 ? 'forward' : 'back');
+    const turn = (d) => (Number(d) * sign >= 0 ? 'clockwise' : 'counterclockwise');
     switch (b.type) {
       case 'nxt_drive_rot':
         setSpeed(out, i.SPEED);
@@ -297,8 +299,12 @@ export function blocklyToScratch(json, { robot = {} } = {}) {
     }
     return head;
   }
+  // inside a loop or an "if" the speed set before isn't known on the second pass (or when
+  // the branch is skipped): set it again inside, and again after it
   const substack = (id, input) => {
+    speed = null;
     const first = chainOf(input?.block, id);
+    speed = null;
     return first ? [2, first] : undefined;
   };
 

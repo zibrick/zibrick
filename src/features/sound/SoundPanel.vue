@@ -146,14 +146,17 @@ async function playMelody() {
 // Computer keyboard as piano (only when keyboard driving is off)
 const KEYMAP = 'zsxdcvgbhnjmq2w3er5t6y7u'.split('');
 function onKey(e) {
-  if (drive.settings.keyboard || e.repeat || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (drive.settings.keyboard || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   const i = KEYMAP.indexOf(e.key.toLowerCase());
   if (i < 0) return;
   const k = { name: PIANO_KEYS[i % 12], octave: octave.value + Math.floor(i / 12) };
   press(k);
 }
 onMounted(() => window.addEventListener('keydown', onKey));
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey);
+  stopFlag.value = true; // the melody stops when the tab is left
+});
 </script>
 
 <style scoped>

@@ -423,6 +423,15 @@ g.forBlock.procedures_callreturn = function (block, gen) {
 
 // Highlight the running block and let the runtime pause / stop between statements.
 g.STATEMENT_PREFIX = 'await api.step(%1);\n';
+// Programs come from links, QR codes and files, so nothing taken from them may leave its
+// place in the generated code: Blockly puts a block's id between quotes unescaped, a comment
+// ends at a line break only at \n (while \r, U+2028 and U+2029 end a JS line too), and its
+// quote_ leaves \r inside strings.
+g.injectId = (msg, block) => msg.replace(/%1/g, () => JSON.stringify(String(block.id)));
+const jsPrefixLines = g.prefixLines.bind(g);
+g.prefixLines = (text, prefix) => jsPrefixLines(prefix === '// ' ? text.replace(/\r\n?|[\u2028\u2029]/g, '\n') : text, prefix);
+const jsQuote = g.quote_.bind(g);
+g.quote_ = (s) => jsQuote(String(s).replace(/\r\n?/g, '\n')).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 // Every stock loop yields once per iteration, so "repeat forever" can't freeze the tab.
 g.INFINITE_LOOP_TRAP = 'await api.tick();\n';
 g.addReservedWords('api');

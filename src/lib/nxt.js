@@ -82,7 +82,8 @@ export const SENSOR_MODE = {
 // Mode bits / regulation / run state for SET_OUTPUT_STATE
 const MODE_MOTORON = 0x01;
 const MODE_BRAKE = 0x02;
-const MODE_REGULATED = 0x04;
+// MODE_REGULATED (0x04) is left off on purpose: REG_SPEED then has no effect and the motor runs
+// unregulated, as in MINDdroid; turning it on changes how the robot drives (try on a real NXT first)
 const REG_SPEED = 0x01;
 const RUNSTATE_RUNNING = 0x20;
 
@@ -202,8 +203,9 @@ export class Nxt {
   _onMessage(msg) {
     if (msg.length < 2) return;
     if (msg[0] === REPLY) {
-      let i = this.pending.findIndex((p) => p.cmd === msg[1] && (!p.match || p.match(msg)));
-      if (i < 0) i = this.pending.findIndex((p) => p.cmd === msg[1]);
+      if (msg.length < 3) return; // no status byte
+      // a late reply for another port must not answer this request (e.g. motor A's tacho for B)
+      const i = this.pending.findIndex((p) => p.cmd === msg[1] && (!p.match || p.match(msg)));
       if (i >= 0) {
         const [p] = this.pending.splice(i, 1);
         clearTimeout(p.timer);

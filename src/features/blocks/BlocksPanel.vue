@@ -14,14 +14,14 @@
       <q-btn v-else color="negative" icon="stop" :label="compact ? undefined : $t('common.stop')" unelevated :round="compact" @click="program.stop()" />
 
       <q-select
-        v-model="program.current"
+        :model-value="program.current"
         :options="projectNames"
         dense
         outlined
         options-dense
         class="project-select"
         :label="compact ? undefined : $t('blocks.project')"
-        @update:model-value="loadProject"
+        @update:model-value="switchProject"
       />
 
       <q-btn-dropdown v-if="Object.keys(examples).length" flat dense icon="auto_stories" :label="compact ? undefined : $t('blocks.examples')" no-caps>
@@ -170,6 +170,7 @@
 
 <script setup>
 import { ref, reactive, toRaw, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { safeName } from '@/lib/names.js';
 import { persistedReactive } from '@/composables/persisted.js';
 import ShareDialog from './ShareDialog.vue';
 import { decodeShare } from '@/lib/share.js';
@@ -340,6 +341,7 @@ function theme() {
 }
 
 function saveNow() {
+  if (broken) return;
   if (tilesMode.value) return saveTiles();
   if (!ws || loading) return;
   program.projects[program.current] = Blockly.serialization.workspaces.save(ws);
@@ -354,16 +356,44 @@ function compileFrom(workspace) {
   }
 }
 
+// a program that can't be opened (a block of a newer Zibrick, a broken file) stays stored
+// as it is: the half-loaded workspace must not be saved over it
+let broken = false;
 function loadJson(json) {
-  if (tilesMode.value) return loadTiles(json);
-  loading = true;
+  broken = false;
   try {
-    ws.clear();
-    if (json) Blockly.serialization.workspaces.load(json, ws);
-  } finally {
-    loading = false;
+    if (tilesMode.value) return loadTiles(json);
+    loading = true;
+    try {
+      ws.clear();
+      if (json) Blockly.serialization.workspaces.load(json, ws);
+    } finally {
+      loading = false;
+    }
+  } catch (e) {
+    broken = true;
+    ws?.clear();
+    $q.notify({ type: 'negative', message: t('blocks.openError', { msg: e.message }) });
+    return;
   }
   saveNow();
+}
+
+// a name no other program has: "name", "name (2)", "name (3)"...
+function freeName(base) {
+  base = safeName(base) || t('blocks.defaultProject');
+  let name = base;
+  for (let i = 2; program.projects[name]; i++) name = `${base} (${i})`;
+  return name;
+}
+
+// the select: keep the last edit of the program being left, then open the other one
+function switchProject(name) {
+  if (name === program.current) return;
+  clearTimeout(saveTimer);
+  saveNow();
+  program.current = name;
+  loadProject(name);
 }
 
 function loadProject(name) {
@@ -373,29 +403,41 @@ function loadProject(name) {
 }
 
 function loadExample(name, json) {
-  let target = name;
-  for (let i = 2; program.projects[target]; i++) target = `${name} ${i}`;
-  program.current = target;
+  clearTimeout(saveTimer);
+  saveNow();
+  program.current = freeName(name);
   loadJson(json);
 }
 
 function ask(title, value = '') {
   return new Promise((resolve) => {
-    $q.dialog({ title, prompt: { model: value, type: 'text' }, cancel: true }).onOk(resolve).onCancel(() => resolve(null));
+    $q.dialog({ title, prompt: { model: value, type: 'text' }, cancel: true })
+      .onOk((v) => resolve(safeName(v)))
+      .onCancel(() => resolve(null));
   });
 }
 
 async function newProject() {
-  const name = await ask(t('blocks.projectName'), t('blocks.projectN', { n: Object.keys(program.projects).length + 1 }));
+  let n = Object.keys(program.projects).length + 1;
+  while (program.projects[t('blocks.projectN', { n })]) n++;
+  const name = await ask(t('blocks.projectName'), t('blocks.projectN', { n }));
   if (!name) return;
+  clearTimeout(saveTimer);
   saveNow();
+  // a name that is taken opens that program instead of wiping it
   program.current = name;
-  loadJson(program.projects[name] ?? null);
+  loadProject(name);
 }
 
 async function renameProject() {
   const name = await ask(t('blocks.newName'), program.current);
   if (!name || name === program.current) return;
+  if (program.projects[name]) {
+    $q.notify({ type: 'warning', message: t('blocks.nameTaken', { name }) });
+    return;
+  }
+  clearTimeout(saveTimer);
+  saveNow();
   program.projects[name] = program.projects[program.current];
   delete program.projects[program.current];
   program.current = name;
@@ -422,8 +464,15 @@ async function importProject(e) {
     if (isLegoFile(f.name)) return await importLego(f);
     const json = JSON.parse(await f.text());
     if (isBackup(json)) return restoreBackup(json);
-    program.current = f.name.replace(/\.(json|zibrick|nxtblocks)$/, '');
-    loadJson(json);
+    if (!json || typeof json !== 'object') throw new Error(t('blocks.notProgram'));
+    clearTimeout(saveTimer);
+    saveNow();
+    const name = freeName(f.name.replace(/\.(json|zibrick|nxtblocks)$/, ''));
+    program.projects[name] = json;
+    program.current = name;
+    // the tile editor shows only programs made of tiles; others open in blocks
+    if (tilesMode.value && !projectToTiles(json)) program.settings.editor = 'blocks';
+    else loadJson(json);
   } catch (err) {
     $q.notify({ type: 'negative', message: t('blocks.openError', { msg: err.message }) });
   }
@@ -441,9 +490,9 @@ async function importLego(f) {
     motorPorts: conn.brick.motorPorts.length,
     sensorPorts: conn.brick.sensorPorts.length,
   });
+  clearTimeout(saveTimer);
   saveNow();
-  let name = lego.name;
-  for (let i = 2; program.projects[name]; i++) name = `${lego.name} (${i})`;
+  const name = freeName(lego.name);
   program.projects[name] = json;
   program.current = name;
   // the tile editor shows only programs made of tiles; LEGO programs open in blocks
@@ -502,9 +551,9 @@ async function openPendingShare() {
   }
   if (!shared.project.blocks && shared.project.tiles) shared.project = tilesProject(shared.project.tiles);
   $q.dialog({ title: t('share.openTitle'), message: t('share.openText', { name: shared.name }), cancel: { label: t('common.cancel'), flat: true }, ok: { label: t('share.open'), color: 'primary' } }).onOk(() => {
+    clearTimeout(saveTimer);
     saveNow();
-    let name = shared.name || t('blocks.defaultProject');
-    for (let i = 2; program.projects[name]; i++) name = `${shared.name} (${i})`;
+    const name = freeName(shared.name || t('blocks.defaultProject'));
     program.projects[name] = shared.project;
     program.current = name;
     if (tilesMode.value && !projectToTiles(shared.project)) program.settings.editor = 'blocks';

@@ -12,7 +12,8 @@ const audio = () => {
   return ctx;
 };
 
-/** A soft square-ish beep; resolves when it ends. */
+/** A soft square-ish beep. Resolves at once, like a brick's tone command: the caller waits
+ *  for the length itself (and a suspended AudioContext would never report the end). */
 export function playBrowserTone(hz, ms) {
   const a = audio();
   stopBrowserTone();
@@ -31,12 +32,10 @@ export function playBrowserTone(hz, ms) {
   osc.start(t0);
   osc.stop(end + 0.01);
   current = osc;
-  return new Promise((resolve) => {
-    osc.onended = () => {
-      if (current === osc) current = null;
-      resolve();
-    };
-  });
+  osc.onended = () => {
+    if (current === osc) current = null;
+  };
+  return Promise.resolve();
 }
 
 export function stopBrowserTone() {

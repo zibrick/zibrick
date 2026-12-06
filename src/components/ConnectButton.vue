@@ -4,6 +4,7 @@
     flat
     icon="link_off"
     :label="$q.screen.gt.xs ? $t('connect.disconnect') : undefined"
+    :aria-label="$t('connect.disconnect')"
     @click="conn.disconnect()"
   />
   <q-btn-dropdown
@@ -13,6 +14,7 @@
     color="primary"
     :icon="KINDS[defaultKind]?.icon ?? 'link'"
     :label="$q.screen.gt.xs ? $t('connect.connect') : undefined"
+    :aria-label="$t('connect.connect')"
     :loading="conn.status === 'connecting'"
     @click="connect(defaultKind)"
   >

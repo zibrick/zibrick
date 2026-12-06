@@ -159,7 +159,12 @@ export class PybricksBleTransport {
 
   async open() {
     this.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [PYBRICKS_SERVICE] }], optionalServices: ['device_information'] });
-    this._onGone = () => this.ondisconnect?.();
+    // the browser hands out the same device object on the next connect: an old listener
+    // left on it would report this link's end to the next one
+    this._onGone = () => {
+      this.device?.removeEventListener('gattserverdisconnected', this._onGone);
+      this.ondisconnect?.();
+    };
     this.device.addEventListener('gattserverdisconnected', this._onGone);
     const server = await this.device.gatt.connect();
     try {
@@ -260,7 +265,8 @@ export class PybricksHub {
 
   /** Text to stdin, in pieces that fit one write. */
   _stdin(text) {
-    const max = Math.max(20, (this.t.caps?.maxWrite ?? 20) - 1);
+    // one byte of each write is the command: 19 bytes of text fit the smallest BLE write (20)
+    const max = Math.max(19, (this.t.caps?.maxWrite ?? 20) - 1);
     const bytes = enc.encode(text);
     const p = this._chain.then(async () => {
       this._log('tx', JSON.stringify(text));

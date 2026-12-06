@@ -69,7 +69,12 @@ export class WedoBleTransport {
 
   async open() {
     this.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [WEDO_HUB] }], optionalServices: [WEDO_IO, 'battery_service'] });
-    this._onGone = () => this.ondisconnect?.();
+    // the browser hands out the same device object on the next connect: an old listener
+    // left on it would report this link's end to the next one
+    this._onGone = () => {
+      this.device?.removeEventListener('gattserverdisconnected', this._onGone);
+      this.ondisconnect?.();
+    };
     this.device.addEventListener('gattserverdisconnected', this._onGone);
     const server = await this.device.gatt.connect();
     const hub = await server.getPrimaryService(WEDO_HUB);

@@ -1,18 +1,48 @@
 // Share a program as a link (and a QR code of it): the whole program is packed into the
 // link itself, compressed — nothing is uploaded anywhere. The receiver's app unpacks it.
 //   https://zibrick.app/#/blocks?share=<base64url(deflate-raw(JSON {v, n, p}))>
-// Block ids and positions are dropped to keep the link short (Blockly makes new ids).
+// Block ids are dropped to keep the link short (Blockly makes new ids); variable ids stay,
+// the blocks that use a variable find it by them.
+import { inflate } from './zip.js';
 
 export const SHARE_PARAM = 'share';
 export const QR_MAX = 2300; // longer links make a QR code too dense to scan from a screen
 
+// a block is an object with a `type`; a variable ({ name, id }) and a variable field ({ id }) aren't
 function slim(json) {
-  return JSON.parse(JSON.stringify(json), (key, value) => (key === 'id' && typeof value === 'string' ? undefined : value));
+  return JSON.parse(JSON.stringify(json), (key, value) => {
+    if (value && typeof value === 'object' && typeof value.type === 'string' && typeof value.id === 'string') {
+      const { id, ...rest } = value;
+      return rest;
+    }
+    return value;
+  });
 }
+// a program unpacks to some KB; a link that unpacks to more is not a program
+const SHARE_MAX = 1024 * 1024;
 
+// plain streams only (no Blob / Response): the same in browsers, Node and test environments
 async function pipe(bytes, stream) {
-  const out = new Response(new Blob([bytes]).stream().pipeThrough(stream));
-  return new Uint8Array(await out.arrayBuffer());
+  const input = new ReadableStream({
+    start(c) {
+      c.enqueue(bytes);
+      c.close();
+    },
+  });
+  const reader = input.pipeThrough(stream).getReader();
+  const parts = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+  }
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
 }
 
 const toB64url = (bytes) => {
@@ -35,7 +65,7 @@ export async function encodeShare(name, project) {
 
 /** the link's code → { name, project }; throws on a broken link. A tiles-only project has no `blocks`: build them with tilesProject. */
 export async function decodeShare(code) {
-  const data = await pipe(fromB64url(code), new DecompressionStream('deflate-raw'));
+  const data = await inflate(fromB64url(code), SHARE_MAX);
   const obj = JSON.parse(new TextDecoder().decode(data));
   if (obj?.v !== 1 || typeof obj.n !== 'string' || !obj.p || typeof obj.p !== 'object') throw new Error('not a Zibrick program');
   // tiles need ids for their rows (TileEditor); give them new ones

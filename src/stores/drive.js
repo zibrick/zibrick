@@ -64,7 +64,8 @@ export const useDriveStore = defineStore('drive', () => {
     (id, old) => {
       if (old) settings.byModel[old] = { robot: settings.robot, wiring: settings.wiring };
       const ok = robotsFor(id);
-      const saved = settings.byModel[id];
+      // at start-up the current robot and wiring are the newest; byModel holds them as they were when the model was left
+      const saved = old ? settings.byModel[id] : null;
       if (saved && ok.includes(saved.robot)) {
         restoredWiring = saved.wiring ?? null;
         if (settings.robot === saved.robot) settings.wiring = restoredWiring;
@@ -194,12 +195,17 @@ export const useDriveStore = defineStore('drive', () => {
    * wheels in the middle and call that position 0. Without end stops (a motor that turns
    * freely) the start position is the centre and the robot's steerRange is used.
    */
+  let calToken = null;
   async function calibrateSteering() {
     const n = conn.nxt;
     const r = robot.value;
     if (!n || !isCar.value || !conn.can('tacho') || steering.calibrating) return;
     steering.calibrating = true;
     steering.target = null;
+    // Stop, a disconnect or a new calibration ends this one
+    const token = {};
+    calToken = token;
+    const going = () => calToken === token && conn.nxt === n;
     const release = lock(t('drive.calibrating'));
     const m = r.steerMotor;
     const pos = async () => (await n.getOutputState(m)).rotationCount;
@@ -208,7 +214,7 @@ export const useDriveStore = defineStore('drive', () => {
       const t0 = performance.now();
       let last = await pos();
       let still = 0;
-      while (performance.now() - t0 < 3000 && conn.nxt === n) {
+      while (performance.now() - t0 < 3000 && going()) {
         await sleep(80);
         const p = await pos();
         still = Math.abs(p - last) < 2 ? still + 1 : 0;
@@ -221,7 +227,9 @@ export const useDriveStore = defineStore('drive', () => {
     try {
       const start = await pos();
       const a = await toEnd(1);
+      if (!going()) return;
       const b = await toEnd(-1);
+      if (!going()) return;
       const found = a.end && b.end && Math.abs(a.p - b.p) > 20;
       const centre = found ? (a.p + b.p) / 2 : start;
       steering.range = found ? Math.round((Math.abs(a.p - b.p) / 2) * 0.9) : r.steerRange;
@@ -230,14 +238,18 @@ export const useDriveStore = defineStore('drive', () => {
         await n.setMotor(m, Math.sign(d) * CAL_POWER, Math.abs(d), { hold: true });
         const deadline = performance.now() + 3000;
         await sleep(60);
-        while (performance.now() < deadline && (await n.getOutputState(m)).runState) await sleep(40);
+        while (going() && performance.now() < deadline && (await n.getOutputState(m)).runState) await sleep(40);
       }
       await n.resetMotorPosition(m, false);
       log.info(found ? t('log.steerCalibrated', { deg: steering.range }) : t('log.steerNoEnds'));
     } catch (e) {
       log.error(t('log.motorError', { msg: e.message }));
     } finally {
-      steering.calibrating = false;
+      // (unless a newer calibration has started meanwhile: it's the one running now)
+      if (calToken === token || calToken === null) {
+        calToken = null;
+        steering.calibrating = false;
+      }
       release();
     }
   }
@@ -315,11 +327,18 @@ export const useDriveStore = defineStore('drive', () => {
     if (!conn.connected || lockedBy.value) return;
     checkStuck();
     const inp = strongestInput();
+    // after a stop (Stop button, stuck, a "stop" color) a held stick or a gamepad doesn't drive on
+    // until every input has been let go once
+    if (stopHeld) {
+      if (inp.x || inp.y) return;
+      stopHeld = false;
+    }
     if (stuck.value && (inp.x || inp.y)) stuck.value = false; // driving again: the warning goes
     let x = settings.invertTurn ? -inp.x : inp.x;
     if (robot.value.train) x = 0; // a train only goes forward and back
     if (floorKind.value) {
       colorActions();
+      if (stopHeld) return; // a "stop" color: this tick's input is from before it
       if (!inp.y) trainReversed = false; // a "reverse" color holds until the stick is let go
       else if (trainReversed) inp.y = -inp.y;
       if (performance.now() < trainPauseUntil) inp.y = x = 0; // standing at a "station", then on
@@ -387,7 +406,7 @@ export const useDriveStore = defineStore('drive', () => {
     interval: () => 100,
     enabled: () =>
       floorKind.value === 'nxt' && settings.trainBricks && !lockedBy.value &&
-      (floorWatchers.value > 0 || ((out.left || out.right) && Object.values(trackActions.value).some((a) => a && a !== 'none'))),
+      (floorWatchers.value > 0 || (driving() && Object.values(trackActions.value).some((a) => a && a !== 'none'))),
     async run() {
       const v = await sensors.read(colorPort.value);
       floorValue = NXT_TO_LEGO[v?.value] ?? null;
@@ -409,7 +428,7 @@ export const useDriveStore = defineStore('drive', () => {
     if (color === undefined || color === lastTrackColor) return;
     lastTrackColor = color;
     trainColor.value = color;
-    if (!settings.trainBricks || !(out.left || out.right)) return; // only while driving over it
+    if (!settings.trainBricks || !driving()) return; // only while driving over it
     const act = trackActions.value[color];
     const what = act && act !== 'none' ? act : null;
     // the sensor may flicker while crossing a brick (green, other, green): act once per brick,
@@ -447,9 +466,15 @@ export const useDriveStore = defineStore('drive', () => {
     }
   }
 
+  // a car's out.right is the steering: a parked car with turned wheels isn't driving
+  const driving = () => !!(isCar.value ? out.left : out.left || out.right);
+  let stopHeld = false;
+
   /** Emergency stop: everything off, all sources released. */
   async function stopAll() {
     releaseAllInputs();
+    stopHeld = true;
+    calToken = null; // a steering calibration under way stops too
     trainPauseUntil = 0;
     trainSpeedK = 1;
     events.emit('stop');
@@ -464,8 +489,12 @@ export const useDriveStore = defineStore('drive', () => {
   function lock(owner) {
     lockedBy.value = owner;
     return () => {
-      if (lockedBy.value === owner) lockedBy.value = null;
+      if (lockedBy.value !== owner) return; // a lock of an earlier connection, already gone
+      lockedBy.value = null;
       lastSent = { left: null, right: null };
+      // a stick pushed or "forward" said while locked (calibrating, a program) must not
+      // start the robot by surprise seconds later
+      releaseAllInputs();
     };
   }
 
@@ -484,10 +513,24 @@ export const useDriveStore = defineStore('drive', () => {
     steering.range = null;
     steering.target = null;
     steering.calibrating = false;
+    calToken = null;
     Object.assign(gyro, { sign: null, rollover: false, hold: null, holding: false });
     gyroLearn = 0;
     lastYaw = null;
     turbo.value = false;
+    // nothing of the last ride carries over to the next connection
+    out.left = out.right = 0;
+    ramped = { a: 0, b: 0 };
+    stuck.value = false;
+    stuckRef = null;
+    stopHeld = false;
+    trainPauseUntil = 0;
+    trainSpeedK = 1;
+    trainReversed = false;
+    trainLights = false;
+    lastTrackColor = null;
+    trainColor.value = null;
+    floorValue = null;
   });
 
   return {

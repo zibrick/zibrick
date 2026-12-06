@@ -37,7 +37,8 @@ export const useKitStore = defineStore('kit', () => {
     (id, old) => {
       if (old) settings.byModel[old] = settings.id;
       const ok = kitsFor(id);
-      const saved = settings.byModel[id];
+      // at start-up the current kit is the newest; byModel holds the kit when the model was left
+      const saved = old ? settings.byModel[id] : null;
       if (ok.includes(saved)) settings.id = saved;
       else if (old || !ok.includes(settings.id)) settings.id = ok.find((k) => KITS[k].brick === id) ?? ok[0];
     },

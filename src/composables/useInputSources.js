@@ -81,12 +81,15 @@ export function useInputSources() {
     store.setInput('keyboard', 0, 0);
     store.setInput('joystick', 0, 0);
     store.setInput('gamepad', 0, 0);
+    store.setInput('twinStick', 0, 0);
   }
   function onVisibility() {
-    if (document.hidden) {
-      onBlur();
-      store.setInput('tilt', 0, 0);
-    }
+    if (!document.hidden) return;
+    onBlur();
+    store.setInput('tilt', 0, 0);
+    // a locked phone or another app: the robot stops, also when driven by voice
+    // (speech recognition doesn't hear "stop" in the background); a program keeps running
+    if (!store.lockedBy && (store.out.left || store.out.right || Object.values(store.inputs).some((v) => v.x || v.y))) store.stopAll();
   }
 
   // ---------- gamepad ----------
@@ -156,6 +159,10 @@ export function useInputSources() {
   watch(
     () => store.settings.keyboard,
     (on) => !on && store.setInput('keyboard', 0, 0),
+  );
+  watch(
+    () => store.settings.gamepad,
+    (on) => !on && store.setInput('gamepad', 0, 0),
   );
 
   onMounted(() => {

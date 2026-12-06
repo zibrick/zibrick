@@ -12,6 +12,8 @@
 //   await t.close()
 
 export const SPP_UUID = '00001101-0000-1000-8000-00805f9b34fb';
+// longest telegram we accept over Bluetooth (an EV3 file chunk is ~1 KB; LCP replies are 64 bytes at most)
+const MAX_TELEGRAM = 4096;
 
 /** Web Serial: Bluetooth RFCOMM in Chrome 117+, or /dev/rfcomm0 / COMx. */
 export class SerialTransport {
@@ -57,24 +59,27 @@ export class SerialTransport {
   }
 
   async _readLoop() {
-    try {
-      while (this.port?.readable && !this._closing) {
-        this.reader = this.port.readable.getReader();
-        try {
-          for (;;) {
-            const { value, done } = await this.reader.read();
-            if (done) break;
-            if (value) this._feed(value);
-          }
-        } finally {
-          this.reader.releaseLock();
-          this.reader = null;
+    // a non-fatal error (framing, parity, overrun) gives a new port.readable: go on reading;
+    // a lost link leaves port.readable null
+    while (this.port?.readable && !this._closing) {
+      this.reader = this.port.readable.getReader();
+      try {
+        for (;;) {
+          const { value, done } = await this.reader.read();
+          if (done) break;
+          if (value) this._feed(value);
         }
+      } catch (e) {
+        console.warn('serial read error', e);
+      } finally {
+        this.reader.releaseLock();
+        this.reader = null;
       }
-    } catch (e) {
-      console.warn('serial read error', e);
     }
-    if (!this._closing) this.ondisconnect?.();
+    if (this._closing) return;
+    // the port must be closed, or the next "Connect" to the same brick fails with "already open"
+    await this.close();
+    this.ondisconnect?.();
   }
 
   // Reassemble length-prefixed telegrams from an arbitrary byte stream.
@@ -85,10 +90,20 @@ export class SerialTransport {
     let off = 0;
     while (merged.length - off >= 2) {
       const len = merged[off] | (merged[off + 1] << 8);
+      // no reply of the NXT or the EV3 is this long: a garbled length, start again with the next chunk
+      if (len > MAX_TELEGRAM) {
+        this._buf = new Uint8Array(0);
+        return;
+      }
       if (merged.length - off - 2 < len) break;
       const msg = merged.slice(off + 2, off + 2 + len);
       off += 2 + len;
-      this.onmessage?.(msg);
+      // a reply the driver can't parse is its problem, not a lost connection
+      try {
+        this.onmessage?.(msg);
+      } catch (e) {
+        console.warn('bad reply', e);
+      }
     }
     this._buf = merged.slice(off);
   }
@@ -115,7 +130,7 @@ export class UsbTransport {
     this._epOut = 1;
     this._epIn = 2;
     this._onUsbDisconnect = (e) => {
-      if (e.device === this.device && !this._closing) this.ondisconnect?.();
+      if (e.device === this.device) this._lost();
     };
   }
 
@@ -155,15 +170,24 @@ export class UsbTransport {
       while (this.device && !this._closing) {
         const res = await this.device.transferIn(this._epIn, 64);
         if (res.status === 'ok' && res.data && res.data.byteLength > 0) {
-          this.onmessage?.(new Uint8Array(res.data.buffer, res.data.byteOffset, res.data.byteLength));
+          try {
+            this.onmessage?.(new Uint8Array(res.data.buffer, res.data.byteOffset, res.data.byteLength));
+          } catch (e) {
+            console.warn('bad reply', e); // the driver's problem, not a lost cable
+          }
         }
       }
     } catch (e) {
-      if (!this._closing) {
-        console.warn('usb read error', e);
-        this.ondisconnect?.();
-      }
+      if (!this._closing) console.warn('usb read error', e);
+      this._lost();
     }
+  }
+
+  // unplugged: both the read and the browser's "disconnect" event say so, report it once
+  _lost() {
+    if (this._closing) return;
+    this.close();
+    this.ondisconnect?.();
   }
 
   async close() {

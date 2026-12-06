@@ -17,7 +17,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount } from 'vue';
 
 const props = defineProps({
   deadzone: { type: Number, default: 0.15 },
@@ -73,6 +73,9 @@ function onUp(e) {
   pos.value = { x: 0, y: 0 };
   emit('move', 0, 0);
 }
+
+// taken away while held (sticks switched, another tab): its finger's "up" never comes
+onBeforeUnmount(() => dragging.value && emit('move', 0, 0));
 
 defineExpose({ pos });
 </script>

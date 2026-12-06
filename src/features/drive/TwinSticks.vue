@@ -30,7 +30,12 @@ function set(x, y) {
   if (y != null) pos.y = y;
   drive.setInput('twinStick', pos.x, pos.y);
 }
-onBeforeUnmount(() => drive.setInput('twinStick', 0, 0));
+// after a stop the other stick doesn't bring back the old throttle or steering
+const offStop = drive.onStop(() => (pos.x = pos.y = 0));
+onBeforeUnmount(() => {
+  offStop?.();
+  drive.setInput('twinStick', 0, 0);
+});
 </script>
 
 <style scoped>

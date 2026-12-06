@@ -58,6 +58,7 @@
 <script setup>
 import { ref } from 'vue';
 import { t } from '@/i18n/index.js';
+import { safeName } from '@/lib/names.js';
 import { useMacroStore } from '../../stores/macro.js';
 import { useConnectionStore } from '../../stores/connection.js';
 import { useLogStore } from '../../stores/log.js';
@@ -72,7 +73,7 @@ const fileInput = ref(null);
 const duration = (ev) => t('common.seconds', { v: ev.length ? (ev[ev.length - 1].at / 1000).toFixed(1) : 0 });
 
 function save() {
-  macro.saved[name.value] = [...macro.state.events];
+  macro.saved[safeName(name.value) || 'macro'] = [...macro.state.events];
   name.value = '';
 }
 
@@ -86,7 +87,7 @@ async function importMacro(e) {
   try {
     const events = JSON.parse(await f.text());
     if (!Array.isArray(events)) throw new Error('expected an array of events');
-    macro.saved[f.name.replace(/\.json$/, '')] = events;
+    macro.saved[safeName(f.name.replace(/\.json$/, '')) || 'macro'] = events;
   } catch (err) {
     log.error(t('macro.importError', { msg: err.message }));
   }

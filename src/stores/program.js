@@ -1,7 +1,7 @@
 // Runs compiled block programs. The `api` object below is everything a
 // program can do; blocks.js compiles each block into a call on it.
 import { defineStore } from 'pinia';
-import { ref, reactive } from 'vue';
+import { ref } from 'vue';
 import { persistedRef, persistedReactive } from '../composables/persisted.js';
 import { noteToHz } from '../lib/music.js';
 import { tracksToCar } from '../lib/drive.js';

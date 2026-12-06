@@ -1,7 +1,7 @@
 // Every language must have exactly the keys English has, and the same
 // {placeholders} / %N block inputs, so a translation can't silently break the UI.
 import { describe, test, expect } from 'vitest';
-import { LANGUAGES, i18n, t, setLanguage } from '../src/i18n/index.js';
+import { LANGUAGES, i18n, t } from '../src/i18n/index.js';
 import en from '../src/i18n/en/index.js';
 import enBlockly from '../src/i18n/en/blockly.js';
 

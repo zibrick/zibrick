@@ -139,11 +139,15 @@ export class Ev3HidTransport {
     if (!device) throw new DOMException('No device selected', 'NotFoundError');
     this.device = device;
     if (!device.opened) await device.open();
-    device.addEventListener('inputreport', (e) => {
+    // the same HIDDevice comes back on the next connect: the listener goes away in close()
+    this._onReport = (e) => {
       const v = e.data;
+      if (v.byteLength < 2) return;
       const len = v.getUint16(0, true);
+      if (len > v.byteLength - 2) return; // a garbled length
       this.onmessage?.(new Uint8Array(v.buffer, v.byteOffset + 2, len).slice());
-    });
+    };
+    device.addEventListener('inputreport', this._onReport);
     this._onGone = (e) => e.device === this.device && this.ondisconnect?.();
     navigator.hid.addEventListener('disconnect', this._onGone);
   }
@@ -157,6 +161,7 @@ export class Ev3HidTransport {
 
   async close() {
     navigator.hid?.removeEventListener('disconnect', this._onGone);
+    this.device?.removeEventListener('inputreport', this._onReport);
     await this.device?.close().catch(() => {});
   }
 }
@@ -271,7 +276,7 @@ export class Ev3 {
     const nos = 1 << port;
     const p = clamp(power, -100, 100);
     this.power[port] = p;
-    if (degrees) {
+    if (degrees && p) {
       return this.directNoReply([OP.OUTPUT_STEP_POWER, lc(0), lc(nos), lc(p), lc(0), lc(Math.abs(degrees)), lc(0), lc(1)]);
     }
     if (!p) return this.directNoReply([OP.OUTPUT_STOP, lc(0), lc(nos), lc(1)]);

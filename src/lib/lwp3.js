@@ -156,7 +156,12 @@ export class Lwp3BleTransport {
 
   async open() {
     this.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [LWP3_SERVICE] }] });
-    this._onGone = () => this.ondisconnect?.();
+    // the browser hands out the same device object on the next connect: an old listener
+    // left on it would report this link's end to the next one
+    this._onGone = () => {
+      this.device?.removeEventListener('gattserverdisconnected', this._onGone);
+      this.ondisconnect?.();
+    };
     this.device.addEventListener('gattserverdisconnected', this._onGone);
     const server = await this.device.gatt.connect();
     const service = await server.getPrimaryService(LWP3_SERVICE);
@@ -240,7 +245,12 @@ export class PoweredUpHub {
       case MSG.HUB_ATTACHED_IO: {
         const port = p[0];
         if (p[1] === 0x00) this.devices.delete(port);
-        else if (p[1] === 0x01) this.devices.set(port, { io: dv.getUint16(2, true), mode: null, value: null, busy: false, position: 0 });
+        else if (p[1] === 0x01 && p.length >= 4) {
+          this.devices.set(port, { io: dv.getUint16(2, true), mode: null, value: null, busy: false, position: 0 });
+          // a motor reported after connect() (late, or plugged in later) needs its positions too,
+          // or stuck detection and steering calibration see a motor that never turns
+          if (this._ready && hasTacho(this.devices.get(port).io)) this._subscribe(port, MOTOR_POS_MODE).catch(() => {});
+        }
         break;
       }
       case MSG.HUB_PROPERTY:
@@ -323,7 +333,8 @@ export class PoweredUpHub {
     // positions of the motors with rotation sensors
     for (const [port, d] of this.devices) if (hasTacho(d.io)) await this._subscribe(port, MOTOR_POS_MODE);
     // the Technic Hub's tilt sensor: heading and rollover (stores/drive.js gyro assist)
-    for (const [port, d] of this.devices) if (d.io === IO.TECHNIC_HUB_TILT) await this._subscribe(port, 0, 1);
+    for (const [port, d] of this.devices) if (d.io === IO.TECHNIC_HUB_TILT) await this._subscribe(port, 0);
+    this._ready = true;
   }
 
   /** The hub's own tilt sensor: { yaw, pitch, roll } in degrees, or null (only the Technic Hub has one). */
@@ -350,7 +361,12 @@ export class PoweredUpHub {
     if (!d || d.mode === mode) return;
     d.mode = mode;
     d.value = null;
-    await this._write(REQ.subscribe(port, mode));
+    try {
+      await this._write(REQ.subscribe(port, mode));
+    } catch (e) {
+      d.mode = null; // not subscribed: the next read tries again
+      throw e;
+    }
   }
 
   async disconnect() {
@@ -391,7 +407,8 @@ export class PoweredUpHub {
   /** A motor's position in degrees, pushed by the hub (no request); null without a rotation sensor. */
   positionOf(port) {
     const d = this.devices.get(this.motorPortIds[port]);
-    return d && hasTacho(d.io) ? d.position ?? 0 : null;
+    // no position until the hub sends them (unknown is not "standing still")
+    return d && hasTacho(d.io) && d.mode === MOTOR_POS_MODE ? d.position ?? 0 : null;
   }
 
   async getOutputState(port) {

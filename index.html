@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
   <head>
     <title><%= productName %></title>
     <meta charset="utf-8" />
@@ -14,6 +14,17 @@
     <!-- analytics: Google Tag Manager. Loaded from the network, so offline it simply doesn't load;
          the service worker doesn't cache it. Consent Mode v2: analytics is denied until the user
          allows it in the cookie banner (src/components/CookieBanner.vue), ad storage is always denied. -->
+    <script>
+      // a shared program travels in the link (#/blocks?share=…): take it out of the address
+      // before analytics loads, so a page view never carries the program (src/lib/share.js)
+      try {
+        var m = location.hash.match(/[?&]share=([^&]*)/);
+        if (m) {
+          if (m[1]) sessionStorage.setItem('webnxt.pendingShare', decodeURIComponent(m[1]));
+          history.replaceState(history.state, '', location.pathname + location.search + '#/blocks');
+        }
+      } catch (e) {}
+    </script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}

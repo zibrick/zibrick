@@ -3,14 +3,19 @@ import { watch, onBeforeUnmount } from 'vue';
 /** Keep the screen awake while active() is true (Screen Wake Lock API). */
 export function useWakeLock(active) {
   let lock = null;
+  let gone = false;
 
   async function acquire() {
     if (!('wakeLock' in navigator) || lock || document.hidden || !active()) return;
     try {
-      lock = await navigator.wakeLock.request('screen');
-      lock.addEventListener('release', () => (lock = null));
+      const l = await navigator.wakeLock.request('screen');
+      // switched off (or unmounted) while asking: let it go at once
+      if (gone || !active() || lock) return void l.release().catch(() => {});
+      lock = l;
+      // an old lock's late "release" must not forget the new one
+      l.addEventListener('release', () => lock === l && (lock = null));
     } catch {
-      lock = null; // e.g. battery saver; not critical
+      // e.g. battery saver; not critical
     }
   }
 
@@ -26,6 +31,7 @@ export function useWakeLock(active) {
   watch(active, (on) => (on ? acquire() : release()), { immediate: true });
 
   onBeforeUnmount(() => {
+    gone = true;
     document.removeEventListener('visibilitychange', onVisibility);
     release();
   });

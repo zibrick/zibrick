@@ -92,6 +92,12 @@ export const useConnectionStore = defineStore('connection', () => {
       await n.connect();
     } catch (e) {
       status.value = 'disconnected';
+      // the link may be open already (the hub didn't answer its first questions): close it,
+      // so the hub is free again and its "disconnected" doesn't reach a later connection
+      n.ondisconnect = null;
+      try {
+        await transport.close?.();
+      } catch {}
       if (e.name !== 'NotFoundError') {
         log.error(t('log.connectFailed', { msg: e.message }));
         track('brick_connect_failed', { brick_model: brick.value.id, brick_family: brick.value.family, connection: kind, error: e.name });
@@ -106,6 +112,7 @@ export const useConnectionStore = defineStore('connection', () => {
     // which kits are popular: model, family and the way of connecting ('sim' = the simulator)
     track('brick_connect', { brick_model: brick.value.id, brick_family: brick.value.family, connection: kind });
     await refreshInfo();
+    if (nxt.value !== n) return; // the link dropped while asking
     events.emit('connected', n);
     startPolling();
   }

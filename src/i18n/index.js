@@ -94,9 +94,15 @@ export async function setLanguage(code, { remember = true } = {}) {
   if (!i18n.global.availableLocales.includes(code)) {
     i18n.global.setLocaleMessage(code, await lang.messages());
   }
-  const [{ Lang }, q] = await Promise.all([import('quasar'), lang.quasar()]);
+  const [{ Lang, Notify }, q] = await Promise.all([import('quasar'), lang.quasar()]);
   Lang.set(q.default);
   i18n.global.locale.value = code;
+  // every pop-up notification can be closed at once, so it never covers the buttons underneath
+  // (a notification with its own buttons, like "Update", brings its own "Later")
+  Notify.setDefaults({
+    position: 'top',
+    actions: [{ icon: 'close', round: true, dense: true, color: 'white', 'aria-label': i18n.global.t('common.close') }],
+  });
   document.documentElement.lang = code;
   if (remember) localStorage.setItem(STORAGE_KEY, code);
 }

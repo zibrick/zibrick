@@ -24,7 +24,8 @@ export function backupFileName(now = new Date()) {
 export function mergeBackup(projects, backup) {
   const added = [];
   let skipped = 0;
-  for (const [name, json] of Object.entries(backup.projects)) {
+  for (const [name, json] of Object.entries(backup.projects ?? {})) {
+    if (!json || typeof json !== 'object' || Array.isArray(json)) continue; // not a program
     const same = (n) => JSON.stringify(projects[n]) === JSON.stringify(json);
     if (Object.keys(projects).some(same)) {
       skipped++;

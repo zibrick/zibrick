@@ -349,7 +349,12 @@ export class SpikeBleTransport {
 
   async open() {
     this.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SPIKE_SERVICE] }] });
-    this._onGone = () => this.ondisconnect?.();
+    // the browser hands out the same device object on the next connect: an old listener
+    // left on it would report this link's end to the next one
+    this._onGone = () => {
+      this.device?.removeEventListener('gattserverdisconnected', this._onGone);
+      this.ondisconnect?.();
+    };
     this.device.addEventListener('gattserverdisconnected', this._onGone);
     const server = await this.device.gatt.connect();
     const service = await server.getPrimaryService(SPIKE_SERVICE);
@@ -546,8 +551,15 @@ export class Spike {
       running = crc32(chunk, running);
       await this._ok(REQ.transferChunk(running, chunk), t('spike.whatUpload'));
     }
-    await this._ok(REQ.programFlow(false, slot), t('spike.whatStart'));
+    // running from now on: a short program's "stopped" note may come in the same packet as
+    // the answer, and must not be overwritten afterwards
     this.programRunning = true;
+    try {
+      await this._ok(REQ.programFlow(false, slot), t('spike.whatStart'));
+    } catch (e) {
+      this.programRunning = false;
+      throw e;
+    }
     this.slot = slot;
   }
 

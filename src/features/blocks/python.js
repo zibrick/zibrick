@@ -132,6 +132,12 @@ def _reset_timer():
 `;
 
 for (const [type, fn] of Object.entries(GENERATORS)) py.forBlock[type] = fn;
+// A comment ends at \n only, while Python also ends a line at \r: a comment from a link or a
+// file could become a statement on the hub. Strings: Blockly's quote_ leaves \r in them.
+const pyPrefixLines = py.prefixLines.bind(py);
+py.prefixLines = (text, prefix) => pyPrefixLines(prefix === '# ' ? text.replace(/\r\n?/g, '\n') : text, prefix);
+const pyQuote = py.quote_.bind(py);
+py.quote_ = (s) => pyQuote(String(s).replace(/\r\n?/g, '\n'));
 
 // Blocks the hub can't run are hidden from its toolbox; if an old program still
 // has one, it compiles to nothing instead of failing.

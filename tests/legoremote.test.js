@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { LegoRemote, remoteToStick, REMOTE } from '../src/lib/legoremote.js';
 import { RemoteSimTransport, BoostSimTransport, PoweredUpHub } from '../src/lib/lwp3.js';

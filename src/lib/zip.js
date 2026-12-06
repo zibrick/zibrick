@@ -24,7 +24,11 @@ export function crc32(data) {
 
 export const isZip = (bytes) => bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
 
-async function inflate(data) {
+// a LEGO project is a few hundred KB unpacked: a file that unpacks to much more is a zip bomb
+export const UNZIP_MAX = 32 * 1024 * 1024;
+
+/** Inflate raw deflate data; throws once the output passes `limit` bytes. */
+export async function inflate(data, limit = UNZIP_MAX) {
   // plain streams only (no Blob / Response): the same in browsers, Node and test environments
   const input = new ReadableStream({
     start(c) {
@@ -40,6 +44,10 @@ async function inflate(data) {
     if (done) break;
     parts.push(value);
     size += value.length;
+    if (size > limit) {
+      reader.cancel().catch(() => {});
+      throw new Error('file too big when unpacked');
+    }
   }
   const out = new Uint8Array(size);
   let o = 0;
@@ -66,6 +74,7 @@ export async function readZip(input) {
   const count = dv.getUint16(eocd + 10, true);
   let p = dv.getUint32(eocd + 16, true);
   const files = new Map();
+  let budget = UNZIP_MAX; // for all entries together
   for (let n = 0; n < count; n++) {
     if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('broken zip directory');
     const method = dv.getUint16(p + 10, true);
@@ -80,8 +89,10 @@ export async function readZip(input) {
     const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
     const raw = bytes.subarray(start, start + size);
     if (method === 0) files.set(name, raw.slice());
-    else if (method === 8) files.set(name, await inflate(raw));
+    else if (method === 8) files.set(name, await inflate(raw, budget));
     else throw new Error(`zip: unsupported compression ${method} (${name})`);
+    budget -= files.get(name).length;
+    if (budget < 0) throw new Error('file too big when unpacked');
   }
   return files;
 }

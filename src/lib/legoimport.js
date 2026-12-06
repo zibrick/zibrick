@@ -500,12 +500,15 @@ export function scratchToBlockly(project, { motorPorts = 6, sensorPorts = 6 } = 
     return i && typeof i[1] === 'string' ? i[1] : null;
   };
 
+  const walked = new Set(); // every block is converted once
   /** blocks before + the Scratch chain from `id` + blocks after → a { block } chain for a statement input */
   function chain(before, id, after = []) {
     const list = [...before];
     for (let cur = id; cur; cur = blockOf(cur)?.next) {
       const b = blockOf(cur);
-      if (!b) break;
+      // a block met again (a broken or crafted file: next → an earlier block, or a loop inside itself) ends the chain
+      if (!b || walked.has(cur)) break;
+      walked.add(cur);
       stats.total++;
       const out = statementOf(b, b.opcode) ?? [null];
       // an empty list: a setting that needs no block of its own (e.g. the movement speed)

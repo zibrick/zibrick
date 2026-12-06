@@ -196,16 +196,18 @@ function downOnTile(e) {
 
 function down(e, what, el = e.currentTarget) {
   if (e.button > 0 || drag.value) return;
-  drag.value = { ...what, el, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', started: false };
+  drag.value = { ...what, el, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', started: false };
   window.addEventListener('pointermove', onMove, { passive: false });
   window.addEventListener('pointerup', onUp);
-  window.addEventListener('pointercancel', cancelDrag);
+  window.addEventListener('pointercancel', onCancel);
   window.addEventListener('touchmove', blockScroll, { passive: false });
   if (drag.value.touch) holdTimer = setTimeout(begin, HOLD_MS);
 }
+// only the finger that started the drag moves it: a second finger is ignored
+const other = (e) => e.pointerId !== undefined && e.pointerId !== drag.value?.id;
 function onMove(e) {
   const d = drag.value;
-  if (!d) return;
+  if (!d || other(e)) return;
   d.x = e.clientX;
   d.y = e.clientY;
   if (!d.started) {
@@ -262,7 +264,8 @@ function autoScroll() {
   if (d.y < s.top + EDGE) script.value.scrollTop -= 12;
   else if (d.y > s.bottom - EDGE) script.value.scrollTop += 12;
 }
-function onUp() {
+function onUp(e) {
+  if (other(e)) return;
   const d = drag.value;
   if (d?.started) {
     const at = dropAt.value;
@@ -288,6 +291,7 @@ function drop(d, at) {
   select(d.tile, at.list, at.list.indexOf(d.tile));
   changed();
 }
+const onCancel = (e) => other(e) || cancelDrag();
 function cancelDrag() {
   clearTimeout(holdTimer);
   clearInterval(scrollTimer);
@@ -296,7 +300,7 @@ function cancelDrag() {
   dropAt.value = null;
   window.removeEventListener('pointermove', onMove);
   window.removeEventListener('pointerup', onUp);
-  window.removeEventListener('pointercancel', cancelDrag);
+  window.removeEventListener('pointercancel', onCancel);
   window.removeEventListener('touchmove', blockScroll);
 }
 // once a drag has started, the finger moves the tile, not the page

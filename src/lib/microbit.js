@@ -45,8 +45,22 @@ export class Microbit {
       filters: [{ namePrefix: 'BBC micro:bit' }],
       optionalServices: [MB.ACCEL_SERVICE, MB.BUTTON_SERVICE, MB.LED_SERVICE],
     });
-    this.device.addEventListener('gattserverdisconnected', () => this.ondisconnect?.());
-    const server = await this.device.gatt.connect();
+    const gone = () => {
+      this.device.removeEventListener('gattserverdisconnected', gone);
+      this.ondisconnect?.();
+    };
+    this.device.addEventListener('gattserverdisconnected', gone);
+    try {
+      await this._setup(await this.device.gatt.connect());
+    } catch (e) {
+      // e.g. no accelerometer service (the MakeCode program lacks it): let the micro:bit go
+      this.device.removeEventListener('gattserverdisconnected', gone);
+      if (this.device.gatt.connected) this.device.gatt.disconnect();
+      throw e;
+    }
+  }
+
+  async _setup(server) {
     const accel = await server.getPrimaryService(MB.ACCEL_SERVICE);
     try {
       await (await accel.getCharacteristic(MB.ACCEL_PERIOD)).writeValue(Uint8Array.of(20, 0));

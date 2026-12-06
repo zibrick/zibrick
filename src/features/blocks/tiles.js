@@ -108,6 +108,11 @@ export const TILES = {
 /** Tile types the model can run, in palette order. */
 export const tilesFor = (canProgram) => Object.keys(TILES).filter((id) => canProgram(TILES[id].needs));
 
+// a tile type from a file or a link: only our own tiles ("constructor" is not one)
+const tileDef = (type) => (typeof type === 'string' && Object.hasOwn(TILES, type) ? TILES[type] : null);
+const validTiles = (list) =>
+  Array.isArray(list) && list.every((t) => t && typeof t === 'object' && tileDef(t.type) && (t.body === undefined || validTiles(t.body)));
+
 let nextId = 1;
 const newId = () => `t${Date.now().toString(36)}${(nextId++).toString(36)}`;
 
@@ -127,7 +132,7 @@ export function emptyLoops(program) {
   const out = [];
   const walk = (list) =>
     list.forEach((t) => {
-      if (!TILES[t.type]?.body) return;
+      if (!tileDef(t.type)?.body) return;
       if (!t.body?.length) out.push(t);
       else walk(t.body);
     });
@@ -140,7 +145,7 @@ function chain(tiles = [], ctx) {
   let first = null;
   let last = null;
   for (const t of tiles) {
-    const def = TILES[t.type];
+    const def = tileDef(t.type);
     if (!def) continue;
     const b = { ...def.blocks(t, ctx), id: t.id };
     if (last) last.next = { block: b };
@@ -234,7 +239,7 @@ function rowFrom(block) {
  * conversion of its blocks, or null if they don't all have a tile.
  */
 export function projectToTiles(json) {
-  if (json?.tiles?.rows) return json.tiles;
+  if (json?.tiles?.rows) return Array.isArray(json.tiles.rows) && json.tiles.rows.every(validTiles) ? json.tiles : null;
   const tops = json?.blocks?.blocks ?? [];
   if (!tops.length) return emptyProgram();
   const rows = [];

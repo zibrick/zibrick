@@ -4,8 +4,6 @@ import { robotsFor } from '../src/lib/robots.js';
 // @vitest-environment jsdom
 import { describe, test, expect, beforeAll } from 'vitest';
 import { KITS } from '../src/lib/kits.js';
-import { SENSORS } from '../src/lib/sensors.js';
-import { ROBOTS } from '../src/lib/robots.js';
 import { Blockly, compile, applyBlocklyLocale } from '../src/features/blocks/blocks.js';
 import { toolbox } from '../src/features/blocks/toolbox.js';
 

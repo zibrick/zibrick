@@ -19,11 +19,11 @@
           <q-tooltip>{{ $t('pwa.offline') }}</q-tooltip>
         </q-icon>
 
-        <q-btn flat round icon="emergency" :disable="!conn.connected" @click="drive.stopAll()">
+        <q-btn flat round icon="emergency" :aria-label="$t('app.stopAll')" :disable="!conn.connected" @click="drive.stopAll()">
           <q-tooltip>{{ $t('app.stopAll') }}</q-tooltip>
         </q-btn>
         <ConnectButton />
-        <q-btn flat round icon="more_vert">
+        <q-btn flat round icon="more_vert" :aria-label="$t('app.menu')">
           <q-menu auto-close>
             <q-list style="min-width: 200px">
               <q-item-label header class="q-pb-xs">{{ $t('app.accent') }}</q-item-label>

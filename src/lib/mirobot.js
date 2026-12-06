@@ -83,7 +83,12 @@ export class BleUartTransport {
       filters: [...NAME_PREFIXES.map((namePrefix) => ({ namePrefix })), { services: [NUS_SERVICE] }],
       optionalServices: [NUS_SERVICE],
     });
-    this._onGone = () => this.ondisconnect?.();
+    // the browser hands out the same device object on the next connect: an old listener
+    // left on it would report this link's end to the next one
+    this._onGone = () => {
+      this.device?.removeEventListener('gattserverdisconnected', this._onGone);
+      this.ondisconnect?.();
+    };
     this.device.addEventListener('gattserverdisconnected', this._onGone);
     const server = await this.device.gatt.connect();
     const service = await server.getPrimaryService(NUS_SERVICE);

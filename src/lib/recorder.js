@@ -74,7 +74,7 @@ export function recordingToTiles(samples, { robot = {}, isCar = false } = {}) {
     } else {
       let n = Math.round(r.angle / 90);
       if (n < 1 && r.angle > 30) n = 1;
-      if (n > 0) row.push({ type: r.kind, n: Math.min(4, n) });
+      for (; n > 0; n -= 4) row.push({ type: r.kind, n: Math.min(4, n) }); // a tile turns 4 quarters at most
     }
   }
   // merge neighbours of the same kind (e.g. a turn split by a short pause)

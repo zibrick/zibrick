@@ -38,7 +38,13 @@ function certificate() {
 }
 
 const handler = async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
+  let path;
+  try {
+    path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
+  } catch {
+    // a broken %-escape must not take the server down
+    return res.writeHead(400).end();
+  }
   const file = join(root, path || 'index.html');
   if (!file.startsWith(root)) return res.writeHead(403).end();
   try {

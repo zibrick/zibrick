@@ -3,8 +3,9 @@
     <div class="remote" :class="[landscape ? 'landscape' : 'portrait', $q.dark.isActive ? 'bg-dark' : 'bg-grey-2']">
       <!-- top bar -->
       <div class="topbar row items-center no-wrap">
-        <q-btn flat round icon="close" @click="model = false" />
+        <q-btn flat round icon="close" :aria-label="$t('common.close')" @click="model = false" />
         <q-chip v-if="conn.battery" dense :icon="conn.battery.icon" class="q-ml-xs">{{ conn.battery.short }}</q-chip>
+        <q-chip v-if="drive.steering.calibrating" dense color="info" text-color="white" icon="sync">{{ $t('drive.calibrating') }}</q-chip>
         <q-chip v-if="drive.stuck" dense color="warning" text-color="dark" icon="block">{{ $t('drive.stuckShort') }}</q-chip>
         <q-chip v-if="!conn.connected" dense color="negative" text-color="white" icon="link_off">{{ $t('common.notConnected') }}</q-chip>
         <q-space />

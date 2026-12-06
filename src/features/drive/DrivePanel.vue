@@ -12,13 +12,18 @@
         @click="remote = true"
       />
 
-      <!-- the Technic Hub's gyro: the robot is tipping over, the motors are stopped -->
+      <!-- a car finds its steering end stops after connecting: the sticks and the voice wait meanwhile -->
+      <q-banner v-if="drive.steering.calibrating" class="bg-info text-white self-stretch" rounded>
+        <template #avatar><q-spinner size="sm" /></template>
+        {{ $t('drive.calibratingWait') }}
+      </q-banner>
       <!-- the drive motors got power but didn't turn: stopped -->
       <q-banner v-if="drive.stuck" class="bg-warning text-dark self-stretch" rounded>
         <template #avatar><q-icon name="block" /></template>
         {{ $t('drive.stuck') }}
         <template #action><q-btn flat round dense icon="close" :aria-label="$t('common.close')" @click="drive.stuck = false" /></template>
       </q-banner>
+      <!-- the Technic Hub's gyro: the robot is tipping over, the motors are stopped -->
       <q-banner v-if="drive.gyro.rollover" class="bg-negative text-white self-stretch" rounded>
         <template #avatar><q-icon name="warning" /></template>
         {{ $t('drive.rollover') }}
