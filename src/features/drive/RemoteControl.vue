@@ -5,6 +5,7 @@
       <div class="topbar row items-center no-wrap">
         <q-btn flat round icon="close" @click="model = false" />
         <q-chip v-if="conn.battery" dense :icon="conn.battery.icon" class="q-ml-xs">{{ conn.battery.short }}</q-chip>
+        <q-chip v-if="drive.stuck" dense color="warning" text-color="dark" icon="block">{{ $t('drive.stuckShort') }}</q-chip>
         <q-chip v-if="!conn.connected" dense color="negative" text-color="white" icon="link_off">{{ $t('common.notConnected') }}</q-chip>
         <q-space />
         <SticksToggle v-if="!drive.robot.train" dense :swap-one="landscape" class="q-mr-sm" />
@@ -39,7 +40,9 @@
             <div class="row q-gutter-md justify-center">
               <q-btn round :size="smallBtn" color="negative" icon="stop" @click="drive.stopAll()" />
               <q-btn v-if="conn.can('tone|sounds')" round :size="smallBtn" outline icon="campaign" :disable="!conn.connected" @click="horn" />
+              <MicButton :size="smallBtn" />
             </div>
+            <div v-if="voice.listening.value" class="text-caption text-center">{{ voice.heard.value || $t('drive.voiceListening') }}</div>
           </div>
         </TwinSticks>
       </div>
@@ -61,7 +64,9 @@
           <div class="row q-gutter-md justify-center">
             <q-btn round :size="smallBtn" color="negative" icon="stop" @click="drive.stopAll()" />
             <q-btn v-if="conn.can('tone|sounds')" round :size="smallBtn" outline icon="campaign" :disable="!conn.connected" @click="horn" />
+            <MicButton :size="smallBtn" />
           </div>
+          <div v-if="voice.listening.value" class="text-caption text-center">{{ voice.heard.value || $t('drive.voiceListening') }}</div>
         </div>
       </div>
     </div>
@@ -81,11 +86,14 @@ import TwinSticks from './TwinSticks.vue';
 import SticksToggle from './SticksToggle.vue';
 import ActionButton from './ActionButton.vue';
 import SimField from '../../components/SimField.vue';
+import MicButton from './MicButton.vue';
+import { useVoice } from '../../composables/useVoice.js';
 
 const model = defineModel({ type: Boolean });
 const $q = useQuasar();
 const drive = useDriveStore();
 const conn = useConnectionStore();
+const voice = useVoice();
 
 const landscape = computed(() => $q.screen.width > $q.screen.height);
 // joystick takes most of the short side

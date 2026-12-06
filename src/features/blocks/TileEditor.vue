@@ -1,12 +1,22 @@
 <template>
   <!-- tile programming for the youngest: rows of big pictures, read left to right -->
-  <div class="tiles-root column no-wrap" @click="clearSelection">
-    <div class="script col scroll">
-      <div v-for="(row, r) in program.rows" :key="r" class="tile-row row no-wrap items-center">
-        <div class="tile tile-start" :class="{ selected: selectedRow === r }" :style="{ '--cat': CATS.start.color }" @click.stop="selectRow(r)">
+  <div ref="root" class="tiles-root column no-wrap" :class="{ 'is-dragging': drag?.started }" @click="clearSelection" @contextmenu.prevent>
+    <div ref="script" class="script col scroll" @pointerdown="downOnTile">
+      <div v-for="(row, r) in program.rows" :key="r" :ref="(el) => tag(el, { kind: 'end', list: row })" class="tile-row row no-wrap items-center">
+        <div :ref="(el) => tag(el, { kind: 'slot', list: row, index: 0 })" class="tile tile-start" :class="{ selected: selectedRow === r }" :style="{ '--cat': CATS.start.color }" @click.stop="selectRow(r)">
           <div class="tile-body"><q-icon name="flag" class="tile-icon" /></div>
         </div>
-        <TileRow :list="row" :selected="selected" :cursor="cursor" :running="running" :ports="ports" @select="select" @slot="setCursor" />
+        <TileRow
+          :list="row"
+          :selected="selected"
+          :cursor="cursor"
+          :running="running"
+          :ports="ports"
+          :drop-at="dropAt"
+          :dragging="drag?.started ? drag.tile : null"
+          @select="select"
+          @slot="setCursor"
+        />
       </div>
       <q-btn flat no-caps icon="add" :label="$t('tiles.newRow')" class="q-mt-sm" @click.stop="addRow" />
     </div>
@@ -33,7 +43,15 @@
 
     <!-- the palette: tap a tile to put it where the + glows -->
     <div class="palette row no-wrap q-gutter-sm" @click.stop>
-      <button v-for="type in available" :key="type" class="tile palette-tile" :style="{ '--cat': CATS[TILES[type].cat].color }" :aria-label="$t('tiles.t.' + type)" @click="add(type)">
+      <button
+        v-for="type in available"
+        :key="type"
+        class="tile palette-tile"
+        :style="{ '--cat': CATS[TILES[type].cat].color }"
+        :aria-label="$t('tiles.t.' + type)"
+        @click="add(type)"
+        @pointerdown="(e) => down(e, { type })"
+      >
         <div class="tile-body"><q-icon :name="TILES[type].icon" class="tile-icon" /></div>
         <q-tooltip v-if="!$q.platform.has.touch">{{ $t('tiles.t.' + type) }}</q-tooltip>
       </button>
@@ -42,11 +60,12 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TILES, CATS, NOTES, TILE_COLORS, makeTile, tilesFor } from './tiles.js';
 import { SPEED_ICONS, DOT_COLORS, NOTE_COLORS } from './tileStyle.js';
 import TileRow from './TileRow.vue';
+import { tag, locOf, locAt, holds, moveTile } from './tileDrag.js';
 
 const props = defineProps({
   program: { type: Object, required: true }, // { rows: [[tile…]…] }, edited in place
@@ -156,6 +175,133 @@ function removeRow() {
   cursor.value = { list: lastRow(), index: lastRow().length };
   changed();
 }
+
+// ---- drag and drop: move a tile (a loop with what's inside) or bring a new one from the palette.
+// The mouse drags at once; a finger first holds the tile for a moment, so swiping still scrolls.
+const root = ref(null);
+const script = ref(null);
+const drag = ref(null); // { tile | type, el, x0, y0, x, y, touch, started, ghost, dx, dy }
+const dropAt = ref(null);
+const HOLD_MS = 280;
+const SLOP = 8;
+let holdTimer = null;
+let scrollTimer = null;
+
+function downOnTile(e) {
+  const el = e.target.closest('[data-tl]');
+  const loc = el && locOf(el);
+  if (loc?.kind !== 'tile') return; // the flag, the + and the loop's end don't move
+  down(e, { tile: loc.tile }, el.classList.contains('loop-head') ? el.parentElement : el);
+}
+
+function down(e, what, el = e.currentTarget) {
+  if (e.button > 0 || drag.value) return;
+  drag.value = { ...what, el, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', started: false };
+  window.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', cancelDrag);
+  window.addEventListener('touchmove', blockScroll, { passive: false });
+  if (drag.value.touch) holdTimer = setTimeout(begin, HOLD_MS);
+}
+function onMove(e) {
+  const d = drag.value;
+  if (!d) return;
+  d.x = e.clientX;
+  d.y = e.clientY;
+  if (!d.started) {
+    if (Math.hypot(d.x - d.x0, d.y - d.y0) < SLOP) return;
+    if (d.touch) return cancelDrag(); // moved before the hold: the finger scrolls
+    begin();
+  }
+  e.preventDefault();
+  moveGhost();
+  dropAt.value = target(d.x, d.y);
+}
+function begin() {
+  const d = drag.value;
+  if (!d || d.started) return;
+  d.started = true;
+  navigator.vibrate?.(12);
+  const r = d.el.getBoundingClientRect();
+  d.dx = d.x - r.left;
+  d.dy = d.y - r.top;
+  const ghost = d.el.cloneNode(true);
+  ghost.classList.add('drag-ghost');
+  ghost.removeAttribute('data-tl');
+  ghost.querySelectorAll('[data-tl]').forEach((n) => n.removeAttribute('data-tl'));
+  Object.assign(ghost.style, { width: `${r.width}px`, height: `${r.height}px` });
+  root.value.appendChild(ghost);
+  d.ghost = ghost;
+  moveGhost();
+  dropAt.value = target(d.x, d.y);
+  scrollTimer = setInterval(autoScroll, 30);
+}
+function moveGhost() {
+  const d = drag.value;
+  if (d?.ghost) d.ghost.style.transform = `translate(${d.x - d.dx}px, ${d.y - d.dy}px) scale(1.08)`;
+}
+// a place in the program, or null: a loop can't go into itself
+function target(x, y) {
+  const at = locAt(x, y);
+  if (!at || !inProgram(at.list)) return null;
+  if (drag.value.tile && holds(drag.value.tile, at.list)) return null;
+  return at;
+}
+// near the edges, scroll the row under the finger (sideways) and the script (up and down)
+function autoScroll() {
+  const d = drag.value;
+  if (!d?.started) return;
+  const EDGE = 48;
+  const row = document.elementFromPoint(d.x, d.y)?.closest('.tile-row');
+  if (row) {
+    const r = row.getBoundingClientRect();
+    if (d.x < r.left + EDGE) row.scrollLeft -= 12;
+    else if (d.x > r.right - EDGE) row.scrollLeft += 12;
+  }
+  const s = script.value.getBoundingClientRect();
+  if (d.y < s.top + EDGE) script.value.scrollTop -= 12;
+  else if (d.y > s.bottom - EDGE) script.value.scrollTop += 12;
+}
+function onUp() {
+  const d = drag.value;
+  if (d?.started) {
+    const at = dropAt.value;
+    if (at) drop(d, at);
+    // the click that ends a drag must not also select or add a tile
+    window.addEventListener('click', stopClick, true);
+    setTimeout(() => window.removeEventListener('click', stopClick, true), 0);
+  }
+  cancelDrag();
+}
+const stopClick = (e) => e.stopPropagation();
+function drop(d, at) {
+  if (d.type) {
+    const tile = makeTile(d.type, { usualPort: props.ports.usual });
+    at.list.splice(at.index, 0, tile);
+    select(tile, at.list, at.index);
+    if (tile.body) cursor.value = { list: tile.body, index: 0 };
+    changed();
+    return;
+  }
+  const from = findList(d.tile);
+  if (!from || !moveTile(d.tile, from, at.list, at.index)) return;
+  select(d.tile, at.list, at.list.indexOf(d.tile));
+  changed();
+}
+function cancelDrag() {
+  clearTimeout(holdTimer);
+  clearInterval(scrollTimer);
+  drag.value?.ghost?.remove();
+  drag.value = null;
+  dropAt.value = null;
+  window.removeEventListener('pointermove', onMove);
+  window.removeEventListener('pointerup', onUp);
+  window.removeEventListener('pointercancel', cancelDrag);
+  window.removeEventListener('touchmove', blockScroll);
+}
+// once a drag has started, the finger moves the tile, not the page
+const blockScroll = (e) => drag.value?.started && e.cancelable && e.preventDefault();
+onBeforeUnmount(cancelDrag);
 
 const noteNames = computed(() => t('tiles.noteNames').split(' '));
 function options(p) {
@@ -286,6 +432,57 @@ function options(p) {
 }
 .tiles-root .slot.active .tile-body {
   background: var(--accent);
+}
+/* drag and drop */
+.tiles-root {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.tiles-root.is-dragging,
+.tiles-root.is-dragging * {
+  cursor: grabbing !important;
+}
+.tiles-root .tile.dragging,
+.tiles-root .loop.dragging {
+  opacity: 0.3;
+}
+.tiles-root .drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  margin: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.92;
+  transition: none;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
+}
+/* the gap that opens where the tile will land */
+.tiles-root .drop-gap {
+  width: calc(var(--tile) * 0.6 + var(--tab));
+  pointer-events: auto;
+}
+/* an empty loop: its slot pulses, "put tiles here" */
+.tiles-root .slot.empty {
+  color: var(--cat);
+  animation: loop-empty 1.2s ease-in-out infinite;
+}
+.tiles-root .slot.empty .tile-body {
+  background: rgba(128, 128, 128, 0.18);
+  outline: 2px dashed var(--cat);
+  outline-offset: -4px;
+}
+@keyframes loop-empty {
+  50% {
+    transform: scale(1.08);
+    filter: drop-shadow(0 0 8px var(--cat));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tiles-root .slot.empty {
+    animation: none;
+  }
 }
 /* a loop: its tiles sit inside a bracket of the loop's color (bars above and below) */
 .tiles-root .loop {

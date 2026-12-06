@@ -112,6 +112,7 @@ export default {
   },
   "common": {
     "cancel": "Atšaukti",
+    "close": "Uždaryti",
     "delete": "Ištrinti",
     "kb": "{v} KB",
     "no": "ne",
@@ -181,14 +182,21 @@ export default {
     "sticksSwap": "Sukeisti puses",
     "sticksTwo": "Dvi vairasvirtės: greitis ir vairas",
     "stopAllHint": "Sustabdyti visus variklius (Esc / X)",
+    "stuck": "Įstrigo: varikliai nesisuko, todėl buvo sustabdyti. Pavažiuokite atgal arba į šoną.",
+    "stuckShort": "Įstrigo",
     "tilt": "Valdymas pakreipimu",
     "tiltHint": "Kreipkite įrenginį. Taikiklio mygtukas viršuje nustato dabartinę padėtį kaip nulinę.",
     "tiltToggle": "Telefono pakreipimas (kaip MINDdroid)",
+    "trainBricks": "Reaguoti į spalvotas kaladėles ant bėgių",
+    "trainBricksHint": "Raudona sustabdo, žalia apsuka atgal, geltona supypsi, mėlyna pripildo vandens, balta įjungia ir išjungia šviesas. Išjunkite, jei traukinys tai daro pats.",
+    "trainColor": "Po lokomotyvu: {v}",
     "turbo": "Turbo",
     "turboHint": "Laikykite: visas greitis su sklandžiu įsibėgėjimu",
     "twinTurn": "Posūkis",
     "voice": "Balso komandos",
     "voiceHint": "Sakykite „pirmyn“, „atgal“, „kairėn“, „dešinėn“, „stop“, „signalas“, „greičiau“, „lėčiau“. Kiekviena komanda – trumpas žingsnis. Kalbą atpažįsta naršyklė: Chrome siunčia garsą į Google.",
+    "voiceHintCar": "Sakykite „pirmyn“ arba „atgal“, ir mašina važiuos, kol pasakysite „sustok“. „Kairėn“ ir „dešinėn“ pasuka ratus važiuojant, „pirmyn“ juos ištiesina. „Greičiau“ ir „lėčiau“ keičia greitį, „signalas“ supypsi. Kalbą atpažįsta naršyklė: Chrome siunčia garsą į Google.",
+    "voiceHintTrain": "Sakykite „pirmyn“ arba „atgal“, ir traukinys važiuos, kol pasakysite „sustok“ (arba kol privažiuos raudoną kaladėlę). „Greičiau“ ir „lėčiau“ keičia greitį važiuojant, „signalas“ supypsi. Kalbą atpažįsta naršyklė: Chrome siunčia garsą į Google.",
     "voiceListening": "Klausausi…"
   },
   "examples": {
@@ -592,6 +600,7 @@ export default {
   "tiles": {
     "addHere": "Dėti plytelę čia",
     "deleteRow": "Ištrinti eilutę",
+    "emptyLoop": "Kartojimas tuščias: įdėkite į jį plytelių (ten, kur mirksi)",
     "mode": "Plytelės",
     "modeCaption": "Tiems, kas dar neskaito: programa iš didelių paveikslėlių",
     "modeHint": "Plytelės: dideli paveikslėliai eilėje, mažiausiems",

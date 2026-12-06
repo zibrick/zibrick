@@ -6,6 +6,7 @@ import { defineStore } from 'pinia';
 import { reactive, computed, ref, markRaw, watch } from 'vue';
 import { ROBOTS, robotsFor } from '../lib/robots.js';
 import { joystickToMotors, joystickToCar, tracksToCar } from '../lib/drive.js';
+import { TRACK_ACTIONS } from '../lib/duplotrain.js';
 import { Emitter } from '../lib/emitter.js';
 import { persistedReactive } from '../composables/persisted.js';
 import { useConnectionStore } from './connection.js';
@@ -34,6 +35,8 @@ export const useDriveStore = defineStore('drive', () => {
     // a car: the stick to the side drives forward while steering (not for the LEGO remote,
     // which has its own throttle)
     carSideDrive: true,
+    // DUPLO train: react to the colored action bricks on the track (stop, reverse, horn, refill, lights)
+    trainBricks: true,
     // on-screen driving: one joystick, or two (left: throttle up / down, right: steering)
     sticks: 'one',
     // swap sides: two sticks — throttle on the right, steering on the left; the fullscreen remote
@@ -145,7 +148,11 @@ export const useDriveStore = defineStore('drive', () => {
     }
     out.left = left;
     out.right = right;
-    await Promise.all([n.setMotor(r.left, left * r.dirLeft), n.setMotor(r.right, right * r.dirRight)]);
+    await Promise.all([
+      n.setMotor(r.left, left * r.dirLeft),
+      // one motor for both sides (a train, a one-motor WeDo): send it once
+      r.right !== r.left && n.setMotor(r.right, right * r.dirRight),
+    ]);
   }
 
   /** A car: speed of the drive motors and steering, each −100..100 (steering > 0 = right). */
@@ -272,11 +279,47 @@ export const useDriveStore = defineStore('drive', () => {
     return Math.max(-0.35, Math.min(0.35, -err * gyro.sign * 0.03)) * Math.sign(y) || 0;
   }
 
+  // ---- stuck: the drive motors get power but don't turn (a wall, a sofa): stop them.
+  // Needs positions the hub pushes by itself (Powered Up, lwp3 positionOf): polling a brick
+  // over Bluetooth every tick would be too slow.
+  const stuck = ref(false);
+  let stuckRef = null; // { t, pos, sign }: when the motors last moved
+  const STUCK_POWER = 25; // below this a motor may just be too weak to start: not "stuck"
+  const STUCK_MS = 900;
+  const STUCK_DEG = 15;
+  function checkStuck() {
+    const n = conn.nxt;
+    const r = robot.value;
+    const power = isCar.value ? out.left : Math.abs(out.left) >= Math.abs(out.right) ? out.left : out.right;
+    if (!n?.positionOf || Math.abs(power) < STUCK_POWER) return void (stuckRef = null);
+    const pos = [n.positionOf(r.left), n.positionOf(r.right)];
+    if (pos[0] == null && pos[1] == null) return;
+    const now = performance.now();
+    const moved = stuckRef && pos.some((p, i) => p != null && Math.abs(p - stuckRef.pos[i]) > STUCK_DEG);
+    if (!stuckRef || moved || Math.sign(power) !== stuckRef.sign) {
+      stuckRef = { t: now, pos, sign: Math.sign(power) };
+      return;
+    }
+    if (now - stuckRef.t < STUCK_MS) return;
+    stuckRef = null;
+    stuck.value = true;
+    navigator.vibrate?.([60, 40, 60]);
+    log.info(t('drive.stuck'));
+    stopAll();
+  }
+
   function tick() {
     if (!conn.connected || lockedBy.value) return;
+    checkStuck();
     const inp = strongestInput();
+    if (stuck.value && (inp.x || inp.y)) stuck.value = false; // driving again: the warning goes
     let x = settings.invertTurn ? -inp.x : inp.x;
-    if (robot.value.train) x = 0; // a train only goes forward and back
+    if (robot.value.train) {
+      x = 0; // a train only goes forward and back
+      trainBricks();
+      if (!inp.y) trainReversed = false; // a green brick reverses until the stick is let go
+      else if (trainReversed) inp.y = -inp.y;
+    }
     const k = turbo.value ? 1 : settings.maxSpeed / 100;
     out.source = inp.source;
     x = gyroAssist(x, inp.y);
@@ -304,6 +347,39 @@ export const useDriveStore = defineStore('drive', () => {
       return;
     }
     setTracks(left, right).catch((e) => log.error(t('log.motorError', { msg: e.message })));
+  }
+
+  // ---- DUPLO train: the colored action bricks on the track
+  let trainReversed = false;
+  const trainColor = ref(null); // what the train's color sensor sees now (LEGO color number), shown on the Drive tab
+  let lastTrackColor = null;
+  let trainLights = false;
+  const trackActedAt = {};
+  const TRACK_COOLDOWN_MS = 2000;
+  function trainBricks() {
+    const n = conn.nxt;
+    const color = n?.trackColor;
+    if (color === undefined || color === lastTrackColor) return;
+    lastTrackColor = color;
+    trainColor.value = color;
+    if (!settings.trainBricks || !(out.left || out.right)) return; // only while driving over it
+    const what = TRACK_ACTIONS[color];
+    // the sensor may flicker while crossing a brick (green, other, green): act once per brick,
+    // or a second "reverse" would turn the train straight back
+    const now = performance.now();
+    if (what && now - (trackActedAt[what] ?? -1e9) < TRACK_COOLDOWN_MS) return;
+    if (what) trackActedAt[what] = now;
+    if (what === 'stop') {
+      stopAll();
+      n.playSound(1).catch(() => {}); // brake
+    } else if (what === 'reverse') trainReversed = !trainReversed;
+    else if (what === 'horn') n.playSound(4).catch(() => {});
+    else if (what === 'refill') n.playSound(3).catch(() => {});
+    else if (what === 'lights') {
+      trainLights = !trainLights;
+      n.setLedColor(trainLights ? 10 : 0).catch(() => {});
+    }
+    if (what) events.emit('trackBrick', what);
   }
 
   async function action(long = false) {
@@ -359,7 +435,7 @@ export const useDriveStore = defineStore('drive', () => {
   });
 
   return {
-    settings, robot, inputs, out, lockedBy, isCar, steering, turbo, gyro,
+    settings, robot, inputs, out, lockedBy, isCar, steering, turbo, gyro, trainColor, stuck,
     setInput, releaseAllInputs, setTracks, setCar, steerTo, calibrateSteering, action, stopAll, lock,
     onCommand: (fn) => events.on('command', fn),
     onStop: (fn) => events.on('stop', fn),

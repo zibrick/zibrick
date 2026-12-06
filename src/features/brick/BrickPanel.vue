@@ -36,11 +36,12 @@
         </q-card-section>
       </q-card>
 
-      <q-banner v-if="conn.brick.beta" rounded dense class="bg-orange-1 text-dark">
+      <q-banner v-if="conn.brick.beta && !betaClosed[conn.settings.model]" rounded dense class="bg-orange-1 text-dark">
         <template #avatar><q-icon name="science" color="orange-9" /></template>
         {{ $t('brick.betaNote', { model: tr(conn.brick.title) }) }}
         <template #action>
           <q-btn flat dense no-caps color="orange-10" icon="bug_report" :label="$t('app.report')" :href="ISSUES_URL" target="_blank" />
+          <q-btn flat round dense color="orange-10" icon="close" :aria-label="$t('common.close')" @click="betaClosed[conn.settings.model] = true" />
         </template>
       </q-banner>
 
@@ -78,6 +79,10 @@ import { useLogStore } from '../../stores/log.js';
 import { useLejosStore } from '../../stores/lejos.js';
 import PacketLog from '../../components/PacketLog.vue';
 import { ISSUES_URL } from '../../lib/project.js';
+import { persistedReactive } from '../../composables/persisted.js';
+
+// the "beta" note, closed per model
+const betaClosed = persistedReactive('betaClosed', {});
 
 const conn = useConnectionStore();
 const log = useLogStore();

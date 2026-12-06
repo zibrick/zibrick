@@ -188,7 +188,7 @@ import { saveBlob } from '../../stores/files.js';
 import { useConnectionStore } from '../../stores/connection.js';
 import ProgramSide from './ProgramSide.vue';
 import TileEditor from './TileEditor.vue';
-import { projectToTiles, tilesProject, emptyProgram } from './tiles.js';
+import { projectToTiles, tilesProject, emptyProgram, emptyLoops } from './tiles.js';
 
 const $q = useQuasar();
 const { t, locale } = useI18n();
@@ -520,6 +520,12 @@ function restoreBackup(json) {
 
 function runProgram() {
   saveNow();
+  // a "repeat" with nothing inside does nothing (or hangs, if it repeats forever): say so and wait
+  if (tilesMode.value && tileProgram.value && emptyLoops(tileProgram.value).length) {
+    navigator.vibrate?.([40, 60, 40]);
+    $q.notify({ type: 'warning', icon: 'repeat', message: t('tiles.emptyLoop'), timeout: 4000 });
+    return;
+  }
   seen.value = 0;
   // on small screens show the simulator / output while the program runs
   if (useSheet.value && conn.isSim) sheet.value = true;

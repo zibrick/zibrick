@@ -375,6 +375,12 @@ export class PoweredUpHub {
     return this._write(REQ.power(id, power || 127)); // 127 = brake
   }
 
+  /** A motor's position in degrees, pushed by the hub (no request); null without a rotation sensor. */
+  positionOf(port) {
+    const d = this.devices.get(this.motorPortIds[port]);
+    return d && hasTacho(d.io) ? d.position ?? 0 : null;
+  }
+
   async getOutputState(port) {
     const d = this.devices.get(this.motorPortIds[port]);
     // a turn by degrees the hub never reported as started (finished at once, or lost)
@@ -564,7 +570,7 @@ export class Lwp3Sim {
         const b = new Uint8Array(6);
         new DataView(b.buffer).setInt16(0, -yaw, true); // the driver turns the sign back
         out.push(message(MSG.PORT_VALUE, [port, ...b]));
-      } else if (io === IO.DUPLO_COLOR) out.push(message(MSG.PORT_VALUE, [port, this.world.onLine() ? 9 : 10])); // the line = a red mark
+      } else if (io === IO.DUPLO_COLOR) out.push(message(MSG.PORT_VALUE, [port, this.world.onLine() ? 9 : 255])); // the line = a red brick, elsewhere no color
       else if (io === IO.COLOR_DISTANCE) {
         const w = this.world;
         let v = 0;

@@ -111,18 +111,23 @@
 
     <q-page-container>
       <q-page :class="$q.screen.xs ? 'q-pa-sm' : 'q-pa-md'">
-        <q-banner v-if="isApple && !conn.support.real" class="bg-warning q-mb-md" rounded dense>
-          {{ $t(conn.brick.transports.ble ? 'app.bannerIosBle' : 'app.bannerIos') }}
-          <template #action>
-            <q-btn flat no-caps icon="open_in_new" :label="$t('app.getBluefy')" :href="BLUEFY_URL" target="_blank" rel="noopener" />
-          </template>
-        </q-banner>
-        <q-banner v-else-if="!conn.support.real" class="bg-negative text-white q-mb-md" rounded dense>
-          {{ $t('app.bannerUnsupported') }}
-        </q-banner>
-        <q-banner v-else-if="!conn.support.secure" class="bg-warning q-mb-md" rounded dense>
-          {{ $t('app.bannerInsecure') }}
-        </q-banner>
+        <template v-if="!bannerClosed">
+          <q-banner v-if="isApple && !conn.support.real" class="bg-warning q-mb-md" rounded dense>
+            {{ $t(conn.brick.transports.ble ? 'app.bannerIosBle' : 'app.bannerIos') }}
+            <template #action>
+              <q-btn flat no-caps icon="open_in_new" :label="$t('app.getBluefy')" :href="BLUEFY_URL" target="_blank" rel="noopener" />
+              <q-btn flat round dense icon="close" :aria-label="$t('common.close')" @click="closeBanner" />
+            </template>
+          </q-banner>
+          <q-banner v-else-if="!conn.support.real" class="bg-negative text-white q-mb-md" rounded dense>
+            {{ $t('app.bannerUnsupported') }}
+            <template #action><q-btn flat round dense icon="close" :aria-label="$t('common.close')" @click="closeBanner" /></template>
+          </q-banner>
+          <q-banner v-else-if="!conn.support.secure" class="bg-warning q-mb-md" rounded dense>
+            {{ $t('app.bannerInsecure') }}
+            <template #action><q-btn flat round dense icon="close" :aria-label="$t('common.close')" @click="closeBanner" /></template>
+          </q-banner>
+        </template>
 
         <div :class="current?.wide ? '' : 'page-narrow'">
           <!-- remount on language change: Blockly and other non-reactive texts are rebuilt -->
@@ -139,6 +144,13 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
+// the browser warnings at the top: closed until the tab is reopened
+import { ref as bannerRef } from 'vue';
+const bannerClosed = bannerRef(sessionStorage.getItem('webnxt.bannerClosed') === '1');
+function closeBanner() {
+  bannerClosed.value = true;
+  sessionStorage.setItem('webnxt.bannerClosed', '1');
+}
 import { useQuasar } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
 import { features, featuresFor } from '@/features/index.js';

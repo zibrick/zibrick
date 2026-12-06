@@ -13,19 +13,42 @@
       />
 
       <!-- the Technic Hub's gyro: the robot is tipping over, the motors are stopped -->
+      <!-- the drive motors got power but didn't turn: stopped -->
+      <q-banner v-if="drive.stuck" class="bg-warning text-dark self-stretch" rounded>
+        <template #avatar><q-icon name="block" /></template>
+        {{ $t('drive.stuck') }}
+        <template #action><q-btn flat round dense icon="close" :aria-label="$t('common.close')" @click="drive.stuck = false" /></template>
+      </q-banner>
       <q-banner v-if="drive.gyro.rollover" class="bg-negative text-white self-stretch" rounded>
         <template #avatar><q-icon name="warning" /></template>
         {{ $t('drive.rollover') }}
+        <template #action><q-btn flat round dense icon="close" :aria-label="$t('common.close')" @click="drive.gyro.rollover = false" /></template>
       </q-banner>
 
       <SticksToggle v-if="!train" />
-      <TwinSticks v-if="drive.settings.sticks === 'two' && !train" :size="twinSize" />
-      <Joystick v-else :axis="train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="joySize" @move="(x, y) => drive.setInput('joystick', x, y)" />
+      <!-- the joystick, with the microphone for voice driving in its corner -->
+      <!-- motor power next to the stick: a tank's sides left and right of it (like its tracks),
+           a car's speed on the left and its steering underneath, a train's one motor on the left -->
+      <div class="column items-center">
+        <div class="row no-wrap items-center q-gutter-sm">
+          <MotorBar :value="drive.out.left" :label="barLabel('left')" :length="barLength" />
+          <div class="stick-wrap">
+            <TwinSticks v-if="drive.settings.sticks === 'two' && !train" :size="twinSize" />
+            <Joystick v-else :axis="train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="joySize" @move="(x, y) => drive.setInput('joystick', x, y)" />
+            <MicButton class="stick-mic" :size="$q.screen.lt.sm ? 'md' : 'lg'" />
+          </div>
+          <MotorBar v-if="!train && !drive.isCar" :value="drive.out.right" :label="barLabel('right')" :length="barLength" />
+        </div>
+        <MotorBar v-if="drive.isCar" horizontal class="q-mt-sm" :value="drive.out.right" :label="barLabel('right')" :length="Math.min(joySize, 260)" />
+      </div>
 
-      <!-- voice driving on: what was heard -->
-      <q-chip v-if="voice.listening.value" color="primary" text-color="dark" icon="mic" clickable @click="voice.stop">
-        {{ voice.heard.value || $t('drive.voiceListening') }}
-      </q-chip>
+      <!-- voice driving on: what was heard, and what to say -->
+      <template v-if="voice.listening.value">
+        <q-chip color="primary" text-color="dark" icon="mic" clickable @click="voice.stop">
+          {{ voice.heard.value || $t('drive.voiceListening') }}
+        </q-chip>
+        <div class="text-caption text-grey text-center voice-hint">{{ $t(train ? 'drive.voiceHintTrain' : drive.isCar ? 'drive.voiceHintCar' : 'drive.voiceHint') }}</div>
+      </template>
 
       <div class="row q-gutter-sm justify-center">
         <ActionButton color="primary" :size="btnSize" icon="bolt" :label="$t('drive.action')" />
@@ -70,14 +93,6 @@
         <q-tooltip v-if="!$q.platform.has.touch">{{ $t('record.hint') }}</q-tooltip>
       </q-btn>
 
-      <div class="motor-bars row q-gutter-lg justify-center">
-        <div v-for="side in train ? ['left'] : ['left', 'right']" :key="side" class="column items-center">
-          <div class="bar">
-            <div class="fill" :class="drive.out[side] >= 0 ? 'pos' : 'neg'" :style="barStyle(drive.out[side])" />
-          </div>
-          <div class="text-caption">{{ barLabel(side) }} {{ drive.out[side] }}</div>
-        </div>
-      </div>
       <div class="text-caption text-grey">
         {{ $t('drive.source', { v: drive.out.source ?? '—' }) }}
         <span v-if="drive.lockedBy"> · {{ $t('drive.lockedBy', { v: drive.lockedBy }) }}</span>
@@ -132,6 +147,13 @@
               <q-icon v-if="drive.gyro.holding" name="my_location" color="primary" />
             </div>
           </div>
+          <div v-if="train">
+            <q-toggle v-model="drive.settings.trainBricks" :label="$t('drive.trainBricks')" />
+            <div class="text-caption text-grey q-pl-xl">{{ $t('drive.trainBricksHint') }}</div>
+            <div v-if="conn.connected && drive.trainColor != null" class="text-caption q-pl-xl">
+              {{ $t('drive.trainColor', { v: trackColorName(drive.trainColor) }) }}
+            </div>
+          </div>
           <div v-if="drive.isCar">
             <q-toggle v-model="drive.settings.carSideDrive" :label="$t('drive.carSideDrive')" />
             <div class="text-caption text-grey q-pl-xl">{{ $t('drive.carSideDriveHint') }}</div>
@@ -170,10 +192,6 @@
             <TiltControllerRow kind="mario" />
             <TiltControllerRow kind="microbit" />
           </template>
-          <div v-if="voiceSupported">
-            <q-toggle :model-value="voice.listening.value" :label="$t('drive.voice')" @update:model-value="voice.toggle" />
-            <div class="text-caption text-grey q-pl-xl">{{ $t('drive.voiceHint') }}</div>
-          </div>
           <div v-if="tiltAvailable">
             <q-toggle v-model="drive.settings.tilt" :label="$t('drive.tiltToggle')" />
             <div v-if="drive.settings.tilt" class="row items-center q-gutter-sm q-pl-lg">
@@ -203,7 +221,9 @@ import { useLegoRemoteStore } from '../../stores/legoRemote.js';
 import { ROBOTS, robotsFor, beep } from '../../lib/robots.js';
 import { gamepadName, tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
 import Joystick from './Joystick.vue';
-import { useVoice, voiceSupported } from '@/composables/useVoice.js';
+import { useVoice } from '@/composables/useVoice.js';
+import MicButton from './MicButton.vue';
+import MotorBar from './MotorBar.vue';
 import { useRecorder } from './useRecorder.js';
 import { useRouter } from 'vue-router';
 import TwinSticks from './TwinSticks.vue';
@@ -224,6 +244,9 @@ const { locale, t } = useI18n();
 const wizard = useWiringWizard();
 const voice = useVoice();
 const train = computed(() => !!drive.robot.train);
+// the color under the DUPLO engine (LEGO color numbers), with the number to compare bricks
+const LEGO_COLORS = { 0: 'black', 1: 'magenta', 2: 'purple', 3: 'blue', 4: 'azure', 5: 'turquoise', 6: 'green', 7: 'yellow', 8: 'orange', 9: 'red', 10: 'white' };
+const trackColorName = (n) => `${LEGO_COLORS[n] ? t(`colors.${LEGO_COLORS[n]}`) : t('colors.none')} (${n})`;
 const recorder = useRecorder();
 const router = useRouter();
 function toggleRecord() {
@@ -245,41 +268,24 @@ const carDrivePorts = computed(() => [...new Set([drive.robot.left, drive.robot.
 const barLabel = (side) => (locale.value, drive.isCar ? t(side === 'left' ? 'drive.carSpeed' : 'drive.carSteer') : side === 'left' ? 'L' : 'R');
 const shortPad = (id) => id.replace(/\s*\(.*\)\s*/g, ' ').trim().slice(0, 32);
 
-function barStyle(v) {
-  const pct = Math.abs(v) / 2;
-  return v >= 0 ? { height: pct + '%', bottom: '50%' } : { height: pct + '%', top: '50%' };
-}
+// the bars beside the stick are as tall as the stick (two sticks: as tall as one of them)
+const barLength = computed(() => Math.round((drive.settings.sticks === 'two' && !train.value ? twinSize.value : joySize.value) * 0.8));
 
 </script>
 
 <style scoped>
-.bar {
+.stick-wrap {
   position: relative;
-  width: 22px;
-  height: 120px;
-  border-radius: 4px;
-  background: rgba(128, 128, 128, 0.18);
-  overflow: hidden;
 }
-.bar::after {
-  content: '';
+/* the microphone sits in the joystick's top-right corner, outside the circle */
+.stick-mic {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: rgba(128, 128, 128, 0.6);
+  top: 0;
+  right: -8px;
+  z-index: 2;
 }
-.fill {
-  position: absolute;
-  left: 0;
-  right: 0;
-}
-.fill.pos {
-  background: var(--q-primary); /* forward: the accent */
-}
-.fill.neg {
-  background: #ff8a3d; /* reverse: orange */
+.voice-hint {
+  max-width: 420px;
 }
 .self-stretch-xs {
   min-width: 260px;

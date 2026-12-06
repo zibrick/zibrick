@@ -3,7 +3,7 @@
 // so a robot never drives away on a misheard word). Chrome sends the audio to Google's
 // servers for recognition: the Drive tab says so next to the switch, and it is off by default.
 import { ref, watch } from 'vue';
-import { parseCommand, MOVES, SPEEDS } from '@/lib/voice.js';
+import { parseCommand, voiceMove, carVoice, carInput, SPEEDS } from '@/lib/voice.js';
 import { useDriveStore } from '@/stores/drive.js';
 import { useConnectionStore } from '@/stores/connection.js';
 import { beep } from '@/lib/robots.js';
@@ -25,23 +25,47 @@ export function useVoice() {
 
   function stopMove() {
     clearTimeout(stepTimer);
+    going = null;
+    car = null;
     drive.setInput('voice', 0, 0);
   }
+  let going = null; // a train going on until "stop": its command, to change the speed on the way
+  let car = null; // a car going on until "stop": { dir, steer }
   function run(cmd) {
     command.value = cmd;
     navigator.vibrate?.(15);
-    if (MOVES[cmd]) {
-      const m = MOVES[cmd];
+    // a car keeps going: forward / back / left / right change the way, "stop" stops
+    const next = drive.isCar ? carVoice(car, cmd) : null;
+    if (next) {
       clearTimeout(stepTimer);
-      drive.setInput('voice', m.x * SPEEDS[speed], m.y * SPEEDS[speed]);
-      stepTimer = setTimeout(stopMove, m.ms);
+      car = next;
+      const c = carInput(car, speed);
+      drive.setInput('voice', c.x, c.y);
+      return;
+    }
+    const opts = { train: !!drive.robot.train };
+    const m = voiceMove(cmd, speed, opts);
+    if (m) {
+      clearTimeout(stepTimer);
+      going = m.ms === Infinity ? cmd : null;
+      drive.setInput('voice', m.x, m.y);
+      if (!going) stepTimer = setTimeout(stopMove, m.ms);
     } else if (cmd === 'stop') {
       stopMove();
       drive.stopAll();
     } else if (cmd === 'horn') conn.run((n) => beep(n));
     else if (cmd === 'action') drive.action(false);
-    else if (cmd === 'faster') speed = Math.min(SPEEDS.length - 1, speed + 1);
-    else if (cmd === 'slower') speed = Math.max(0, speed - 1);
+    else if (cmd === 'faster' || cmd === 'slower') {
+      speed = cmd === 'faster' ? Math.min(SPEEDS.length - 1, speed + 1) : Math.max(0, speed - 1);
+      // on the way (a train, a car) the speed changes at once
+      if (car) {
+        const c = carInput(car, speed);
+        drive.setInput('voice', c.x, c.y);
+      } else if (going && drive.inputs.voice?.y) {
+        const g = voiceMove(going, speed, opts);
+        drive.setInput('voice', g.x, Math.sign(drive.inputs.voice.y) * Math.abs(g.y));
+      }
+    }
   }
 
   function start() {

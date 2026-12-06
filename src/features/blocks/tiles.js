@@ -122,6 +122,19 @@ export function makeTile(type, { usualPort = (p) => p } = {}) {
 
 export const emptyProgram = () => ({ rows: [[]] });
 
+/** Loop tiles with nothing inside (a child forgets to put tiles into "repeat"), at any depth. */
+export function emptyLoops(program) {
+  const out = [];
+  const walk = (list) =>
+    list.forEach((t) => {
+      if (!TILES[t.type]?.body) return;
+      if (!t.body?.length) out.push(t);
+      else walk(t.body);
+    });
+  program.rows.forEach(walk);
+  return out;
+}
+
 /** A row of tiles → { block } chain for a statement input (block ids = tile ids, for highlighting). */
 function chain(tiles = [], ctx) {
   let first = null;

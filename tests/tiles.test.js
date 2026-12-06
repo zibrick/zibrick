@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import * as Blockly from 'blockly/core';
-import { TILES, makeTile, tilesFor, tilesToBlockly, projectToTiles, tilesProject } from '../src/features/blocks/tiles.js';
+import { TILES, makeTile, tilesFor, tilesToBlockly, projectToTiles, tilesProject, emptyLoops } from '../src/features/blocks/tiles.js';
 import { compile, applyBlocklyLocale } from '../src/features/blocks/blocks.js';
 import { BLOCK_NEEDS } from '../src/features/blocks/toolbox.js';
 import { BRICKS, brickCanProgram, brickHas } from '../src/lib/bricks/index.js';
@@ -17,6 +17,15 @@ const program = () => {
 };
 
 describe('tiles', () => {
+  it('finds loops with nothing inside, also inside other loops', () => {
+    expect(emptyLoops(program())).toEqual([]);
+    const outer = makeTile('repeat');
+    const inner = makeTile('forever');
+    outer.body.push(makeTile('forward'), inner);
+    const lone = makeTile('repeat');
+    expect(emptyLoops({ rows: [[outer], [lone]] })).toEqual([inner, lone]);
+  });
+
   it('compile through blocks, every row is a "when started" stack', async () => {
     await applyBlocklyLocale('en');
     const ws = new Blockly.Workspace();
@@ -74,5 +83,27 @@ describe('tiles', () => {
       const need = BLOCK_NEEDS[b.type];
       if (need) for (const brick of Object.values(BRICKS)) if (brickCanProgram(brick, def.needs)) expect(brickCanProgram(brick, need) || brickHas(brick, need), `${id} on ${brick.id}`).toBe(true);
     }
+  });
+});
+
+describe('tile drag and drop', async () => {
+  const { holds, moveTile } = await import('../src/features/blocks/tileDrag.js');
+  it('moves a tile within a row and into a loop, never a loop into itself', () => {
+    const [a, b, c] = ['forward', 'back', 'stop'].map((t) => makeTile(t));
+    const loop = makeTile('repeat');
+    const row = [a, b, c, loop];
+    expect(moveTile(c, row, row, 0)).toBe(true);
+    expect(row).toEqual([c, a, b, loop]);
+    expect(moveTile(a, row, row, 2)).toBe(false); // right after itself: the same place
+    expect(moveTile(c, row, row, 3)).toBe(true); // index counted before the move
+    expect(row).toEqual([a, b, c, loop]);
+    expect(moveTile(b, row, loop.body, 0)).toBe(true);
+    expect(row).toEqual([a, c, loop]);
+    expect(loop.body).toEqual([b]);
+    const inner = makeTile('forever');
+    loop.body.push(inner);
+    expect(holds(loop, loop.body)).toBe(true);
+    expect(holds(loop, inner.body)).toBe(true);
+    expect(holds(loop, row)).toBe(false);
   });
 });

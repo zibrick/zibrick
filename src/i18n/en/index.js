@@ -112,6 +112,7 @@ export default {
   },
   "common": {
     "cancel": "Cancel",
+    "close": "Close",
     "delete": "Delete",
     "kb": "{v} KB",
     "no": "no",
@@ -181,14 +182,21 @@ export default {
     "sticksSwap": "Swap sides",
     "sticksTwo": "Two joysticks: throttle and steering",
     "stopAllHint": "Stop all motors (Esc / X)",
+    "stuck": "Stuck: the motors turned no further, so they were stopped. Drive back or around.",
+    "stuckShort": "Stuck",
     "tilt": "Tilt steering",
     "tiltHint": "Tilt the device. The crosshair button at the top makes the current position the zero point.",
     "tiltToggle": "Phone tilt (like MINDdroid)",
+    "trainBricks": "React to the colored bricks on the track",
+    "trainBricksHint": "Red stops, green reverses, yellow blows the horn, blue fills up with water, white turns the lights on and off. Switch it off if your train already does this by itself.",
+    "trainColor": "Under the engine: {v}",
     "turbo": "Turbo",
     "turboHint": "Hold: full speed with a smooth start",
     "twinTurn": "Turn",
     "voice": "Voice commands",
     "voiceHint": "Say «forward», «back», «left», «right», «stop», «horn», «faster», «slower». Each command is a short step. Speech is recognized by the browser: Chrome sends the sound to Google.",
+    "voiceHintCar": "Say «forward» or «back» and the car keeps going until «stop». «Left» and «right» turn the wheels while it goes, «forward» straightens them. «Faster» and «slower» change the speed, «horn» blows the horn. Speech is recognized by the browser: Chrome sends the sound to Google.",
+    "voiceHintTrain": "Say «forward» or «back» and the train keeps going until you say «stop» (or it reaches a red brick). «Faster» and «slower» change the speed on the way, «horn» blows the horn. Speech is recognized by the browser: Chrome sends the sound to Google.",
     "voiceListening": "Listening…"
   },
   "examples": {
@@ -592,6 +600,7 @@ export default {
   "tiles": {
     "addHere": "Put a tile here",
     "deleteRow": "Delete the row",
+    "emptyLoop": "The repeat tile is empty: put tiles inside it (where it blinks)",
     "mode": "Tiles",
     "modeCaption": "For those who can’t read yet: a program of big pictures",
     "modeHint": "Tiles: big pictures in a row, for the youngest",

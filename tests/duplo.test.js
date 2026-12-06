@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { REQ, PoweredUpHub, TechnicSimTransport, DuploSimTransport, IO } from '../src/lib/lwp3.js';
-import { DuploTrain } from '../src/lib/duplotrain.js';
+import { DuploTrain, duploPower, DUPLO_MIN_POWER } from '../src/lib/duplotrain.js';
 import { SimTransport } from '../src/lib/simulator.js';
 import { BRICKS, brickHas, brickCanProgram } from '../src/lib/bricks/index.js';
 
@@ -28,7 +28,7 @@ describe('DUPLO train', () => {
     await train.playSound(4);
     await sleep(20);
     expect(tr.sim.sound).toBe(9);
-    expect([9, 10]).toContain(await train.readSensor(0, 0));
+    expect([9, 255]).toContain(await train.readSensor(0, 0));
     await train.disconnect();
   });
   it('the model has no turning: no turn blocks, no second side', () => {
@@ -50,5 +50,15 @@ describe('Technic Hub tilt sensor', () => {
     expect(hub.tilt.yaw).toBe(90);
     expect(hub.tilt.roll).toBe(0);
     await hub.disconnect();
+  });
+});
+
+describe('DUPLO motor power', () => {
+  it('starts at the power the real train needs, keeps 0 and full', () => {
+    expect(duploPower(0)).toBe(0);
+    expect(duploPower(19)).toBeGreaterThanOrEqual(DUPLO_MIN_POWER);
+    expect(duploPower(-19)).toBeLessThanOrEqual(-DUPLO_MIN_POWER);
+    expect(duploPower(100)).toBe(100);
+    expect(duploPower(35)).toBeGreaterThan(duploPower(19));
   });
 });

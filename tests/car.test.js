@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // Cars with steering (Technic CONTROL+ sets): mixing, the simulator, calibration and turns.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { carVoice, carInput } from '../src/lib/voice.js';
 import { setActivePinia, createPinia } from 'pinia';
 import { joystickToCar, tracksToCar } from '../src/lib/drive.js';
 import { SimBrick, SimTransport, STEER_STOP } from '../src/lib/simulator.js';
@@ -128,6 +129,42 @@ describe('driving a car', () => {
     drive.setInput('test', 0, 0);
     await sleep(500);
     expect(Math.abs(SimTransport.brick.steerFraction())).toBeLessThan(0.1);
+  }, 20000);
+
+  it('voice: the car keeps going and turns while going, "stop" stops', async () => {
+    await conn.connect('sim');
+    await until(() => drive.steering.range && !drive.steering.calibrating);
+    const h0 = SimTransport.brick.robot.heading;
+    let st = carVoice(null, 'left'); // standing still: "left" drives forward with the wheels left
+    let c = carInput(st, 1);
+    drive.setInput('voice', c.x, c.y);
+    await sleep(2500);
+    expect(drive.out.left).toBeGreaterThan(0);
+    expect(SimTransport.brick.robot.heading).toBeLessThan(h0 - 0.3);
+    st = carVoice(st, 'forward'); // straight on
+    c = carInput(st, 1);
+    drive.setInput('voice', c.x, c.y);
+    await sleep(800);
+    expect(Math.abs(SimTransport.brick.steerFraction())).toBeLessThan(0.15);
+    expect(drive.out.left).toBeGreaterThan(0);
+    await drive.stopAll();
+    await sleep(200);
+    expect(drive.out.left).toBe(0);
+  }, 20000);
+
+  it('stops the motors when the car is stuck (power, but the wheels don\'t turn)', async () => {
+    await conn.connect('sim');
+    await until(() => drive.steering.range && !drive.steering.calibrating);
+    drive.setInput('test', 0, 1);
+    await sleep(600);
+    expect(drive.stuck).toBe(false); // driving freely: the wheels turn
+    conn.nxt.positionOf = () => 1234; // a wall: the drive motors stop turning
+    await sleep(1400);
+    expect(drive.stuck).toBe(true);
+    expect(drive.out.left).toBe(0);
+    drive.setInput('test', 0, -1); // driving again clears the warning
+    await sleep(100);
+    expect(drive.stuck).toBe(false);
   }, 20000);
 
   it('a block turn of 90° drives a quarter circle', async () => {
