@@ -1,9 +1,9 @@
 // LEGO hubs with the Pybricks firmware (pybricks.com, MIT), Bluetooth LE.
 // Profile: github.com/pybricks/technical-info/blob/master/pybricks-ble-profile.md
 //
-// The firmware is installed by the user at code.pybricks.com (Zibrick never flashes;
+// The firmware is installed by the user at code.pybricks.com (ZiBrick never flashes;
 // the LEGO firmware comes back with the SPIKE app). Pybricks runs MicroPython with an
-// interactive prompt (REPL): Zibrick starts it, pastes a small helper (HELPER below)
+// interactive prompt (REPL): ZiBrick starts it, pastes a small helper (HELPER below)
 // and then sends one-line commands over stdin. So the hub is driven live, like the
 // NXT: Drive and Motors tabs, the joystick, block programs run in the browser.
 //
@@ -15,6 +15,7 @@
 import { t } from '../i18n/index.js';
 import { SimBrick, SimTransport } from './simulator.js';
 import { playBrowserTone, stopBrowserTone } from './webaudio.js';
+import { BleTransport, subscribe, writeAck } from './ble.js';
 
 const uuid = (n) => `c5f5${n.toString(16).padStart(4, '0')}-8280-46da-89f4-6d8051e4aeef`;
 export const PYBRICKS_SERVICE = uuid(1);
@@ -137,36 +138,20 @@ def T(f, ms):
 `;
 
 /** Web Bluetooth link: commands, stdin and the stdout/status events. */
-export class PybricksBleTransport {
+export class PybricksBleTransport extends BleTransport {
+  static defaultName = 'Pybricks Hub';
+
   constructor() {
+    super();
     this.onstdout = null;
     this.onstatus = null;
-    this.ondisconnect = null;
-    this.device = null;
   }
 
-  static isSupported() {
-    return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+  requestOptions() {
+    return { filters: [{ services: [PYBRICKS_SERVICE] }], optionalServices: ['device_information'] };
   }
 
-  get label() {
-    return 'Bluetooth LE';
-  }
-
-  get name() {
-    return this.device?.name || 'Pybricks Hub';
-  }
-
-  async open() {
-    this.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [PYBRICKS_SERVICE] }], optionalServices: ['device_information'] });
-    // the browser hands out the same device object on the next connect: an old listener
-    // left on it would report this link's end to the next one
-    this._onGone = () => {
-      this.device?.removeEventListener('gattserverdisconnected', this._onGone);
-      this.ondisconnect?.();
-    };
-    this.device.addEventListener('gattserverdisconnected', this._onGone);
-    const server = await this.device.gatt.connect();
+  async setup(server) {
     try {
       const dis = await server.getPrimaryService('device_information');
       this.protocol = new TextDecoder().decode(await (await dis.getCharacteristic(SW_REVISION)).readValue());
@@ -180,11 +165,7 @@ export class PybricksBleTransport {
       this.caps = null; // protocol before 1.2
     }
     this.char = await service.getCharacteristic(PYBRICKS_CHAR);
-    this.char.addEventListener('characteristicvaluechanged', (e) => {
-      const v = e.target.value;
-      this._event(new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice());
-    });
-    await this.char.startNotifications();
+    await subscribe(this.char, (b) => this._event(b));
   }
 
   _event(b) {
@@ -194,12 +175,7 @@ export class PybricksBleTransport {
 
   /** One command; rejects when the hub answers with an error. */
   command(bytes) {
-    return this.char.writeValueWithResponse ? this.char.writeValueWithResponse(bytes) : this.char.writeValue(bytes);
-  }
-
-  async close() {
-    this.device?.removeEventListener('gattserverdisconnected', this._onGone);
-    if (this.device?.gatt.connected) this.device.gatt.disconnect();
+    return writeAck(this.char, bytes);
   }
 }
 

@@ -9,7 +9,7 @@ export default {
     "accent_violet": "Фиолетовый",
     "bannerInsecure": "Страница открыта не по https и не с localhost, поэтому браузер не даст доступ к устройствам.",
     "bannerIos": "Браузеры на iPhone и iPad не умеют работать с USB и классическим Bluetooth, поэтому эту модель отсюда не подключить. Попробуйте симулятор (меню «Подключить») или Chrome на компьютере или Android. LEGO Powered Up, SPIKE, WeDo и Xiaomi Mi на iPhone можно подключить через бесплатный браузер Bluefy.",
-    "bannerIosBle": "В Safari на iPhone и iPad у сайтов нет Bluetooth. Откройте zibrick.app в бесплатном браузере Bluefy (стороннее приложение, мы его ещё не проверяли; используйте его только для Zibrick). Симулятор работает и здесь.",
+    "bannerIosBle": "В Safari на iPhone и iPad у сайтов нет Bluetooth. Откройте zibrick.app в бесплатном браузере Bluefy (стороннее приложение, мы его ещё не проверяли; используйте его только для ZiBrick). Симулятор работает и здесь.",
     "bannerUnsupported": "Этот браузер не поддерживает Web Serial и WebUSB. Откройте страницу в Chrome или Edge (на компьютере или Android). Симулятор работает и здесь.",
     "darkTheme": "Тёмная тема",
     "discussions": "Обсуждения: вопросы и идеи",
@@ -80,6 +80,7 @@ export default {
     "battery": "Батарея",
     "betaNote": "Поддержка {model} новая и проверена ещё не на всех блоках. Если что-то не работает, скопируйте журнал пакетов ниже и напишите нам.",
     "channel": "Канал",
+    "clearLog": "Очистить журнал",
     "copied": "Скопировано",
     "copyPackets": "Копировать",
     "firmware": "Прошивка",
@@ -88,6 +89,7 @@ export default {
     "log": "Журнал",
     "model": "Модель",
     "name": "Имя",
+    "nameAs": "Брик будет называться «{name}»: он знает только латинские буквы",
     "newName": "Новое имя (до {n} символов)",
     "packets": "Журнал пакетов",
     "packetsHint": "Что уходит роботу (→) и приходит от него (←). Если что-то не работает, скопируйте и отправьте разработчикам.",
@@ -118,6 +120,7 @@ export default {
     "close": "Закрыть",
     "delete": "Удалить",
     "kb": "{v} КБ",
+    "more": "Ещё",
     "no": "нет",
     "notConnected": "нет соединения",
     "ok": "Готово",
@@ -172,6 +175,7 @@ export default {
     "invertTurn": "Инвертировать поворот",
     "keyboard": "Клавиатура (WASD / стрелки, Shift = медленно)",
     "lockedBy": "управляет: {v}",
+    "maxSpeed": "Максимальная скорость",
     "maxSpeedValue": "Макс. скорость: {v}%",
     "model": "Модель",
     "motorsInfo": "Левый мотор: {left}, правый: {right}, мотор действия: {action}",
@@ -237,30 +241,44 @@ export default {
     "uploadToBrick": "Загрузить на брик"
   },
   "help": {
+    "betaNote": "Поддержка этого набора новая и проверена ещё не на всех роботах. Если что-то не работает, напишите нам: меню ⋮ → «Сообщить о проблеме».",
+    "bleNoPair": "Включите Bluetooth (и геолокацию на Android, если Chrome попросит). Сопрягать в настройках системы не нужно. Робот общается только с одним устройством.",
+    "blePick": "Нажмите «Подключить» → «Bluetooth LE» и выберите {name} в списке.",
     "bt1": "Включите Bluetooth на NXT: <i>Bluetooth → On/Off → On</i>, <i>Visibility → Visible</i>.",
     "bt2": "Сопрягите NXT с компьютером или телефоном в настройках Bluetooth системы. PIN по умолчанию <code>1234</code>, на NXT подтвердите оранжевой кнопкой.",
-    "bt3": "Нажмите «Подключить» и выберите NXT в списке.",
+    "btPick": "Нажмите «Подключить» → «Bluetooth / последовательный порт» и выберите {name} в списке.",
+    "cableOrBt": "USB-кабель или Bluetooth",
     "controls1": "Джойстик мышью или пальцем, клавиши WASD / стрелки (Shift — медленно), геймпад, наклон телефона.",
     "controls2": "Пробел — действие (если удерживать дольше 0,5 с — длинное). Esc или X — стоп.",
     "controls3": "Геймпад: стик или курки, A — действие, B — длинное действие, X — гудок, Y — стоп.",
     "controlsTitle": "Управление",
+    "ev3bt1": "На EV3 откройте вкладку настроек (гаечный ключ) → Bluetooth: отметьте <i>Visibility</i> и <i>Bluetooth</i>, а <i>iPhone/iPad/iPod</i> оставьте без отметки.",
+    "ev3bt2": "Сопрягите EV3 в настройках Bluetooth системы. PIN <code>1234</code>, на EV3 подтвердите центральной кнопкой.",
+    "ev3usb": "Только с компьютера: вставьте кабель в порт EV3 с надписью PC и выберите «USB-кабель» в меню кнопки «Подключить». В Linux нужно правило udev:",
     "footer": "Работает с прошивкой LEGO и leJOS (через MINDdroid connector). Страница должна открываться по https или с localhost.",
-    "mi1": "Включите робота. Закройте приложение Mi на других телефонах: робот общается только с одним устройством.",
-    "mi2": "Включите Bluetooth (и геолокацию на Android, если Chrome попросит). Сопрягать в настройках системы не нужно.",
     "mi3": "Нажмите «Подключить» → «Bluetooth LE» и выберите робота (имя начинается с Mi, Robot, Mitu или JM). Потом на вкладке «Езда» выберите ровер или балансирующего робота.",
-    "miExperimental": "Поддержка новая и проверена ещё не на всех роботах. Если что-то не работает, откройте вкладку «Брик», скопируйте журнал пакетов и пришлите нам.",
     "mobile1": "«Пульт на весь экран» на вкладке «Езда»: джойстик под большим пальцем, кнопки справа, можно управлять наклоном.",
     "mobile2": "Меню ⋮ → «Установить приложение»: значок на домашнем экране, запуск без адресной строки.",
     "mobile3": "Пока есть соединение, экран не гаснет.",
     "mobileTitle": "Телефон и планшет",
     "ok": "Понятно",
-    "platforms": "<b>Компьютер:</b> Chrome или Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+, по Bluetooth или по USB через OTG-переходник.<br /><b>iPhone / iPad:</b> управлять NXT нельзя, браузеры iOS не поддерживают Web Serial и WebUSB. Работает только симулятор. Модели с Bluetooth LE (Powered Up, SPIKE, WeDo, Mi) работают через бесплатный браузер Bluefy.<br />Firefox и Safari не поддерживаются.",
-    "platformsMi": "<b>Android:</b> Chrome. <b>Компьютер:</b> Chrome или Edge (Windows, macOS, ChromeOS; на Linux включите <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> бесплатный браузер <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (в Safari нет Web Bluetooth; мы его ещё не проверяли).",
+    "platformsBle": "<b>Android:</b> Chrome. <b>Компьютер:</b> Chrome или Edge (Windows, macOS, ChromeOS; на Linux включите <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> бесплатный браузер <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (в Safari нет Web Bluetooth; мы его ещё не проверяли).",
+    "platformsHid": "<b>Только компьютер:</b> Chrome или Edge 117+ (Windows, macOS, Linux, ChromeOS). На телефонах и планшетах нет WebHID, там работает только симулятор.<br />Firefox и Safari не поддерживаются.",
+    "platformsSerial": "<b>Компьютер:</b> Chrome или Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+ по Bluetooth; для USB-кабеля нужен OTG-переходник.<br /><b>iPhone / iPad:</b> {name} подключить нельзя: в браузерах iOS нет Web Serial и WebUSB. Работает только симулятор.<br />Firefox и Safari не поддерживаются.",
     "relogin": "затем перелогиньтесь",
     "rfcomm": "Если NXT не появляется в списке (Linux), привяжите RFCOMM вручную и выберите порт <code>/dev/rfcomm0</code>:",
-    "title": "Как подключить NXT",
-    "titleMi": "Как подключить Mi Robot Builder",
+    "robotisBt": "<b>BT-210:</b> сопрягите его в настройках Bluetooth системы (PIN <code>0000</code>) и выберите в том же списке.",
+    "robotisOn": "Включите контроллер.",
+    "robotisUsb": "<b>Кабель (LN-101):</b> подключите его, нажмите «Подключить» → «Bluetooth / последовательный порт» и выберите USB-порт. В Windows может понадобиться USB-драйвер ROBOTIS.",
+    "titleFor": "Как подключить: {name}",
     "usb": "Подключите кабель, затем выберите «USB-кабель» в меню кнопки «Подключить». В Linux нужно правило udev:",
+    "wakeHub": "Включите {name} кнопкой на хабе: огонёк начнёт мигать.",
+    "wakeMi": "Включите робота. Закройте приложение Mi на других телефонах: робот общается только с одним устройством.",
+    "wakePybricks": "Один раз установите прошивку Pybricks на <a href=\"https://code.pybricks.com\" target=\"_blank\" rel=\"noopener\">code.pybricks.com</a>, потом включите хаб кнопкой.",
+    "wakeSphero": "Разбудите робота: снимите его с зарядки. Закройте приложение Sphero на других телефонах.",
+    "wakeSpike": "Включите хаб центральной кнопкой, потом нажмите кнопку Bluetooth: огонёк замигает.",
+    "wakeTrain": "Включите поезд кнопкой: огонёк начнёт мигать.",
+    "wedo1usb": "Вставьте хаб WeDo в USB-порт компьютера (от него же питаются моторы) и выберите «USB-кабель» в меню кнопки «Подключить». В Linux нужно правило udev:",
     "windows": "В Windows для WebUSB устройству нужен драйвер WinUSB (например, через Zadig) вместо драйвера LEGO Fantom."
   },
   "kits": {
@@ -288,6 +306,7 @@ export default {
     "technic42160": "LEGO Technic Audi RS Q e-tron (42160)",
     "threshold": "порог {v} %",
     "wedo45300": "LEGO Education WeDo 2.0 (45300)",
+    "wedo9580": "LEGO Education WeDo (9580)",
     "white": "Белый: {v}"
   },
   "legoExport": {
@@ -297,11 +316,11 @@ export default {
     "title": "Сохранено для приложения SPIKE"
   },
   "legoImport": {
-    "all": "У всех блоков нашлась пара в Zibrick.",
+    "all": "У всех блоков нашлась пара в ZiBrick.",
     "badPorts": "В программе есть порты {list}, которых нет у {model}: в этих блоках сейчас стоит первый порт. Выберите в них нужные.",
-    "check": "Перед запуском проверьте порты моторов и датчиков: колёса Zibrick берёт из настроек робота, а скорости подбирает похожими на приложение LEGO.",
+    "check": "Перед запуском проверьте порты моторов и датчиков: колёса ZiBrick берёт из настроек робота, а скорости подбирает похожими на приложение LEGO.",
     "missing": "Не перенесено (серые блоки ⚠️, они ничего не делают): {list}.",
-    "python": "Это программа на Python. Пока Zibrick умеет открывать только программы из блоков приложений LEGO.",
+    "python": "Это программа на Python. Пока ZiBrick умеет открывать только программы из блоков приложений LEGO.",
     "result": "Из программы LEGO перенесено блоков: {converted} из {total}.",
     "title": "Перенесено: {name}"
   },
@@ -310,7 +329,7 @@ export default {
     "carHint": "Левые кнопки — вперёд и назад, правые — поворот (+ направо). Красная — стоп, зелёная — действие.",
     "connect": "Подключить",
     "disconnect": "Отключить пульт",
-    "hint": "Пульт Powered Up управляет любым роботом в Zibrick. Нажмите на нём зелёную кнопку, потом «Подключить».",
+    "hint": "Пульт Powered Up управляет любым роботом в ZiBrick. Нажмите на нём зелёную кнопку, потом «Подключить».",
     "tank": "Танк",
     "tankHint": "Левые кнопки — левые колёса, правые — правые. Красная — стоп, зелёная — действие.",
     "title": "Пульт LEGO (88010)"
@@ -334,6 +353,7 @@ export default {
     "programStopped": "Программа остановлена",
     "started": "Запущено: {name}",
     "steerCalibrated": "Руль откалиброван: ±{deg}° мотора",
+    "steerCalibratedHub": "Хаб откалибровал руль",
     "steerNoEnds": "Упоры руля не найдены: центр там, где стояли колёса",
     "uploaded": "Загружено {name} ({n} байт)"
   },
@@ -344,7 +364,8 @@ export default {
       "duplotrain": "DUPLO-поезд",
       "mario": "LEGO Mario",
       "remote": "пульт Powered Up",
-      "technichub": "хаб Technic"
+      "technichub": "хаб Technic",
+      "technicmove": "Technic Move Hub"
     },
     "isRemote": "Это пульт Powered Up. Сначала подключите робота, а пульт — на вкладке «Езда».",
     "notRemote": "Это хаб LEGO, а не пульт. Хабы подключают кнопкой «Подключить» вверху.",
@@ -453,7 +474,7 @@ export default {
     "offline": "Нет интернета: всё работает, включая связь с роботом",
     "offlineReady": "Готово к работе без интернета",
     "update": "Обновить",
-    "updateAvailable": "Доступна новая версия Zibrick"
+    "updateAvailable": "Доступна новая версия ZiBrick"
   },
   "pybricks": {
     "noAnswer": "Хаб не ответил.",
@@ -472,17 +493,24 @@ export default {
     "stay": "Остаться",
     "stop": "Стоп записи · {s} с"
   },
+  "robotis": {
+    "noReply": "Контроллер не отвечает. Включите его, проверьте кабель или BT-210 и попробуйте ещё раз."
+  },
   "robots": {
     "boostbase": "BOOST: ездовая база (Верни, M.T.R.4)",
     "citybase": "City Hub: два мотора (A левый, B правый)",
     "citytrain": "Поезд City (мотор A, датчик цвета B)",
     "custom": "Своя модель (B+C, действие A)",
+    "dreambase": "DREAM II: моторы на 1 (левый) и 2 (правый)",
     "duplotrain": "DUPLO-поезд",
     "mibalance": "Балансирующий робот",
     "mirover": "Ровер",
+    "spheroBall": "Шар Sphero",
     "spikebase": "Тележка (SPIKE)",
     "technicCar": "Машина с рулём (Technic)",
+    "technicMoveCar": "Машина с Technic Move: A и B — ход, C — руль",
     "technicbase": "Technic: два мотора (A левый, B правый)",
+    "wedo1base": "WeDo 1.0: моторы на A (левый) и B (правый)",
     "wedobase": "WeDo 2.0: моторы на A (левый) и B (правый)"
   },
   "sensorTypes": {
@@ -504,6 +532,8 @@ export default {
     "lightAmbient": "Свет (окружающий)",
     "motorAngle": "Мотор (угол)",
     "raw": "Raw (произвольный аналоговый)",
+    "robotisTouch": "Датчик касания ROBOTIS",
+    "robotisUltrasonic": "Ультразвуковой датчик ROBOTIS",
     "soundDb": "Звук (дБ)",
     "soundDba": "Звук (дБA)",
     "spikeColor": "Датчик цвета (цвет)",
@@ -548,7 +578,7 @@ export default {
     "openTitle": "Программа по ссылке",
     "qr": "QR-код со ссылкой на программу",
     "send": "Отправить",
-    "text": "Программа для Zibrick: {name}",
+    "text": "Программа для ZiBrick: {name}",
     "title": "Поделиться «{name}»",
     "tooLong": "Программа слишком большая для QR-кода: отправьте ссылку."
   },
@@ -620,6 +650,7 @@ export default {
     "notTiles": "Эта программа собрана из блоков, для которых нет плиток. Откройте её в блоках или начните новую.",
     "noteNames": "до ре ми фа соль ля си до",
     "openInBlocks": "Открыть в блоках",
+    "startRow": "Начало ряда",
     "t": {
       "action": "Действие",
       "back": "Назад",

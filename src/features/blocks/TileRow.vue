@@ -9,7 +9,12 @@
       class="tile"
       :class="tileClass(tile)"
       :style="tileStyle(tile)"
+      role="button"
+      tabindex="0"
+      :aria-label="$t('tiles.t.' + tile.type)"
+      :aria-pressed="selected === tile"
       @click.stop="$emit('select', tile, list, i)"
+      @keydown.enter.space.prevent.stop="$emit('select', tile, list, i)"
     >
       <div class="tile-body">
         <q-icon :name="TILES[tile.type].icon" class="tile-icon" />
@@ -17,7 +22,7 @@
       </div>
     </div>
     <div v-else class="loop row no-wrap items-center" :class="{ dragging: dragging === tile }" :style="{ '--cat': CATS[TILES[tile.type].cat].color }">
-      <div :ref="(el) => tag(el, { kind: 'tile', list, index: i, tile })" class="tile loop-head" :class="tileClass(tile)" :style="tileStyle(tile)" @click.stop="$emit('select', tile, list, i)">
+      <div :ref="(el) => tag(el, { kind: 'tile', list, index: i, tile })" class="tile loop-head" :class="tileClass(tile)" :style="tileStyle(tile)" role="button" tabindex="0" :aria-label="$t('tiles.t.' + tile.type)" :aria-pressed="selected === tile" @click.stop="$emit('select', tile, list, i)" @keydown.enter.space.prevent.stop="$emit('select', tile, list, i)">
         <div class="tile-body">
           <q-icon :name="TILES[tile.type].icon" class="tile-icon" />
           <TileBadge :tile="tile" :ports="ports" />

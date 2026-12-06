@@ -96,6 +96,8 @@ export const FAMILIES = {
   poweredup: 'LEGO Powered Up',
   wedo: 'LEGO Education WeDo',
   xiaomi: 'Xiaomi',
+  sphero: 'Sphero',
+  robotis: 'ROBOTIS',
 };
 
 export function registerBrick(id, def) {

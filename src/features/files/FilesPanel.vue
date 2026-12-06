@@ -48,16 +48,16 @@
       </template>
       <template #body-cell-actions="props">
         <q-td :props="props" class="q-gutter-xs">
-          <q-btn v-if="conn.can('programs') && isProgram(props.row.name)" dense flat round icon="play_arrow" color="positive" @click="files.startProgram(props.row.name)">
+          <q-btn :aria-label="$t('files.run')" v-if="conn.can('programs') && isProgram(props.row.name)" dense flat round icon="play_arrow" color="positive" @click="files.startProgram(props.row.name)">
             <q-tooltip>{{ $t('files.run') }}</q-tooltip>
           </q-btn>
-          <q-btn v-if="props.row.name.endsWith('.rso')" dense flat round icon="music_note" @click="files.playSound(props.row.name)">
+          <q-btn :aria-label="$t('files.playSound')" v-if="props.row.name.endsWith('.rso')" dense flat round icon="music_note" @click="files.playSound(props.row.name)">
             <q-tooltip>{{ $t('files.playSound') }}</q-tooltip>
           </q-btn>
-          <q-btn dense flat round icon="download" :disable="files.busy" @click="files.download(props.row.name)">
+          <q-btn :aria-label="$t('files.download')" dense flat round icon="download" :disable="files.busy" @click="files.download(props.row.name)">
             <q-tooltip>{{ $t('files.download') }}</q-tooltip>
           </q-btn>
-          <q-btn dense flat round icon="delete" color="negative" :disable="files.busy" @click="confirmDelete(props.row.name)">
+          <q-btn :aria-label="$t('common.delete')" dense flat round icon="delete" color="negative" :disable="files.busy" @click="confirmDelete(props.row.name)">
             <q-tooltip>{{ $t('common.delete') }}</q-tooltip>
           </q-btn>
         </q-td>

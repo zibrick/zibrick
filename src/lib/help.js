@@ -1,0 +1,49 @@
+// "How to connect" for each model: which browsers, then one section per way of connecting
+// the model offers (its transports), with the steps for that kit. HelpDialog.vue shows it.
+//   helpFor(brick) → { platforms, sections: [{ title?, steps?: [key…], note?, code?, after? }], beta, footer? }
+//   a section shows: numbered steps, a note, a shell snippet (Linux), a closing line
+// Keys are i18n keys under help.*; every step is translated with { name } = the model's name.
+
+const UDEV = (product, subsystem = 'usb') =>
+  subsystem === 'usb'
+    ? `echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="0694", ATTRS{idProduct}=="${product}", MODE="0666"' | \\\n  sudo tee /etc/udev/rules.d/70-lego-${product}.rules\nsudo udevadm control --reload-rules`
+    : `echo 'KERNEL=="hidraw*", ATTRS{idVendor}=="0694", ATTRS{idProduct}=="${product}", MODE="0666"' | \\\n  sudo tee /etc/udev/rules.d/70-lego-${product}.rules\nsudo udevadm control --reload-rules`;
+const RFCOMM = 'sudo rfcomm bind 0 00:16:53:XX:XX:XX 1\nsudo usermod -aG dialout $USER   # {relogin}';
+
+// how to switch a Bluetooth LE robot on and make it visible, by model (else by family)
+const WAKE = {
+  mirobot: 'help.wakeMi',
+  spike: 'help.wakeSpike',
+  spikeEssential: 'help.wakeSpike',
+  pybricksPrime: 'help.wakePybricks',
+  pybricksEssential: 'help.wakePybricks',
+  duplotrain: 'help.wakeTrain',
+  spheroMini: 'help.wakeSphero',
+  spheroBolt: 'help.wakeSphero',
+  spheroSprk: 'help.wakeSphero',
+};
+
+const SERIAL = {
+  nxt: { title: 'Bluetooth', steps: ['help.bt1', 'help.bt2', 'help.btPick'], note: 'help.rfcomm', code: RFCOMM },
+  ev3: { title: 'Bluetooth', steps: ['help.ev3bt1', 'help.ev3bt2', 'help.btPick'], note: 'help.rfcomm', code: RFCOMM },
+  robotisDream: { title: 'help.cableOrBt', steps: ['help.robotisOn', 'help.robotisUsb', 'help.robotisBt'] },
+};
+
+const USB = {
+  nxt: { title: 'USB', note: 'help.usb', code: UDEV('0002'), after: 'help.windows' },
+  ev3: { title: 'USB', note: 'help.ev3usb', code: UDEV('0005', 'hidraw') },
+  wedo1: { title: 'USB', note: 'help.wedo1usb', code: UDEV('0003', 'hidraw') },
+};
+
+export function helpFor(brick) {
+  const kinds = Object.keys(brick?.transports ?? {});
+  const sections = [];
+  if (kinds.includes('serial') && SERIAL[brick.id]) sections.push(SERIAL[brick.id]);
+  if (kinds.includes('usb') && USB[brick.id]) sections.push(USB[brick.id]);
+  if (kinds.includes('ble')) {
+    const steps = [WAKE[brick.id] ?? 'help.wakeHub', 'help.bleNoPair', brick.id === 'mirobot' ? 'help.mi3' : 'help.blePick'];
+    sections.push({ steps });
+  }
+  const platforms = kinds.includes('ble') ? 'help.platformsBle' : kinds.includes('serial') ? 'help.platformsSerial' : 'help.platformsHid';
+  return { platforms, sections, beta: !!brick?.beta, footer: brick?.id === 'nxt' ? 'help.footer' : null };
+}

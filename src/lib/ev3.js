@@ -356,6 +356,7 @@ export class Ev3 {
   // ---- files: projects in /home/root/lms2012/prjs/<project>/<file> ----
 
   _path(name) {
+    // the folder on the EV3 keeps its first spelling: files already uploaded stay where they are
     return PROJECTS + (name.includes('/') ? name : 'Zibrick/' + name);
   }
 

@@ -1,38 +1,20 @@
 <template>
   <q-dialog v-model="model" :maximized="$q.screen.xs">
     <q-card style="max-width: 680px" :class="{ 'safe-area-dialog': $q.screen.xs }">
-      <q-card-section class="text-h6">{{ $t(isMi ? 'help.titleMi' : 'help.title') }}</q-card-section>
+      <q-card-section class="text-h6">{{ $t('help.titleFor', { name }) }}</q-card-section>
       <q-card-section class="q-pt-none help">
-        <!-- Xiaomi Mi Robot Builder: Bluetooth LE, no pairing -->
-        <template v-if="isMi">
-          <p v-html="$t('help.platformsMi')" />
-          <ol>
-            <li v-html="$t('help.mi1')" />
-            <li v-html="$t('help.mi2')" />
-            <li v-html="$t('help.mi3')" />
+        <!-- what this model needs: browsers, then one section per way of connecting it (lib/help.js) -->
+        <p v-html="$t(guide.platforms, { name })" />
+        <template v-for="(s, i) in guide.sections" :key="i">
+          <div v-if="s.title" class="text-subtitle1">{{ s.title.startsWith('help.') ? $t(s.title) : s.title }}</div>
+          <ol v-if="s.steps">
+            <li v-for="k in s.steps" :key="k" v-html="$t(k, { name })" />
           </ol>
-          <p v-html="$t('help.miExperimental')" />
+          <p v-if="s.note" v-html="$t(s.note, { name })" />
+          <pre v-if="s.code">{{ s.code.replace('{relogin}', $t('help.relogin')) }}</pre>
+          <p v-if="s.after" v-html="$t(s.after, { name })" />
         </template>
-        <template v-else>
-        <p v-html="$t('help.platforms')" />
-
-        <div class="text-subtitle1">Bluetooth</div>
-        <ol>
-          <li v-html="$t('help.bt1')" />
-          <li v-html="$t('help.bt2')" />
-          <li v-html="$t('help.bt3')" />
-        </ol>
-        <p v-html="$t('help.rfcomm')" />
-        <pre>sudo rfcomm bind 0 00:16:53:XX:XX:XX 1
-sudo usermod -aG dialout $USER   # {{ $t('help.relogin') }}</pre>
-
-        <div class="text-subtitle1">USB</div>
-        <p>{{ $t('help.usb') }}</p>
-        <pre>echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="0694", ATTRS{idProduct}=="0002", MODE="0666"' | \
-  sudo tee /etc/udev/rules.d/70-lego-nxt.rules
-sudo udevadm control --reload-rules</pre>
-        <p>{{ $t('help.windows') }}</p>
-        </template>
+        <p v-if="guide.beta" v-html="$t('help.betaNote')" />
 
         <div class="text-subtitle1">{{ $t('help.mobileTitle') }}</div>
         <ul>
@@ -47,9 +29,7 @@ sudo udevadm control --reload-rules</pre>
           <li>{{ $t('help.controls2') }}</li>
           <li>{{ $t('help.controls3') }}</li>
         </ul>
-        <p class="text-caption text-grey">
-          {{ $t('help.footer') }}
-        </p>
+        <p v-if="guide.footer" class="text-caption text-grey">{{ $t(guide.footer) }}</p>
       </q-card-section>
       <q-card-actions align="right">
         <q-btn v-close-popup flat :label="$t('help.ok')" color="primary" />
@@ -60,11 +40,16 @@ sudo udevadm control --reload-rules</pre>
 
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useConnectionStore } from '@/stores/connection.js';
+import { tr } from '@/i18n/index.js';
+import { helpFor } from '@/lib/help.js';
 
 const model = defineModel({ type: Boolean });
 const conn = useConnectionStore();
-const isMi = computed(() => conn.brick.id === 'mirobot');
+const { locale } = useI18n();
+const guide = computed(() => helpFor(conn.brick));
+const name = computed(() => (locale.value, tr(conn.brick.title)));
 </script>
 
 <style scoped>

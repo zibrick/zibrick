@@ -193,3 +193,20 @@ describe('simulator geometry', () => {
     expect((b.robot.heading * 180) / Math.PI).toBeCloseTo((deg * 3.6) / 8.8, 1); // ≈ 90°
   });
 });
+
+describe('serial port chooser options', () => {
+  it('Android: filtered to Bluetooth serial (or Chrome never asks for "Nearby devices"); elsewhere every port', async () => {
+    const { serialRequestOptions, SPP_UUID } = await import('../src/lib/transport.js');
+    const ua = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const as = (userAgent) => Object.defineProperty(globalThis, 'navigator', { value: { userAgent }, configurable: true });
+    try {
+      as('Mozilla/5.0 (Linux; Android 15; Pixel 7 Pro) Chrome/143.0');
+      expect(serialRequestOptions()).toEqual({ allowedBluetoothServiceClassIds: [SPP_UUID], filters: [{ bluetoothServiceClassId: SPP_UUID }] });
+      as('Mozilla/5.0 (X11; Linux x86_64) Chrome/143.0');
+      expect(serialRequestOptions()).toEqual({ allowedBluetoothServiceClassIds: [SPP_UUID] });
+    } finally {
+      if (ua) Object.defineProperty(globalThis, 'navigator', ua);
+      else delete globalThis.navigator;
+    }
+  });
+});

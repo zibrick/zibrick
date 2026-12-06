@@ -45,7 +45,7 @@
             <div v-if="conn.can('tacho')" class="row items-baseline q-mt-sm">
               <div :class="$q.screen.xs ? 'text-h6' : 'text-h5'">{{ m.state ? m.state.rotationCount : '—' }}°</div>
               <q-space />
-              <q-btn flat dense round icon="restart_alt" :disable="!conn.connected" @click="motors.resetTacho(i)">
+              <q-btn :aria-label="$t('motors.resetTacho')" flat dense round icon="restart_alt" :disable="!conn.connected" @click="motors.resetTacho(i)">
                 <q-tooltip>{{ $t('motors.resetTacho') }}</q-tooltip>
               </q-btn>
             </div>

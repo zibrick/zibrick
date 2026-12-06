@@ -6,10 +6,10 @@
       <span>{{ $t(`tiltCtl.${kind}.title`) }}</span>
       <template v-if="st.connected">
         <span class="text-caption text-grey ellipsis">{{ st.name }}</span>
-        <q-btn flat dense round icon="my_location" @click="store.calibrate(kind)">
+        <q-btn :aria-label="$t('tiltCtl.calibrate')" flat dense round icon="my_location" @click="store.calibrate(kind)">
           <q-tooltip>{{ $t('tiltCtl.calibrate') }}</q-tooltip>
         </q-btn>
-        <q-btn flat dense round icon="link_off" @click="store.disconnect(kind)">
+        <q-btn :aria-label="$t('legoRemote.disconnect')" flat dense round icon="link_off" @click="store.disconnect(kind)">
           <q-tooltip>{{ $t('legoRemote.disconnect') }}</q-tooltip>
         </q-btn>
       </template>

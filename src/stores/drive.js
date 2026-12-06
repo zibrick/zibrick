@@ -166,6 +166,8 @@ export const useDriveStore = defineStore('drive', () => {
     const r = robot.value;
     out.left = speed;
     out.right = steer;
+    // a hub that drives the car itself (Technic Move Hub): speed and steering in one command
+    if (n.carDrive) return n.carDrive(speed, steer * r.dirSteer);
     await Promise.all([
       n.setMotor(r.left, speed * r.dirLeft),
       r.right !== r.left && n.setMotor(r.right, speed * r.dirRight),
@@ -178,6 +180,7 @@ export const useDriveStore = defineStore('drive', () => {
     const n = conn.nxt;
     const r = robot.value;
     if (!n || steering.calibrating) return;
+    if (n.carDrive) return n.carDrive(out.left, pct * r.dirSteer);
     const range = steering.range ?? r.steerRange;
     const target = Math.round((Math.max(-100, Math.min(100, pct)) / 100) * range) * r.dirSteer;
     if (steering.target != null && Math.abs(target - steering.target) < 3) return;
@@ -207,6 +210,22 @@ export const useDriveStore = defineStore('drive', () => {
     calToken = token;
     const going = () => calToken === token && conn.nxt === n;
     const release = lock(t('drive.calibrating'));
+    // a hub that finds the end stops itself (Technic Move Hub)
+    if (n.calibrateCar) {
+      try {
+        await n.calibrateCar();
+        if (going()) log.info(t('log.steerCalibratedHub'));
+      } catch (e) {
+        log.error(t('log.motorError', { msg: e.message }));
+      } finally {
+        if (calToken === token || calToken === null) {
+          calToken = null;
+          steering.calibrating = false;
+        }
+        release();
+      }
+      return;
+    }
     const m = r.steerMotor;
     const pos = async () => (await n.getOutputState(m)).rotationCount;
     const toEnd = async (dir) => {

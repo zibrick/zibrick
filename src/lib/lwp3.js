@@ -7,7 +7,7 @@
 //   [length][hub id 0x00][message type][payload…]   (length 1 byte below 128)
 // The hub reports what is plugged in (Hub Attached I/O) and sends values of the
 // ports we subscribe to (Port Input Format Setup → Port Value). Motors are driven
-// live with Port Output Commands, so these hubs work like the NXT in Zibrick:
+// live with Port Output Commands, so these hubs work like the NXT in ZiBrick:
 // programs run in the browser.
 //
 // The hubs have no speaker (the LEGO apps played sounds on the tablet): tones are
@@ -16,6 +16,7 @@
 import { t } from '../i18n/index.js';
 import { SimBrick, SimTransport } from './simulator.js';
 import { playBrowserTone, stopBrowserTone } from './webaudio.js';
+import { BleTransport, subscribe, writeFast } from './ble.js';
 
 export const LWP3_SERVICE = '00001623-1212-efde-1623-785feabcd123';
 export const LWP3_CHAR = '00001624-1212-efde-1623-785feabcd123';
@@ -33,7 +34,7 @@ export const MSG = {
 };
 export const PROP = { NAME: 0x01, BUTTON: 0x02, BATTERY: 0x06, SYSTEM_TYPE: 0x0b };
 export const PROP_OP = { SET: 0x01, ENABLE: 0x02, DISABLE: 0x03, REQUEST: 0x05, UPDATE: 0x06 };
-export const SYSTEM_TYPE = { 0x20: 'duplotrain', 0x40: 'boost', 0x41: 'cityhub', 0x42: 'remote', 0x43: 'mario', 0x44: 'mario', 0x45: 'mario', 0x80: 'technichub' };
+export const SYSTEM_TYPE = { 0x20: 'duplotrain', 0x40: 'boost', 0x41: 'cityhub', 0x42: 'remote', 0x43: 'mario', 0x44: 'mario', 0x45: 'mario', 0x80: 'technichub', 0x84: 'technicmove' };
 export const END_STATE = { FLOAT: 0, HOLD: 126, BRAKE: 127 };
 export const NAME_MAX = 14;
 
@@ -134,59 +135,27 @@ export function parseMessages(bytes) {
 }
 
 /** Web Bluetooth link to any LWP3 hub. */
-export class Lwp3BleTransport {
+export class Lwp3BleTransport extends BleTransport {
+  static defaultName = 'LEGO Hub';
+
   constructor() {
+    super();
     this.onmessage = null;
-    this.ondisconnect = null;
-    this.device = null;
     this.char = null;
   }
 
-  static isSupported() {
-    return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+  requestOptions() {
+    return { filters: [{ services: [LWP3_SERVICE] }] };
   }
 
-  get label() {
-    return 'Bluetooth LE';
-  }
-
-  get name() {
-    return this.device?.name || 'LEGO Hub';
-  }
-
-  async open() {
-    this.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [LWP3_SERVICE] }] });
-    // the browser hands out the same device object on the next connect: an old listener
-    // left on it would report this link's end to the next one
-    this._onGone = () => {
-      this.device?.removeEventListener('gattserverdisconnected', this._onGone);
-      this.ondisconnect?.();
-    };
-    this.device.addEventListener('gattserverdisconnected', this._onGone);
-    const server = await this.device.gatt.connect();
+  async setup(server) {
     const service = await server.getPrimaryService(LWP3_SERVICE);
     this.char = await service.getCharacteristic(LWP3_CHAR);
-    this.char.addEventListener('characteristicvaluechanged', (e) => {
-      const v = e.target.value;
-      this.onmessage?.(new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice());
-    });
-    await this.char.startNotifications();
+    await subscribe(this.char, (b) => this.onmessage?.(b));
   }
 
-  async send(bytes) {
-    if (this.char.writeValueWithoutResponse) {
-      try {
-        return await this.char.writeValueWithoutResponse(bytes);
-      } catch (e) {
-        if (e.name === 'NetworkError') throw e;
-      }
-    }
-    return this.char.writeValue(bytes);
-  }
-
-  async close() {
-    this.device?.removeEventListener('gattserverdisconnected', this._onGone);
-    if (this.device?.gatt.connected) this.device.gatt.disconnect();
+  send(bytes) {
+    return writeFast(this.char, bytes);
   }
 }
 
@@ -194,7 +163,7 @@ export class Lwp3BleTransport {
 
 /**
  * A Powered Up hub (see the client contract in lib/bricks/registry.js).
- * `motorPortIds` / `sensorPortIds`: Zibrick port number → hub port id.
+ * `motorPortIds` / `sensorPortIds`: ZiBrick port number → hub port id.
  */
 export class PoweredUpHub {
   constructor(transport, { kind = 'boost', motorPortIds = [0, 1, 2, 3], sensorPortIds = [2, 3] } = {}) {
@@ -249,7 +218,7 @@ export class PoweredUpHub {
           this.devices.set(port, { io: dv.getUint16(2, true), mode: null, value: null, busy: false, position: 0 });
           // a motor reported after connect() (late, or plugged in later) needs its positions too,
           // or stuck detection and steering calibration see a motor that never turns
-          if (this._ready && hasTacho(this.devices.get(port).io)) this._subscribe(port, MOTOR_POS_MODE).catch(() => {});
+          if (this._ready && this._tacho(port)) this._subscribe(port, MOTOR_POS_MODE).catch(() => {});
         }
         break;
       }
@@ -263,7 +232,7 @@ export class PoweredUpHub {
       case MSG.PORT_VALUE: {
         const d = this.devices.get(p[0]);
         if (!d) break;
-        if (hasTacho(d.io) && d.mode === MOTOR_POS_MODE && p.length >= 5) d.position = dv.getInt32(1, true);
+        if (this._tacho(p[0]) && d.mode === MOTOR_POS_MODE && p.length >= 5) d.position = dv.getInt32(1, true);
         else if (d.io === IO.TECHNIC_HUB_TILT && p.length >= 7) d.tilt = { yaw: -dv.getInt16(1, true), pitch: dv.getInt16(3, true), roll: dv.getInt16(5, true) };
         else d.value = p[1];
         d.raw = p.slice(1); // the whole value, for devices with several numbers (Mario)
@@ -331,7 +300,7 @@ export class PoweredUpHub {
       throw new Error(t('lwp3.wrongHub', { hub: t(`lwp3.hubs.${actual}`) }));
     }
     // positions of the motors with rotation sensors
-    for (const [port, d] of this.devices) if (hasTacho(d.io)) await this._subscribe(port, MOTOR_POS_MODE);
+    for (const port of this.devices.keys()) if (this._tacho(port)) await this._subscribe(port, MOTOR_POS_MODE);
     // the Technic Hub's tilt sensor: heading and rollover (stores/drive.js gyro assist)
     for (const [port, d] of this.devices) if (d.io === IO.TECHNIC_HUB_TILT) await this._subscribe(port, 0);
     this._ready = true;
@@ -381,9 +350,18 @@ export class PoweredUpHub {
   }
 
   // ---- motors
+  /** Is there a motor (with a rotation sensor) on hub port `id`? A hub with built-in motors overrides these. */
+  _motor(id) {
+    return isMotor(this.devices.get(id)?.io);
+  }
+
+  _tacho(id) {
+    return hasTacho(this.devices.get(id)?.io);
+  }
+
   _motorPort(port) {
     const id = this.motorPortIds[port];
-    return id != null && isMotor(this.devices.get(id)?.io) ? id : null;
+    return id != null && this._motor(id) ? id : null;
   }
 
   /**
@@ -396,7 +374,7 @@ export class PoweredUpHub {
     power = clamp(power, -100, 100);
     this.power[port] = power;
     const d = this.devices.get(id);
-    if (degrees && power && hasTacho(d.io)) {
+    if (degrees && power && this._tacho(id)) {
       Object.assign(d, { busy: true, started: false, sentAt: Date.now() });
       return this._write(REQ.speedForDegrees(id, degrees, power, hold ? END_STATE.HOLD : END_STATE.BRAKE));
     }
@@ -408,7 +386,7 @@ export class PoweredUpHub {
   positionOf(port) {
     const d = this.devices.get(this.motorPortIds[port]);
     // no position until the hub sends them (unknown is not "standing still")
-    return d && hasTacho(d.io) && d.mode === MOTOR_POS_MODE ? d.position ?? 0 : null;
+    return d && this._tacho(this.motorPortIds[port]) && d.mode === MOTOR_POS_MODE ? d.position ?? 0 : null;
   }
 
   async getOutputState(port) {
@@ -420,14 +398,14 @@ export class PoweredUpHub {
 
   async resetMotorPosition(port) {
     const id = this._motorPort(port);
-    if (id == null || !hasTacho(this.devices.get(id).io)) return;
+    if (id == null || !this._tacho(id)) return;
     this.devices.get(id).position = 0;
     return this._write(REQ.presetEncoder(id, 0));
   }
 
   async stopAllMotors() {
     for (const [port, d] of this.devices) {
-      if (!isMotor(d.io)) continue;
+      if (!this._motor(port)) continue;
       d.busy = false;
       await this._write(REQ.power(port, 127));
     }

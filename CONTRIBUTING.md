@@ -1,4 +1,4 @@
-# Contributing to Zibrick
+# Contributing to ZiBrick
 
 Thanks for helping! Bug reports from real robots are the most valuable contribution right now —
 especially for the beta kits (EV3, Mi Robot Builder).

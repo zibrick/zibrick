@@ -62,7 +62,7 @@
         <q-btn color="negative" :size="btnSize" icon="stop" :label="$t('common.stop')" @click="drive.stopAll()">
           <q-tooltip v-if="!$q.platform.has.touch">{{ $t('drive.stopAllHint') }}</q-tooltip>
         </q-btn>
-        <q-btn v-if="conn.can('tone|sounds')" outline :size="btnSize" icon="campaign" :disable="!conn.connected" @click="conn.run((n) => beep(n))">
+        <q-btn :aria-label="$t('drive.horn')" v-if="conn.can('tone|sounds')" outline :size="btnSize" icon="campaign" :disable="!conn.connected" @click="conn.run((n) => beep(n))">
           <q-tooltip v-if="!$q.platform.has.touch">{{ $t('drive.horn') }}</q-tooltip>
         </q-btn>
         <!-- turbo: held — full speed, speeding up smoothly -->
@@ -176,7 +176,7 @@
               <span>{{ $t('legoRemote.title') }}</span>
               <template v-if="legoRemote.state.connected">
                 <span class="text-caption text-grey ellipsis">{{ legoRemote.state.name }}<template v-if="legoRemote.state.battery != null"> · {{ legoRemote.state.battery }} %</template></span>
-                <q-btn flat dense round icon="link_off" @click="legoRemote.disconnect()">
+                <q-btn :aria-label="$t('legoRemote.disconnect')" flat dense round icon="link_off" @click="legoRemote.disconnect()">
                   <q-tooltip>{{ $t('legoRemote.disconnect') }}</q-tooltip>
                 </q-btn>
               </template>

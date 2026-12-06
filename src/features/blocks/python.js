@@ -67,7 +67,7 @@ const GENERATORS = {
 const prelude = () => `from hub import ${['port', ctx.matrix && 'light_matrix', ctx.speaker && 'sound'].filter(Boolean).join(', ')}
 import runloop, motor, motor_pair, color_sensor, distance_sensor, force_sensor, time
 
-# Made with Zibrick (zibrick.app)
+# Made with ZiBrick (zibrick.app)
 motor_pair.pair(motor_pair.PAIR_1, port.${PORTS[ctx.left] ?? 'A'}, port.${PORTS[ctx.right] ?? 'B'})
 _t0 = time.ticks_ms()
 

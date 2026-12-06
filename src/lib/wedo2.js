@@ -10,6 +10,7 @@
 // Devices: 1 motor (no rotation sensor), 34 tilt sensor, 35 motion sensor.
 import { t } from '../i18n/index.js';
 import { SimBrick, SimTransport } from './simulator.js';
+import { BleTransport, subscribe, writeAck } from './ble.js';
 
 const wedo = (n) => `0000${n}-1212-efde-1523-785feabcd123`;
 export const WEDO_HUB = wedo('1523');
@@ -47,36 +48,20 @@ export const REQ = {
 export const motionCm = (b) => b[2] + (b[3] === 1 ? 255 : 0);
 
 /** Web Bluetooth: one method per characteristic kind. */
-export class WedoBleTransport {
+export class WedoBleTransport extends BleTransport {
+  static defaultName = 'WeDo 2.0';
+
   constructor() {
+    super();
     this.onnotify = null; // (kind, bytes)
-    this.ondisconnect = null;
-    this.device = null;
     this.chars = {};
   }
 
-  static isSupported() {
-    return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+  requestOptions() {
+    return { filters: [{ services: [WEDO_HUB] }], optionalServices: [WEDO_IO, 'battery_service'] };
   }
 
-  get label() {
-    return 'Bluetooth LE';
-  }
-
-  get name() {
-    return this.device?.name || 'WeDo 2.0';
-  }
-
-  async open() {
-    this.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [WEDO_HUB] }], optionalServices: [WEDO_IO, 'battery_service'] });
-    // the browser hands out the same device object on the next connect: an old listener
-    // left on it would report this link's end to the next one
-    this._onGone = () => {
-      this.device?.removeEventListener('gattserverdisconnected', this._onGone);
-      this.ondisconnect?.();
-    };
-    this.device.addEventListener('gattserverdisconnected', this._onGone);
-    const server = await this.device.gatt.connect();
+  async setup(server) {
     const hub = await server.getPrimaryService(WEDO_HUB);
     const io = await server.getPrimaryService(WEDO_IO);
     for (const k of ['name', 'button', 'port']) this.chars[k] = await hub.getCharacteristic(CHAR[k]);
@@ -84,29 +69,17 @@ export class WedoBleTransport {
     try {
       this.chars.battery = await (await server.getPrimaryService('battery_service')).getCharacteristic('battery_level');
     } catch {}
-    for (const k of ['sensor', 'button', 'port']) {
-      const c = this.chars[k];
-      c.addEventListener('characteristicvaluechanged', (e) => {
-        const v = e.target.value;
-        this.onnotify?.(k, new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice());
-      });
-      await c.startNotifications(); // the hub then reports what is plugged in
-    }
+    // the hub then reports what is plugged in
+    for (const k of ['sensor', 'button', 'port']) await subscribe(this.chars[k], (b) => this.onnotify?.(k, b));
   }
 
-  async write(kind, bytes) {
-    const c = this.chars[kind];
-    return c.writeValueWithResponse ? c.writeValueWithResponse(bytes) : c.writeValue(bytes);
+  write(kind, bytes) {
+    return writeAck(this.chars[kind], bytes);
   }
 
   async readBattery() {
     if (!this.chars.battery) return null;
     return (await this.chars.battery.readValue()).getUint8(0);
-  }
-
-  async close() {
-    this.device?.removeEventListener('gattserverdisconnected', this._onGone);
-    if (this.device?.gatt.connected) this.device.gatt.disconnect();
   }
 }
 

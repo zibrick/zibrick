@@ -5,7 +5,7 @@
       <q-card-section class="row items-center no-wrap">
         <div class="text-h6 ellipsis">{{ $t('share.title', { name }) }}</div>
         <q-space />
-        <q-btn flat round dense icon="close" v-close-popup />
+        <q-btn :aria-label="$t('common.close')" flat round dense icon="close" v-close-popup />
       </q-card-section>
       <q-card-section class="column items-center q-gutter-md">
         <q-spinner v-if="!link" size="48px" color="primary" />

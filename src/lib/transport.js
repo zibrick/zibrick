@@ -12,6 +12,21 @@
 //   await t.close()
 
 export const SPP_UUID = '00001101-0000-1000-8000-00805f9b34fb';
+
+const isAndroid = () => typeof navigator !== 'undefined' && (navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent ?? ''));
+
+/**
+ * Options for navigator.serial.requestPort(). On Android Chrome lists only paired Bluetooth
+ * devices, and asks for the "Nearby devices" permission (without it the list is always empty)
+ * only when the request is filtered to Bluetooth services (serial_chooser_controller.cc,
+ * IsWirelessSerialPortOnly). Elsewhere no filter: /dev/rfcomm0, COM ports and USB serial show too.
+ */
+export function serialRequestOptions() {
+  const opts = { allowedBluetoothServiceClassIds: [SPP_UUID] };
+  if (isAndroid()) opts.filters = [{ bluetoothServiceClassId: SPP_UUID }];
+  return opts;
+}
+
 // longest telegram we accept over Bluetooth (an EV3 file chunk is ~1 KB; LCP replies are 64 bytes at most)
 const MAX_TELEGRAM = 4096;
 
@@ -38,12 +53,8 @@ export class SerialTransport {
   }
 
   async open() {
-    // No filters → both wired serial ports (e.g. /dev/rfcomm0) and
-    // Bluetooth SPP devices show up in the chooser. allowedBluetoothServiceClassIds
-    // is what makes paired Bluetooth devices with the SPP profile appear.
-    this.port = await navigator.serial.requestPort({
-      allowedBluetoothServiceClassIds: [SPP_UUID],
-    });
+    // paired Bluetooth bricks with the Serial Port Profile, plus wired ports where there are any
+    this.port = await navigator.serial.requestPort(serialRequestOptions());
     // Baud rate is ignored for RFCOMM, but the API requires one.
     await this.port.open({ baudRate: 115200 });
     this.writer = this.port.writable.getWriter();

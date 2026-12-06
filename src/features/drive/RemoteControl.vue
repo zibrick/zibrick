@@ -10,7 +10,7 @@
         <q-chip v-if="!conn.connected" dense color="negative" text-color="white" icon="link_off">{{ $t('common.notConnected') }}</q-chip>
         <q-space />
         <SticksToggle v-if="!drive.robot.train" dense :swap-one="landscape" class="q-mr-sm" />
-        <q-btn
+        <q-btn :aria-label="$t('drive.tilt')"
           v-if="tiltAvailable"
           flat
           round
@@ -20,8 +20,8 @@
         >
           <q-tooltip>{{ $t('drive.tilt') }}</q-tooltip>
         </q-btn>
-        <q-btn v-if="drive.settings.tilt" flat round icon="my_location" @click="calibrate" />
-        <q-btn flat round icon="speed">
+        <q-btn :aria-label="$t('drive.calibrate')" v-if="drive.settings.tilt" flat round icon="my_location" @click="calibrate" />
+        <q-btn :aria-label="$t('drive.maxSpeed')" flat round icon="speed">
           <q-menu anchor="bottom right" self="top right">
             <div class="q-pa-md" style="width: 240px">
               <div>{{ $t('drive.maxSpeedValue', { v: drive.settings.maxSpeed }) }}</div>
@@ -39,8 +39,8 @@
             <div class="motor-readout text-caption text-grey">{{ readout }}</div>
             <ActionButton color="primary" round :size="btnSize" icon="bolt" />
             <div class="row q-gutter-md justify-center">
-              <q-btn round :size="smallBtn" color="negative" icon="stop" @click="drive.stopAll()" />
-              <q-btn v-if="conn.can('tone|sounds')" round :size="smallBtn" outline icon="campaign" :disable="!conn.connected" @click="horn" />
+              <q-btn :aria-label="$t('common.stop')" round :size="smallBtn" color="negative" icon="stop" @click="drive.stopAll()" />
+              <q-btn :aria-label="$t('drive.horn')" v-if="conn.can('tone|sounds')" round :size="smallBtn" outline icon="campaign" :disable="!conn.connected" @click="horn" />
               <MicButton :size="smallBtn" />
             </div>
             <div v-if="voice.listening.value" class="text-caption text-center">{{ voice.heard.value || $t('drive.voiceListening') }}</div>
@@ -63,8 +63,8 @@
           <div class="motor-readout text-caption text-grey">{{ readout }}</div>
           <ActionButton color="primary" round :size="btnSize" icon="bolt" />
           <div class="row q-gutter-md justify-center">
-            <q-btn round :size="smallBtn" color="negative" icon="stop" @click="drive.stopAll()" />
-            <q-btn v-if="conn.can('tone|sounds')" round :size="smallBtn" outline icon="campaign" :disable="!conn.connected" @click="horn" />
+            <q-btn :aria-label="$t('common.stop')" round :size="smallBtn" color="negative" icon="stop" @click="drive.stopAll()" />
+            <q-btn :aria-label="$t('drive.horn')" v-if="conn.can('tone|sounds')" round :size="smallBtn" outline icon="campaign" :disable="!conn.connected" @click="horn" />
             <MicButton :size="smallBtn" />
           </div>
           <div v-if="voice.listening.value" class="text-caption text-center">{{ voice.heard.value || $t('drive.voiceListening') }}</div>

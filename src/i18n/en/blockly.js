@@ -79,7 +79,7 @@ export default {
   NXT_STEER: "🚗 drive steering %1 at speed %2 %%",
   NXT_STEER_TOOLTIP: "Drive and steer: 0 straight, 30 a gentle right turn, 50 one wheel stands, 100 spin on the spot. Negative turns left",
   LEGO_UNKNOWN: "⚠️ not imported: %1",
-  LEGO_UNKNOWN_TOOLTIP: "This block of a LEGO app program has no counterpart in Zibrick yet and does nothing. Replace it or delete it",
+  LEGO_UNKNOWN_TOOLTIP: "This block of a LEGO app program has no counterpart in ZiBrick yet and does nothing. Replace it or delete it",
   NXT_TRACKS: "🛞 left wheel %1 right wheel %2",
   NXT_TRACKS_TOOLTIP: "Power of each wheel from -100 to 100",
   NXT_DRIVE_ROT: "🚗 drive %1 %2 wheel turns at speed %3 %%",

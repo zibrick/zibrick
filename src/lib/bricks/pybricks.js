@@ -2,7 +2,7 @@
 //   'pybricksPrime'      SPIKE Prime / Robot Inventor hub: ports A–F, speaker
 //   'pybricksEssential'  SPIKE Essential hub: ports A–B, no speaker (the browser beeps)
 // Pybricks is installed by the user (code.pybricks.com); the LEGO firmware comes back
-// with the SPIKE app. Zibrick never flashes a hub.
+// with the SPIKE app. ZiBrick never flashes a hub.
 import { registerBrick } from './registry.js';
 import { PybricksHub, PybricksBleTransport, PybricksSimTransport, PybricksEssentialSimTransport } from '../pybricks.js';
 import { t } from '../../i18n/index.js';

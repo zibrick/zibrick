@@ -1,6 +1,6 @@
 {
   "name": "zibrick",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Drive and program robot construction kits from the browser",
   "homepage": "https://zibrick.com",
   "repository": {
@@ -23,8 +23,8 @@
     "pwa",
     "education"
   ],
-  "author": "Evgenij Spitsyn and Zibrick contributors",
-  "productName": "Zibrick",
+  "author": "Evgenij Spitsyn and ZiBrick contributors",
+  "productName": "ZiBrick",
   "type": "module",
   "private": true,
   "license": "MIT",

@@ -11,6 +11,7 @@ body {
   /* clip, not hidden: overflow-x:hidden on both html and body turns body into its
      own scroll container, and mobile browsers then stop scrolling the page on swipe */
   overflow-x: clip;
+  touch-action: manipulation; /* no double-tap zoom, and taps don't wait for a second tap */
 }
 
 /* Safe areas: camera cutout, rounded corners, gesture bar.

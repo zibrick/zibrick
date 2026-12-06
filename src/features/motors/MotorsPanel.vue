@@ -27,7 +27,7 @@
           <div class="row q-gutter-sm preset-row">
             <q-btn dense outline label="-100" :disable="!conn.connected" @click="motors.setPower(i, -100)" />
             <q-btn dense outline label="-50" :disable="!conn.connected" @click="motors.setPower(i, -50)" />
-            <q-btn dense color="negative" icon="stop" :disable="!conn.connected" @click="motors.setPower(i, 0)" />
+            <q-btn :aria-label="$t('common.stop')" dense color="negative" icon="stop" :disable="!conn.connected" @click="motors.setPower(i, 0)" />
             <q-btn dense outline label="50" :disable="!conn.connected" @click="motors.setPower(i, 50)" />
             <q-btn dense outline label="100" :disable="!conn.connected" @click="motors.setPower(i, 100)" />
           </div>
@@ -41,7 +41,7 @@
           <div class="row q-gutter-sm items-center">
             <q-input v-model.number="rot[i].deg" type="number" inputmode="numeric" dense outlined :label="$t('motors.degrees')" style="width: 110px" />
             <q-input v-model.number="rot[i].power" type="number" inputmode="numeric" dense outlined :label="$t('motors.power')" style="width: 100px" />
-            <q-btn dense color="primary" icon="rotate_right" :disable="!conn.connected" @click="motors.rotate(i, rot[i].deg, rot[i].power)" />
+            <q-btn :aria-label="$t('motors.rotate')" dense color="primary" icon="rotate_right" :disable="!conn.connected" @click="motors.rotate(i, rot[i].deg, rot[i].power)" />
           </div>
           <div class="text-caption text-grey q-mt-xs">{{ $t('motors.rotateHint') }}</div>
         </q-card-section>
@@ -58,7 +58,7 @@
               <div class="text-caption text-grey">{{ $t('motors.rotations') }}</div>
               <div class="text-h5">{{ (m.state.rotationCount / 360).toFixed(2) }}</div>
             </div>
-            <q-btn flat round icon="restart_alt" :disable="!conn.connected" @click="motors.resetTacho(i)">
+            <q-btn :aria-label="$t('motors.resetTacho')" flat round icon="restart_alt" :disable="!conn.connected" @click="motors.resetTacho(i)">
               <q-tooltip>{{ $t('motors.resetTacho') }}</q-tooltip>
             </q-btn>
           </div>

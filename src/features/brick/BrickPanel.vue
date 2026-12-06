@@ -6,7 +6,7 @@
           <div class="row items-center">
             <div class="text-subtitle1">{{ $t('brick.title') }}</div>
             <q-space />
-            <q-btn flat dense icon="refresh" :disable="!conn.connected" @click="conn.refreshInfo()" />
+            <q-btn :aria-label="$t('common.refresh')" flat dense icon="refresh" :disable="!conn.connected" @click="conn.refreshInfo()" />
           </div>
           <q-markup-table flat dense separator="none" class="q-mt-sm">
             <tbody>
@@ -23,8 +23,8 @@
           </q-markup-table>
         </q-card-section>
         <q-card-section v-if="conn.can('rename')" class="row q-gutter-sm items-center">
-          <q-input v-model="newName" dense outlined :label="$t('brick.newName', { n: conn.brick.nameMax ?? 15 })" :maxlength="conn.brick.nameMax ?? 15" class="col" />
-          <q-btn color="primary" :label="$t('brick.rename')" :disable="!conn.connected || !newName" @click="rename" />
+          <q-input v-model="newName" dense outlined :label="$t('brick.newName', { n: conn.brick.nameMax ?? 15 })" :maxlength="2 * (conn.brick.nameMax ?? 15)" :hint="finalName && finalName !== newName.trim() ? $t('brick.nameAs', { name: finalName }) : undefined" class="col" />
+          <q-btn color="primary" :label="$t('brick.rename')" :disable="!conn.connected || !finalName" @click="rename" />
         </q-card-section>
       </q-card>
 
@@ -53,7 +53,7 @@
         <q-card-section class="row items-center">
           <div class="text-subtitle1">{{ $t('brick.log') }}</div>
           <q-space />
-          <q-btn flat dense icon="delete_sweep" @click="log.clear()" />
+          <q-btn :aria-label="$t('brick.clearLog')" flat dense icon="delete_sweep" @click="log.clear()" />
         </q-card-section>
         <q-list dense separator class="log">
           <q-item v-for="(e, i) in log.entries" :key="i">
@@ -72,13 +72,14 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { t, tr } from '@/i18n/index.js';
 import { useConnectionStore } from '../../stores/connection.js';
 import { useLogStore } from '../../stores/log.js';
 import { useLejosStore } from '../../stores/lejos.js';
 import PacketLog from '../../components/PacketLog.vue';
 import { ISSUES_URL } from '../../lib/project.js';
+import { brickName } from '../../lib/names.js';
 import { persistedReactive } from '../../composables/persisted.js';
 
 // the "beta" note, closed per model
@@ -91,10 +92,14 @@ const newName = ref('');
 const icons = { info: 'info', warn: 'warning', error: 'error' };
 const colors = { info: 'primary', warn: 'warning', error: 'negative' };
 
+// what the brick will really store: Latin letters, cut to its length (lib/names.js)
+const finalName = computed(() => brickName(newName.value, conn.brick.nameMax ?? 15));
+
 async function rename() {
+  const name = finalName.value;
   await conn.run(async (n) => {
-    await n.setBrickName(newName.value);
-    log.info(t('brick.renamed', { name: newName.value }));
+    await n.setBrickName(name);
+    log.info(t('brick.renamed', { name }));
   });
   newName.value = '';
   await conn.refreshInfo();

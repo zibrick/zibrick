@@ -4,7 +4,7 @@
       <q-bar class="bg-transparent q-pt-sm">
         <div class="text-h6">{{ $t('wiring.title') }}</div>
         <q-space />
-        <q-btn v-close-popup dense flat round icon="close" />
+        <q-btn :aria-label="$t('common.close')" v-close-popup dense flat round icon="close" />
       </q-bar>
 
       <q-stepper v-model="step" flat animated header-nav :vertical="$q.screen.xs" active-color="primary" done-color="positive">

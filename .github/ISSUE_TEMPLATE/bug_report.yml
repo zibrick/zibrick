@@ -44,5 +44,5 @@ body:
   - type: input
     id: version
     attributes:
-      label: Zibrick version
+      label: ZiBrick version
       description: Shown at the bottom of the ⋮ menu.

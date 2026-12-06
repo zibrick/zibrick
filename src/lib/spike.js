@@ -5,7 +5,7 @@
 // (https://lego.github.io/spike-prime-docs/, examples Apache-2.0). Not yet
 // tried on a real hub: the Brick tab has a packet log for checking.
 //
-// What the protocol offers (and so what Zibrick does with a SPIKE hub):
+// What the protocol offers (and so what ZiBrick does with a SPIKE hub):
 //   - telemetry: battery, IMU, what is plugged into ports A–F and its readings
 //   - uploading a MicroPython program into a slot, starting and stopping it
 //   - console output of the running program
@@ -17,6 +17,7 @@
 // high-priority message.
 
 import { t } from '../i18n/index.js';
+import { BleTransport, subscribe, writeFast } from './ble.js';
 
 export const SPIKE_SERVICE = '0000fd02-0000-1000-8000-00805f9b34fb';
 export const SPIKE_RX = '0000fd02-0001-1000-8000-00805f9b34fb'; // we write (without response)
@@ -48,7 +49,7 @@ export const PORTS = ['A', 'B', 'C', 'D', 'E', 'F'];
 export const PROGRAM_FILE = 'program.py';
 export const PROGRAM_SLOT = 19; // the last slot, so the user's own programs in 0.. stay untouched
 
-// SPIKE color ids (Color enum) → names in Zibrick's color list / NXT color numbers
+// SPIKE color ids (Color enum) → names in ZiBrick's color list / NXT color numbers
 export const SPIKE_COLORS = { 0: 'black', 1: 'magenta', 2: 'purple', 3: 'blue', 4: 'azure', 5: 'turquoise', 6: 'green', 7: 'yellow', 8: 'orange', 9: 'red', 10: 'white' };
 /** SPIKE color id → the NXT color number blocks compare with (1 black … 6 white), 0 = none. */
 export const SPIKE_TO_NXT_COLOR = { 0: 1, 3: 2, 4: 2, 5: 3, 6: 3, 7: 4, 9: 5, 10: 6 };
@@ -327,54 +328,27 @@ export function parseDevices(p) {
 // ---------------------------------------------------------------- transport
 
 /** Web Bluetooth link to the hub (service 0xFD02). */
-export class SpikeBleTransport {
+export class SpikeBleTransport extends BleTransport {
+  static defaultName = 'SPIKE';
+
   constructor() {
+    super();
     this.onmessage = null;
-    this.ondisconnect = null;
-    this.device = null;
     this.rx = null;
   }
 
-  static isSupported() {
-    return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+  requestOptions() {
+    return { filters: [{ services: [SPIKE_SERVICE] }] };
   }
 
-  get label() {
-    return 'Bluetooth LE';
-  }
-
-  get name() {
-    return this.device?.name || 'SPIKE';
-  }
-
-  async open() {
-    this.device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SPIKE_SERVICE] }] });
-    // the browser hands out the same device object on the next connect: an old listener
-    // left on it would report this link's end to the next one
-    this._onGone = () => {
-      this.device?.removeEventListener('gattserverdisconnected', this._onGone);
-      this.ondisconnect?.();
-    };
-    this.device.addEventListener('gattserverdisconnected', this._onGone);
-    const server = await this.device.gatt.connect();
+  async setup(server) {
     const service = await server.getPrimaryService(SPIKE_SERVICE);
     this.rx = await service.getCharacteristic(SPIKE_RX);
-    const tx = await service.getCharacteristic(SPIKE_TX);
-    tx.addEventListener('characteristicvaluechanged', (e) => {
-      const v = e.target.value;
-      this.onmessage?.(new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice());
-    });
-    await tx.startNotifications();
+    await subscribe(await service.getCharacteristic(SPIKE_TX), (b) => this.onmessage?.(b));
   }
 
-  async send(bytes) {
-    if (this.rx.writeValueWithoutResponse) return this.rx.writeValueWithoutResponse(bytes);
-    return this.rx.writeValue(bytes);
-  }
-
-  async close() {
-    this.device?.removeEventListener('gattserverdisconnected', this._onGone);
-    if (this.device?.gatt.connected) this.device.gatt.disconnect();
+  send(bytes) {
+    return writeFast(this.rx, bytes);
   }
 }
 
@@ -391,7 +365,7 @@ const RESPONSE_OF = {
   [MSG.PROGRAM_FLOW_REQ]: MSG.PROGRAM_FLOW_RES,
 };
 
-/** Which Zibrick sensor drivers fit a device the hub reports on a port. */
+/** Which ZiBrick sensor drivers fit a device the hub reports on a port. */
 const SENSORS_FOR_KIND = { force: ['touch'], distance: ['ultrasonic'], color: ['colorFull', 'lightActive'], motor: ['motorAngle'] };
 
 export class Spike {

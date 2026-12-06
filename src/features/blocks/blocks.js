@@ -144,7 +144,7 @@ const BLOCKS = [
     previousStatement: null, nextStatement: null, colour: COLORS.move, inputsInline: true,
     tooltip: '%{BKY_NXT_STEER_TOOLTIP}',
   },
-  // a block of an imported LEGO program that Zibrick has no counterpart for: does nothing
+  // a block of an imported LEGO program that ZiBrick has no counterpart for: does nothing
   {
     type: 'lego_unknown',
     message0: '%{BKY_LEGO_UNKNOWN}',

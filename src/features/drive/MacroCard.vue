@@ -25,7 +25,7 @@
       </div>
       <div class="row q-gutter-sm q-mt-sm items-center">
         <q-input v-model="name" dense outlined :label="$t('macro.name')" class="col" />
-        <q-btn flat icon="save" :disable="!name || !macro.state.events.length" @click="save">
+        <q-btn :aria-label="$t('macro.save')" flat icon="save" :disable="!name || !macro.state.events.length" @click="save">
           <q-tooltip>{{ $t('macro.save') }}</q-tooltip>
         </q-btn>
       </div>
@@ -38,12 +38,12 @@
         </q-item-section>
         <q-item-section side>
           <div class="row">
-            <q-btn flat round dense icon="play_arrow" :disable="!conn.connected || macro.state.playing" @click="macro.play(events)" />
-            <q-btn flat round dense icon="file_open" @click="macro.state.events = [...events]">
+            <q-btn :aria-label="$t('macro.play')" flat round dense icon="play_arrow" :disable="!conn.connected || macro.state.playing" @click="macro.play(events)" />
+            <q-btn :aria-label="$t('macro.load')" flat round dense icon="file_open" @click="macro.state.events = [...events]">
               <q-tooltip>{{ $t('macro.load') }}</q-tooltip>
             </q-btn>
-            <q-btn flat round dense icon="download" @click="exportMacro(n, events)" />
-            <q-btn flat round dense icon="delete" @click="delete macro.saved[n]" />
+            <q-btn :aria-label="$t('files.download')" flat round dense icon="download" @click="exportMacro(n, events)" />
+            <q-btn :aria-label="$t('common.delete')" flat round dense icon="delete" @click="delete macro.saved[n]" />
           </div>
         </q-item-section>
       </q-item>

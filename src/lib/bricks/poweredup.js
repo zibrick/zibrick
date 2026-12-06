@@ -9,6 +9,7 @@ import { registerBrick } from './registry.js';
 import { PoweredUpHub, Lwp3BleTransport, BoostSimTransport, TechnicSimTransport, CitySimTransport, DuploSimTransport, CD_MODE, CD_TO_NXT_COLOR, CD_COLORS, cdDistanceCm, NAME_MAX } from '../lwp3.js';
 import { t } from '../../i18n/index.js';
 import { DuploTrain } from '../duplotrain.js';
+import { TechnicMoveHub, MoveSimTransport } from '../technicmove.js';
 
 const sensor = (label, mode, format) => ({
   label,
@@ -98,4 +99,19 @@ registerBrick('duplotrain', {
   sensors: ['none', 'colorFull'],
   straightOnly: true,
   features: ['motors', 'sensors', 'sensorDetect', 'sounds', 'tone', 'batteryPct', 'packetLog'],
+});
+
+// Technic Move Hub (lib/technicmove.js): a car hub with its motors built in — A and B drive,
+// C steers. The hub drives the car itself (speed + steering in one command) and finds the
+// steering's end stops on its own. No sensor ports.
+registerBrick('technicmove', {
+  family: 'poweredup',
+  ...common,
+  title: 'LEGO Technic Move Hub',
+  transports: { ble: Lwp3BleTransport, sim: MoveSimTransport },
+  create: (tr) => new TechnicMoveHub(tr),
+  motorPorts: ['A', 'B', 'C'],
+  sensorPorts: 0,
+  sensors: ['none'],
+  features: ['motors', 'tacho', 'tone', 'batteryPct', 'rename', 'packetLog'],
 });

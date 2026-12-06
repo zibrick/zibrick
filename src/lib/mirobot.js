@@ -18,6 +18,7 @@
 
 import { t } from '../i18n/index.js';
 import { SimBrick, SimTransport } from './simulator.js';
+import { BleTransport, subscribe, writeFast } from './ble.js';
 
 export const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 export const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // we write
@@ -58,63 +59,27 @@ export const PACKETS = {
 };
 
 /** Web Bluetooth link to the robot's Nordic UART service. */
-export class BleUartTransport {
+export class BleUartTransport extends BleTransport {
+  static defaultName = 'Mi Robot';
+
   constructor() {
+    super();
     this.onmessage = null;
-    this.ondisconnect = null;
-    this.device = null;
     this.rx = null;
   }
 
-  static isSupported() {
-    return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+  requestOptions() {
+    return { filters: [...NAME_PREFIXES.map((namePrefix) => ({ namePrefix })), { services: [NUS_SERVICE] }], optionalServices: [NUS_SERVICE] };
   }
 
-  get label() {
-    return 'Bluetooth LE';
-  }
-
-  get name() {
-    return this.device?.name || 'Mi Robot';
-  }
-
-  async open() {
-    this.device = await navigator.bluetooth.requestDevice({
-      filters: [...NAME_PREFIXES.map((namePrefix) => ({ namePrefix })), { services: [NUS_SERVICE] }],
-      optionalServices: [NUS_SERVICE],
-    });
-    // the browser hands out the same device object on the next connect: an old listener
-    // left on it would report this link's end to the next one
-    this._onGone = () => {
-      this.device?.removeEventListener('gattserverdisconnected', this._onGone);
-      this.ondisconnect?.();
-    };
-    this.device.addEventListener('gattserverdisconnected', this._onGone);
-    const server = await this.device.gatt.connect();
+  async setup(server) {
     const service = await server.getPrimaryService(NUS_SERVICE);
     this.rx = await service.getCharacteristic(NUS_RX);
-    const tx = await service.getCharacteristic(NUS_TX);
-    tx.addEventListener('characteristicvaluechanged', (e) => {
-      const v = e.target.value;
-      this.onmessage?.(new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice());
-    });
-    await tx.startNotifications();
+    await subscribe(await service.getCharacteristic(NUS_TX), (b) => this.onmessage?.(b));
   }
 
-  async send(bytes) {
-    if (this.rx.writeValueWithoutResponse) {
-      try {
-        return await this.rx.writeValueWithoutResponse(bytes);
-      } catch (e) {
-        if (e.name === 'NetworkError') throw e; // link gone
-      }
-    }
-    return this.rx.writeValue(bytes);
-  }
-
-  async close() {
-    this.device?.removeEventListener('gattserverdisconnected', this._onGone);
-    if (this.device?.gatt.connected) this.device.gatt.disconnect();
+  send(bytes) {
+    return writeFast(this.rx, bytes);
   }
 }
 

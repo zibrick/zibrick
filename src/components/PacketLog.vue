@@ -5,7 +5,7 @@
       <div class="text-subtitle1">{{ $t('brick.packets') }}</div>
       <q-space />
       <q-toggle v-model="hideDrive" dense size="sm" :label="$t('brick.hideDrive')" class="q-mr-sm" />
-      <q-btn flat dense icon="content_copy" :disable="!rows.length" @click="copy">
+      <q-btn :aria-label="$t('brick.copyPackets')" flat dense icon="content_copy" :disable="!rows.length" @click="copy">
         <q-tooltip>{{ $t('brick.copyPackets') }}</q-tooltip>
       </q-btn>
     </q-card-section>

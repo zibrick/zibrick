@@ -8,4 +8,7 @@ import './mirobot.js';
 import './spike.js';
 import './poweredup.js';
 import './pybricks.js';
+import './wedo1.js';
 import './wedo2.js';
+import './sphero.js';
+import './robotis.js';

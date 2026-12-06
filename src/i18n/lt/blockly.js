@@ -78,7 +78,7 @@ export default {
   NXT_STEER: "🚗 važiuoti sukant %1 greičiu %2 %%",
   NXT_STEER_TOOLTIP: "Važiuoti ir sukti: 0 tiesiai, 30 švelniai dešinėn, 50 vienas ratas stovi, 100 apsisukti vietoje. Minusas – kairėn",
   LEGO_UNKNOWN: "⚠️ neperkelta: %1",
-  LEGO_UNKNOWN_TOOLTIP: "Šio bloko iš LEGO programos Zibrick dar neturi, jis nieko nedaro. Pakeiskite arba ištrinkite jį",
+  LEGO_UNKNOWN_TOOLTIP: "Šio bloko iš LEGO programos ZiBrick dar neturi, jis nieko nedaro. Pakeiskite arba ištrinkite jį",
   NXT_TRACKS: "🛞 kairysis ratas %1 dešinysis ratas %2",
   NXT_TRACKS_TOOLTIP: "Kiekvieno rato galia nuo -100 iki 100",
   NXT_DRIVE_ROT: "🚗 važiuoti %1 %2 ratų apsisukimų greičiu %3 %%",

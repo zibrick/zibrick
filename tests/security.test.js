@@ -119,3 +119,14 @@ describe('files', () => {
     expect(Object.getPrototypeOf(store)).toBe(Object.prototype);
   });
 });
+
+describe('brick names', async () => {
+  const { brickName } = await import('../src/lib/names.js');
+  it('writes Russian and Lithuanian names in Latin letters, within the length', () => {
+    expect(brickName('Робот Щука', 15)).toBe('Robot Schuka');
+    expect(brickName('Žąsis', 15)).toBe('Zasis');
+    expect(brickName('  my  NXT 🚀 ', 15)).toBe('my NXT');
+    expect(brickName('Электричка', 6)).toBe('Elektr');
+    expect(brickName('Юла', 15)).toBe('Yula');
+  });
+});

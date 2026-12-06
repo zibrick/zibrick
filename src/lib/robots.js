@@ -227,6 +227,34 @@ registerRobot('wedobase', {
   action: (client, { long }) => beep(client, long),
 });
 
+// WeDo 1.0 (lib/bricks/wedo1.js): the set has one motor, a second one makes a two-wheel base.
+registerRobot('wedo1base', {
+  title: 'robots.wedo1base',
+  brick: 'wedo1',
+  left: 0, right: 1,
+  wheel: 3.0, axle: 8.0, // not used: no rotation sensors, turns go by time
+  action: (client, { long }) => beep(client, long),
+});
+
+// Sphero balls (lib/bricks/sphero.js): the two wheels inside are the left and right motors.
+// The Action button changes the ball's color (a long press turns it white).
+const COLORS = [[255, 0, 0], [0, 255, 0], [0, 80, 255], [255, 200, 0], [255, 0, 255], [0, 255, 255]];
+let colorIndex = 0;
+const spheroAction = (client, { long }) => client.setColor(...(long ? [255, 255, 255] : COLORS[colorIndex++ % COLORS.length]));
+for (const [id, brick] of [['spheroMiniBall', 'spheroMini'], ['spheroBoltBall', 'spheroBolt'], ['spheroSprkBall', 'spheroSprk']]) {
+  registerRobot(id, { title: 'robots.spheroBall', brick, left: 0, right: 1, wheel: 4.0, axle: 3.0, action: spheroAction });
+}
+
+// ROBOTIS DREAM II (lib/bricks/robotis.js): geared motors on ports 1 (left) and 2 (right).
+// The right one usually faces the other way on a two-wheel base: the wiring wizard fixes it.
+registerRobot('dreambase', {
+  title: 'robots.dreambase',
+  brick: 'robotisDream',
+  left: 0, right: 1, dirRight: -1,
+  wheel: 5.0, axle: 12.0, // not used: no rotation sensors, turns go by time
+  action: (client, { long }) => beep(client, long),
+});
+
 // Cars with steering (Technic CONTROL+ sets): the drive motors turn together, the steering
 // motor turns the front wheels; the wiring wizard sets other ports. The Audi's ports (A, B
 // drive, D steering) were checked on a real 42160; the wheel size and turning radius are guesses.
@@ -243,6 +271,24 @@ registerRobot('technicCar', {
   brick: 'technichub',
   left: 0, right: 1, steerMotor: 3,
   wheel: 6.0, turnRadius: 40,
+  action: (client, { long }) => beep(client, long),
+});
+
+// Technic sets with the Technic Move Hub: A and B drive (A is mounted the other way round, as
+// in the community's notes on 42176), C steers. Not tried on a real car; sizes are guesses.
+registerRobot('porsche42176', {
+  title: 'Porsche GT4 e-Performance (42176)',
+  brick: 'technicmove',
+  left: 0, right: 1, dirLeft: -1, steerMotor: 2,
+  wheel: 6.0, turnRadius: 50,
+  action: (client, { long }) => (client.setLights ? client.setLights(long) : beep(client, long)),
+});
+
+registerRobot('technicMoveCar', {
+  title: 'robots.technicMoveCar',
+  brick: 'technicmove',
+  left: 0, right: 1, dirLeft: -1, steerMotor: 2,
+  wheel: 6.0, turnRadius: 50,
   action: (client, { long }) => beep(client, long),
 });
 

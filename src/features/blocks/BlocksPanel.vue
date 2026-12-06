@@ -47,10 +47,10 @@
             <q-tooltip>{{ $t(o.hint) }}</q-tooltip>
           </template>
         </q-btn-toggle>
-        <q-btn v-for="a in actions" :key="a.id" flat dense round :icon="a.icon" :color="a.active?.() ? 'primary' : undefined" @click="a.run">
+        <q-btn :aria-label="$t(labelOf(a))" v-for="a in actions" :key="a.id" flat dense round :icon="a.icon" :color="a.active?.() ? 'primary' : undefined" @click="a.run">
           <q-tooltip>{{ $t(labelOf(a)) }}</q-tooltip>
         </q-btn>
-        <q-btn v-if="focus" flat dense round icon="terminal" @click="sheet = true">
+        <q-btn :aria-label="$t('blocks.output')" v-if="focus" flat dense round icon="terminal" @click="sheet = true">
           <q-badge v-if="unread" color="negative" floating rounded>{{ unread }}</q-badge>
           <q-tooltip>{{ $t('blocks.output') }}</q-tooltip>
         </q-btn>
@@ -58,10 +58,10 @@
 
       <!-- phones / tablets: output sheet + overflow menu -->
       <template v-else>
-        <q-btn flat dense round icon="terminal" @click="sheet = true">
+        <q-btn :aria-label="$t('blocks.output')" flat dense round icon="terminal" @click="sheet = true">
           <q-badge v-if="unread" color="negative" floating rounded>{{ unread }}</q-badge>
         </q-btn>
-        <q-btn flat dense round icon="more_vert">
+        <q-btn :aria-label="$t('common.more')" flat dense round icon="more_vert">
           <q-menu>
             <q-list style="min-width: 240px">
               <q-item v-if="!onHub">
@@ -92,7 +92,7 @@
           </q-menu>
         </q-btn>
       </template>
-      <q-btn flat dense round :icon="focus ? 'fullscreen_exit' : 'fullscreen'" :color="focus ? 'primary' : undefined" @click="toggleFocus">
+      <q-btn :aria-label="focus ? $t('blocks.focusExit') : $t('blocks.focus')" flat dense round :icon="focus ? 'fullscreen_exit' : 'fullscreen'" :color="focus ? 'primary' : undefined" @click="toggleFocus">
         <q-tooltip>{{ focus ? $t('blocks.focusExit') : $t('blocks.focus') }}</q-tooltip>
       </q-btn>
       <input ref="fileInput" type="file" accept=".json,.zibrick,.nxtblocks,.llsp3,.llsp,.lms,.lmsp" hidden @change="importProject" />
@@ -130,7 +130,7 @@
           <div class="text-subtitle2">{{ program.running ? $t('blocks.running') : $t('blocks.output') }}</div>
           <q-space />
           <q-btn v-if="program.running" dense flat color="negative" icon="stop" :label="$t('common.stop')" @click="program.stop()" />
-          <q-btn dense flat round icon="close" @click="sheet = false" />
+          <q-btn :aria-label="$t('common.close')" dense flat round icon="close" @click="sheet = false" />
         </q-bar>
         <q-card-section class="q-pt-none sheet-body">
           <ProgramSide class="full-height" sheet :code="showCode ? shownCode : ''" />
@@ -356,7 +356,7 @@ function compileFrom(workspace) {
   }
 }
 
-// a program that can't be opened (a block of a newer Zibrick, a broken file) stays stored
+// a program that can't be opened (a block of a newer ZiBrick, a broken file) stays stored
 // as it is: the half-loaded workspace must not be saved over it
 let broken = false;
 function loadJson(json) {

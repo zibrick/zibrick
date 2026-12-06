@@ -1,4 +1,4 @@
-// Export a Zibrick program to LEGO's SPIKE App 3 (.llsp3, word blocks) — the reverse of
+// Export a ZiBrick program to LEGO's SPIKE App 3 (.llsp3, word blocks) — the reverse of
 // lib/legoimport.js. A .llsp3 is a zip: manifest.json, scratch.sb3 (a zip with a Scratch
 // project.json using the flipper* opcodes) and icon.svg. Blocks without a counterpart are
 // left out and counted, like the import does. Distances: the SPIKE App moves by wheel turns,
@@ -13,7 +13,7 @@ const letter = (p) => String.fromCharCode(65 + (Number(p) || 0));
 const hzToMidi = (hz) => Math.max(48, Math.min(108, Math.round(69 + 12 * Math.log2((Number(hz) || 440) / 440))));
 
 /**
- * Blockly JSON (a Zibrick project) → { project (Scratch project.json), total, converted, missing }.
+ * Blockly JSON (a ZiBrick project) → { project (Scratch project.json), total, converted, missing }.
  * robot: { left, right, wheel, axle } — the wheel motors and sizes.
  */
 export function blocklyToScratch(json, { robot = {} } = {}) {
@@ -329,13 +329,13 @@ export function blocklyToScratch(json, { robot = {} } = {}) {
     targets: [
       { isStage: true, name: 'Stage', variables: {}, lists: {}, broadcasts: {}, blocks: {}, comments: {}, currentCostume: 0, costumes: [], sounds: [], volume: 100, layerOrder: 0 },
       {
-        isStage: false, name: 'Zibrick', variables, lists: {}, broadcasts: {}, blocks, comments: {}, currentCostume: 0, costumes: [], sounds: [], volume: 100,
+        isStage: false, name: 'ZiBrick', variables, lists: {}, broadcasts: {}, blocks, comments: {}, currentCostume: 0, costumes: [], sounds: [], volume: 100,
         layerOrder: 1, visible: true, x: 0, y: 0, size: 100, direction: 90, draggable: false, rotationStyle: 'all around',
       },
     ],
     monitors: [],
     extensions: ['flipperevents', 'flippermove', 'flippermoremove', 'flippermotor', 'flippermoremotor', 'flippersensors', 'flippersound', 'flipperlight'],
-    meta: { semver: '3.0.0', vm: '0.2.0', agent: 'Zibrick' },
+    meta: { semver: '3.0.0', vm: '0.2.0', agent: 'ZiBrick' },
   };
   return { project, ...stats };
 }

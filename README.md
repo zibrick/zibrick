@@ -1,4 +1,4 @@
-# Zibrick
+# ZiBrick
 
 **English** · [Русский](README.ru.md)
 
@@ -15,11 +15,15 @@ Drive and program robot construction kits straight from the browser — no insta
 | LEGO® BOOST Move Hub, Technic™ Hub, City Hub (LEGO firmware, Powered Up protocol) | 🧪 beta: live driving, motors, Color & Distance sensor; cars with steering (e.g. Technic Audi RS Q e-tron 42160) | Bluetooth LE (Web Bluetooth) |
 | LEGO® SPIKE™ Prime / Essential / Robot Inventor with [Pybricks](https://pybricks.com) firmware | 🧪 beta: live driving, motors, sensors | Bluetooth LE (Web Bluetooth) |
 | LEGO® Education WeDo 2.0 | 🧪 beta: live driving, motors, motion and tilt sensor, sound | Bluetooth LE (Web Bluetooth) |
+| LEGO® Technic™ Move Hub (Porsche GT4 e-Performance 42176, 42214, 42239) | 🧪 beta: live driving, the hub steers the car itself | Bluetooth LE (Web Bluetooth) |
+| LEGO® Education WeDo 1.0 (USB hub 9581) | 🧪 beta: live driving, motors, motion and tilt sensor | USB (WebHID) |
+| Sphero Mini, BOLT, SPRK+ | 🧪 beta: live driving, light color | Bluetooth LE (Web Bluetooth) |
+| ROBOTIS DREAM II (CM-150 / CM-151) | 🧪 beta: live driving, geared motors, touch and ultrasonic sensor | USB cable or BT-210 (Web Serial) |
 
 The LEGO Powered Up remote (88010) can drive any of these robots: connect it on the Drive tab.
 
 Programs from LEGO's apps (`.llsp3`, `.llsp`, `.lms`, `.lmsp` block projects) open with **Open** on the Programs tab:
-blocks with a Zibrick counterpart are converted, the rest are marked.
+blocks with a ZiBrick counterpart are converted, the rest are marked.
 
 *Beta* means the driver follows the published protocol but hasn't been tried on many real robots yet.
 If something doesn't work, open the **Brick** tab, copy the packet log and [file an issue](https://github.com/zibrick/zibrick/issues/new/choose).

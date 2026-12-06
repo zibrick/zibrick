@@ -1,4 +1,4 @@
-# Zibrick
+# ZiBrick
 
 [English](README.md) · **Русский**
 

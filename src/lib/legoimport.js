@@ -1,4 +1,4 @@
-// Programs from LEGO's own apps → Zibrick block programs.
+// Programs from LEGO's own apps → ZiBrick block programs.
 //
 // .llsp3 (SPIKE App 3), .llsp (SPIKE 2), .lms (Robot Inventor), .lmsp (EV3 Classroom)
 // are zip files: manifest.json (type: word-blocks | icon-blocks | python, name) and
@@ -7,7 +7,7 @@
 // flipper* (SPIKE / Robot Inventor word blocks), horizontal* (SPIKE icon blocks),
 // ev3* (EV3 Classroom). Checked against real files of all four kinds.
 //
-// Blocks with a Zibrick counterpart are converted; the rest become grey
+// Blocks with a ZiBrick counterpart are converted; the rest become grey
 // "not imported" blocks (lego_unknown) so it's visible what is missing, and
 // the result lists them. Pure JS, no Blockly: the output is Blockly JSON.
 
@@ -356,7 +356,7 @@ export function scratchToBlockly(project, { motorPorts = 6, sensorPorts = 6 } = 
         if (Number.isFinite(s)) state.move = Math.abs(s);
         return [];
       }
-      // the wheel ports and the stop mode are settings of the robot in Zibrick
+      // the wheel ports and the stop mode are settings of the robot in ZiBrick
       case 'flippermove_setMovementPair':
       case 'ev3move_setMovementPair':
       case 'flippermoremove_movementSetStopMethod':

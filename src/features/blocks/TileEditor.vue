@@ -3,7 +3,7 @@
   <div ref="root" class="tiles-root column no-wrap" :class="{ 'is-dragging': drag?.started }" @click="clearSelection" @contextmenu.prevent>
     <div ref="script" class="script col scroll" @pointerdown="downOnTile">
       <div v-for="(row, r) in program.rows" :key="r" :ref="(el) => tag(el, { kind: 'end', list: row })" class="tile-row row no-wrap items-center">
-        <div :ref="(el) => tag(el, { kind: 'slot', list: row, index: 0 })" class="tile tile-start" :class="{ selected: selectedRow === r }" :style="{ '--cat': CATS.start.color }" @click.stop="selectRow(r)">
+        <div :ref="(el) => tag(el, { kind: 'slot', list: row, index: 0 })" class="tile tile-start" :class="{ selected: selectedRow === r }" :style="{ '--cat': CATS.start.color }" role="button" tabindex="0" :aria-label="$t('tiles.startRow')" :aria-pressed="selectedRow === r" @click.stop="selectRow(r)" @keydown.enter.space.prevent.stop="selectRow(r)">
           <div class="tile-body"><q-icon name="flag" class="tile-icon" /></div>
         </div>
         <TileRow
@@ -395,6 +395,11 @@ function options(p) {
 .tiles-root .tile.selected {
   z-index: 2;
   filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff);
+}
+.tiles-root .tile:focus-visible {
+  z-index: 2;
+  outline: none;
+  filter: drop-shadow(3px 0 0 var(--accent)) drop-shadow(-3px 0 0 var(--accent)) drop-shadow(0 3px 0 var(--accent)) drop-shadow(0 -3px 0 var(--accent));
 }
 .tiles-root .tile.running {
   z-index: 3;

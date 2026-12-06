@@ -4,7 +4,7 @@
       <q-toolbar class="q-px-sm app-toolbar">
         <!-- the logo: a lightning bolt built from bricks; same shape as the icons (scripts/make-icons.mjs) -->
         <svg class="app-logo" viewBox="10 12 80 80" aria-hidden="true" fill="currentColor"><rect x="26" y="13" width="10" height="6" rx="1.5"/><rect x="44" y="13" width="10" height="6" rx="1.5"/><rect x="20" y="19" width="46" height="13" rx="2"/><rect x="42" y="35" width="38" height="13" rx="2"/><rect x="22" y="51" width="38" height="13" rx="2"/><polygon points="34,67 62,67 36,90"/></svg>
-        <q-toolbar-title class="gt-xs app-title">Zibrick</q-toolbar-title>
+        <q-toolbar-title class="gt-xs app-title">ZiBrick</q-toolbar-title>
         <q-space class="lt-sm" />
 
         <template v-if="conn.connected">
@@ -79,7 +79,7 @@
                 <q-item-section>{{ l.name }}</q-item-section>
               </q-item>
               <q-separator />
-              <q-item-label caption class="q-px-md q-py-sm text-grey">Zibrick {{ version }}</q-item-label>
+              <q-item-label caption class="q-px-md q-py-sm text-grey">ZiBrick {{ version }}</q-item-label>
             </q-list>
           </q-menu>
         </q-btn>

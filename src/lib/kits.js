@@ -117,6 +117,22 @@ registerKit('wedo45300', {
   robot: 'wedobase',
 });
 
+// LEGO Education WeDo Construction Set (9580): USB hub, one motor, motion sensor, tilt sensor.
+registerKit('wedo9580', {
+  title: 'kits.wedo9580',
+  brick: 'wedo1',
+  sensors: ['none', 'ultrasonic'],
+  robot: 'wedo1base',
+});
+
+// Technic sets with the Move Hub (42176, 42214, 42239): no sensors.
+registerKit('technicmove42176', {
+  title: 'Technic Porsche GT4 e-Performance (42176)',
+  brick: 'technicmove',
+  sensors: [],
+  robot: 'porsche42176',
+});
+
 // Anything else: every sensor and block available, ports set by hand.
 registerKit('other', {
   title: 'kits.other',

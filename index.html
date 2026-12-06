@@ -1,11 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" translate="no">
   <head>
     <title><%= productName %></title>
     <meta charset="utf-8" />
     <meta name="description" content="<%= productDescription %>" />
     <meta name="format-detection" content="telephone=no" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- no page zoom, like an installed app: a pinch or a double tap next to the joystick used to
+         zoom the whole page. Chrome's accessibility setting "Force enable zoom" still works. -->
+    <!-- the app has its own languages (menu ⋮): no browser translation offer, and a translator
+         rewriting the page would break Vue's DOM and the block names -->
+    <meta name="google" content="notranslate" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <!-- No Content-Security-Policy here on purpose: block programs are compiled
          to JS and run with new AsyncFunction(), which a strict CSP would block. -->
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png" />
@@ -14,6 +19,11 @@
     <!-- analytics: Google Tag Manager. Loaded from the network, so offline it simply doesn't load;
          the service worker doesn't cache it. Consent Mode v2: analytics is denied until the user
          allows it in the cookie banner (src/components/CookieBanner.vue), ad storage is always denied. -->
+    <script>
+      // Safari on iPhone ignores user-scalable=no: stop its pinch gesture here (the Blocks
+      // workspace zooms by itself, with pointer events, so it keeps its own pinch)
+      document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    </script>
     <script>
       // a shared program travels in the link (#/blocks?share=…): take it out of the address
       // before analytics loads, so a page view never carries the program (src/lib/share.js)

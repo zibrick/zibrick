@@ -9,7 +9,7 @@ export default {
     "accent_violet": "Violetinė",
     "bannerInsecure": "Puslapis atidarytas ne per https ir ne iš localhost, todėl naršyklė neleis prieiti prie įrenginių.",
     "bannerIos": "iPhone ir iPad naršyklės negali dirbti su USB įrenginiais ir klasikiniu Bluetooth, todėl šio modelio čia prijungti nepavyks. Išbandykite simuliatorių (meniu „Prisijungti“) arba Chrome kompiuteryje ar Android įrenginyje. LEGO Powered Up, SPIKE, WeDo ir Xiaomi Mi galima naudoti iPhone per nemokamą naršyklę Bluefy.",
-    "bannerIosBle": "iPhone ir iPad naršyklėje Safari svetainės negali naudoti Bluetooth. Atidarykite zibrick.app nemokamoje naršyklėje Bluefy (tai trečiosios šalies programėlė, mes jos dar neišbandėme; naudokite ją tik Zibrick). Simuliatorius veikia ir čia.",
+    "bannerIosBle": "iPhone ir iPad naršyklėje Safari svetainės negali naudoti Bluetooth. Atidarykite zibrick.app nemokamoje naršyklėje Bluefy (tai trečiosios šalies programėlė, mes jos dar neišbandėme; naudokite ją tik ZiBrick). Simuliatorius veikia ir čia.",
     "bannerUnsupported": "Ši naršyklė nepalaiko nei Web Serial, nei WebUSB. Atidarykite puslapį Chrome arba Edge (kompiuteryje ar Android įrenginyje). Simuliatorius veikia ir čia.",
     "darkTheme": "Tamsi tema",
     "discussions": "Diskusijos: klausimai ir idėjos",
@@ -80,6 +80,7 @@ export default {
     "battery": "Baterija",
     "betaNote": "{model} palaikymas naujas ir dar išbandytas ne su visais blokais. Jei kas nors neveikia, nukopijuokite žemiau esantį paketų žurnalą ir parašykite mums.",
     "channel": "Ryšys",
+    "clearLog": "Išvalyti žurnalą",
     "copied": "Nukopijuota",
     "copyPackets": "Kopijuoti",
     "firmware": "Mikroprograma",
@@ -88,6 +89,7 @@ export default {
     "log": "Žurnalas",
     "model": "Modelis",
     "name": "Pavadinimas",
+    "nameAs": "Blokas vadinsis „{name}“: jis moka tik lotyniškas raides",
     "newName": "Naujas pavadinimas (iki {n} simbolių)",
     "packets": "Paketų žurnalas",
     "packetsHint": "Kas siunčiama robotui (→) ir kas grįžta iš jo (←). Jei kas nors neveikia, nukopijuokite ir nusiųskite kūrėjams.",
@@ -118,6 +120,7 @@ export default {
     "close": "Uždaryti",
     "delete": "Ištrinti",
     "kb": "{v} KB",
+    "more": "Daugiau",
     "no": "ne",
     "notConnected": "neprisijungta",
     "ok": "Gerai",
@@ -172,6 +175,7 @@ export default {
     "invertTurn": "Sukeisti posūkio kryptį",
     "keyboard": "Klaviatūra (WASD / rodyklės, Shift = lėtai)",
     "lockedBy": "valdo: {v}",
+    "maxSpeed": "Didžiausias greitis",
     "maxSpeedValue": "Didž. greitis: {v}%",
     "model": "Modelis",
     "motorsInfo": "Kairysis variklis: {left}, dešinysis: {right}, veiksmo variklis: {action}",
@@ -237,30 +241,44 @@ export default {
     "uploadToBrick": "Įkelti į bloką"
   },
   "help": {
+    "betaNote": "Šio rinkinio palaikymas naujas ir dar ne su visais robotais patikrintas. Jei kas nors neveikia, parašykite mums: meniu ⋮ → „Pranešti apie problemą“.",
+    "bleNoPair": "Įjunkite Bluetooth (ir vietovę Android įrenginyje, jei Chrome paprašys). Susieti sistemos nustatymuose nereikia. Robotas vienu metu bendrauja tik su vienu įrenginiu.",
+    "blePick": "Paspauskite „Prisijungti“ → „Bluetooth LE“ ir sąraše pasirinkite {name}.",
     "bt1": "Įjunkite Bluetooth NXT bloke: <i>Bluetooth → On/Off → On</i>, <i>Visibility → Visible</i>.",
     "bt2": "Susiekite NXT su kompiuteriu ar telefonu sistemos Bluetooth nustatymuose. Numatytasis PIN kodas <code>1234</code>; NXT bloke patvirtinkite oranžiniu mygtuku.",
-    "bt3": "Paspauskite „Prisijungti“ ir sąraše pasirinkite NXT.",
+    "btPick": "Paspauskite „Prisijungti“ → „Bluetooth / nuoseklusis prievadas“ ir sąraše pasirinkite {name}.",
+    "cableOrBt": "USB laidas arba Bluetooth",
     "controls1": "Vairasvirtė pele arba pirštu, klavišai WASD / rodyklės (Shift – lėtai), žaidimų pultelis, telefono pakreipimas.",
     "controls2": "Tarpas – veiksmas (palaikius ilgiau nei 0,5 s – ilgas veiksmas). Esc arba X – stop.",
     "controls3": "Žaidimų pultelis: lazdelė arba gaidukai, A – veiksmas, B – ilgas veiksmas, X – signalas, Y – stop.",
     "controlsTitle": "Valdymas",
+    "ev3bt1": "EV3 bloke atidarykite nustatymų skirtuką (veržliaraktis) → Bluetooth: pažymėkite <i>Visibility</i> ir <i>Bluetooth</i>, o <i>iPhone/iPad/iPod</i> palikite nepažymėtą.",
+    "ev3bt2": "Susiekite EV3 sistemos Bluetooth nustatymuose. PIN kodas <code>1234</code>; EV3 bloke patvirtinkite vidurio mygtuku.",
+    "ev3usb": "Tik iš kompiuterio: įkiškite laidą į EV3 prievadą su užrašu PC ir meniu „Prisijungti“ pasirinkite „USB laidas“. Linux sistemai reikia udev taisyklės:",
     "footer": "Veikia su originalia LEGO mikroprograma ir leJOS (per MINDdroid connector). Puslapis turi būti atidarytas per https arba iš localhost.",
-    "mi1": "Įjunkite robotą. Uždarykite Mi programėlę kituose telefonuose: robotas vienu metu bendrauja tik su vienu įrenginiu.",
-    "mi2": "Įjunkite Bluetooth (ir vietovę Android įrenginyje, jei Chrome paprašys). Susieti sistemos nustatymuose nereikia.",
     "mi3": "Paspauskite „Prisijungti“ → „Bluetooth LE“ ir pasirinkite robotą (jo pavadinimas prasideda Mi, Robot, Mitu arba JM). Tada skirtuke „Vairavimas“ pasirinkite Rover arba save balansuojantį robotą.",
-    "miExperimental": "Palaikymas naujas ir dar ne su visais robotais patikrintas. Jei kas nors neveikia, atidarykite skirtuką „Blokas“, nukopijuokite paketų žurnalą ir atsiųskite jį mums.",
     "mobile1": "„Pultelis per visą ekraną“ skirtuke „Vairavimas“: vairasvirtė po nykščiu, mygtukai dešinėje, galima vairuoti pakreipiant.",
     "mobile2": "Meniu ⋮ → „Įdiegti programėlę“: piktograma pagrindiniame ekrane, veikia be adreso juostos.",
     "mobile3": "Kol prisijungta, ekranas neužgęsta.",
     "mobileTitle": "Telefonas ir planšetė",
     "ok": "Supratau",
-    "platforms": "<b>Kompiuteris:</b> Chrome arba Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+, per Bluetooth arba USB su OTG adapteriu.<br /><b>iPhone / iPad:</b> NXT valdyti negalima: iOS naršyklės nepalaiko nei Web Serial, nei WebUSB. Veikia tik simuliatorius. Bluetooth LE modeliai (Powered Up, SPIKE, WeDo, Mi) veikia per nemokamą naršyklę Bluefy.<br />Firefox ir Safari nepalaikomos.",
-    "platformsMi": "<b>Android:</b> Chrome. <b>Kompiuteris:</b> Chrome arba Edge (Windows, macOS, ChromeOS; Linux sistemoje įjunkite <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> nemokama naršyklė <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (Safari neturi Web Bluetooth; mes jos dar netikrinome).",
+    "platformsBle": "<b>Android:</b> Chrome. <b>Kompiuteris:</b> Chrome arba Edge (Windows, macOS, ChromeOS; Linux sistemoje įjunkite <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> nemokama naršyklė <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (Safari neturi Web Bluetooth; mes jos dar netikrinome).",
+    "platformsHid": "<b>Tik kompiuteris:</b> Chrome arba Edge 117+ (Windows, macOS, Linux, ChromeOS). Telefonuose ir planšetėse nėra WebHID, ten veikia tik simuliatorius.<br />Firefox ir Safari nepalaikomos.",
+    "platformsSerial": "<b>Kompiuteris:</b> Chrome arba Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+ per Bluetooth; USB laidui reikia OTG adapterio.<br /><b>iPhone / iPad:</b> {name} prijungti negalima: iOS naršyklės neturi nei Web Serial, nei WebUSB. Veikia tik simuliatorius.<br />Firefox ir Safari nepalaikomos.",
     "relogin": "tada atsijunkite ir vėl prisijunkite prie sistemos",
     "rfcomm": "Jei NXT sąraše nepasirodo (Linux), susiekite RFCOMM rankiniu būdu ir pasirinkite prievadą <code>/dev/rfcomm0</code>:",
-    "title": "Kaip prijungti NXT",
-    "titleMi": "Kaip prijungti Mi Robot Builder",
+    "robotisBt": "<b>BT-210:</b> susiekite jį sistemos Bluetooth nustatymuose (PIN kodas <code>0000</code>) ir pasirinkite tame pačiame sąraše.",
+    "robotisOn": "Įjunkite valdiklį.",
+    "robotisUsb": "<b>Laidas (LN-101):</b> prijunkite jį, paspauskite „Prisijungti“ → „Bluetooth / nuoseklusis prievadas“ ir pasirinkite USB prievadą. Windows gali prireikti ROBOTIS USB tvarkyklės.",
+    "titleFor": "Kaip prijungti: {name}",
     "usb": "Prijunkite laidą, tada meniu „Prisijungti“ pasirinkite „USB laidas“. Linux sistemai reikia udev taisyklės:",
+    "wakeHub": "Įjunkite {name} jungties mygtuku: lemputė pradės mirksėti.",
+    "wakeMi": "Įjunkite robotą. Uždarykite Mi programėlę kituose telefonuose: robotas vienu metu bendrauja tik su vienu įrenginiu.",
+    "wakePybricks": "Vieną kartą įdiekite Pybricks programinę įrangą svetainėje <a href=\"https://code.pybricks.com\" target=\"_blank\" rel=\"noopener\">code.pybricks.com</a>, tada įjunkite jungtį mygtuku.",
+    "wakeSphero": "Pažadinkite robotą: nuimkite jį nuo įkroviklio. Uždarykite Sphero programėlę kituose telefonuose.",
+    "wakeSpike": "Įjunkite jungtį vidurio mygtuku, tada paspauskite Bluetooth mygtuką: lemputė mirksės.",
+    "wakeTrain": "Įjunkite traukinį mygtuku: lemputė pradės mirksėti.",
+    "wedo1usb": "Įkiškite WeDo jungtį į kompiuterio USB prievadą (iš jo maitinami ir varikliai) ir meniu „Prisijungti“ pasirinkite „USB laidas“. Linux sistemai reikia udev taisyklės:",
     "windows": "Windows sistemoje WebUSB įrenginiui reikia WinUSB tvarkyklės (pvz., per Zadig) vietoj LEGO Fantom tvarkyklės."
   },
   "kits": {
@@ -288,6 +306,7 @@ export default {
     "technic42160": "LEGO Technic Audi RS Q e-tron (42160)",
     "threshold": "riba {v} %",
     "wedo45300": "LEGO Education WeDo 2.0 (45300)",
+    "wedo9580": "LEGO Education WeDo (9580)",
     "white": "Balta: {v}"
   },
   "legoExport": {
@@ -297,11 +316,11 @@ export default {
     "title": "Išsaugota SPIKE programėlei"
   },
   "legoImport": {
-    "all": "Visi blokai turi atitikmenį Zibrick programėlėje.",
+    "all": "Visi blokai turi atitikmenį ZiBrick programėlėje.",
     "badPorts": "Programoje naudojami prievadai {list}, kurių {model} neturi: šiuose blokuose dabar nustatytas pirmas prievadas. Pasirinkite juose tinkamus prievadus.",
-    "check": "Prieš paleisdami patikrinkite variklių ir jutiklių prievadus: Zibrick ratus ima iš roboto nustatymų, o greičius parenka panašius į LEGO programėlės.",
+    "check": "Prieš paleisdami patikrinkite variklių ir jutiklių prievadus: ZiBrick ratus ima iš roboto nustatymų, o greičius parenka panašius į LEGO programėlės.",
     "missing": "Neperkelta (pilki ⚠️ blokai, jie nieko nedaro): {list}.",
-    "python": "Tai Python programa. Kol kas Zibrick gali atidaryti tik blokų programas iš LEGO programėlių.",
+    "python": "Tai Python programa. Kol kas ZiBrick gali atidaryti tik blokų programas iš LEGO programėlių.",
     "result": "Iš LEGO programos perkelta blokų: {converted} iš {total}.",
     "title": "Perkelta: {name}"
   },
@@ -310,7 +329,7 @@ export default {
     "carHint": "Kairieji mygtukai – pirmyn ir atgal, dešinieji – posūkis (+ į dešinę). Raudonas – stop, žalias – veiksmas.",
     "connect": "Prijungti",
     "disconnect": "Atjungti pultelį",
-    "hint": "Powered Up pultelis valdo bet kurį robotą Zibrick programėlėje. Paspauskite jo žalią mygtuką, tada „Prijungti“.",
+    "hint": "Powered Up pultelis valdo bet kurį robotą ZiBrick programėlėje. Paspauskite jo žalią mygtuką, tada „Prijungti“.",
     "tank": "Tankas",
     "tankHint": "Kairieji mygtukai – kairieji ratai, dešinieji – dešinieji ratai. Raudonas – stop, žalias – veiksmas.",
     "title": "LEGO pultelis (88010)"
@@ -334,6 +353,7 @@ export default {
     "programStopped": "Programa sustabdyta",
     "started": "Paleista: {name}",
     "steerCalibrated": "Vairas sukalibruotas: ±{deg} variklio laipsnių",
+    "steerCalibratedHub": "Vairą sukalibravo blokas",
     "steerNoEnds": "Vairo atramų nerasta: centras ten, kur stovėjo ratai",
     "uploaded": "Įkelta {name} ({n} B)"
   },
@@ -344,7 +364,8 @@ export default {
       "duplotrain": "DUPLO traukinys",
       "mario": "LEGO Mario",
       "remote": "Powered Up pultelis",
-      "technichub": "Technic Hub"
+      "technichub": "Technic Hub",
+      "technicmove": "Technic Move Hub"
     },
     "isRemote": "Tai Powered Up pultelis. Pirmiausia prijunkite robotą, o pultelį – skirtuke „Vairavimas“.",
     "notRemote": "Tai LEGO hubas, o ne pultelis. Hubai prijungiami mygtuku „Prisijungti“ viršuje.",
@@ -453,7 +474,7 @@ export default {
     "offline": "Nėra interneto: viskas veikia, įskaitant ryšį su robotu",
     "offlineReady": "Paruošta veikti be interneto",
     "update": "Atnaujinti",
-    "updateAvailable": "Yra nauja Zibrick versija"
+    "updateAvailable": "Yra nauja ZiBrick versija"
   },
   "pybricks": {
     "noAnswer": "Hubas neatsakė.",
@@ -472,17 +493,24 @@ export default {
     "stay": "Likti čia",
     "stop": "Baigti įrašymą · {s} s"
   },
+  "robotis": {
+    "noReply": "Valdiklis neatsako. Įjunkite jį, patikrinkite laidą arba BT-210 ir bandykite dar kartą."
+  },
   "robots": {
     "boostbase": "BOOST: važiuojanti bazė (Vernie, M.T.R.4)",
     "citybase": "City Hub: du varikliai (A kairysis, B dešinysis)",
     "citytrain": "City traukinys (variklis A, spalvų jutiklis B)",
     "custom": "Savas modelis (B+C, veiksmas A)",
+    "dreambase": "DREAM II: varikliai prievaduose 1 (kairysis) ir 2 (dešinysis)",
     "duplotrain": "DUPLO traukinys",
     "mibalance": "Save balansuojantis robotas",
     "mirover": "Rover",
+    "spheroBall": "Sphero kamuolys",
     "spikebase": "Važiuoklė (SPIKE)",
     "technicCar": "Automobilis su vairu (Technic)",
+    "technicMoveCar": "Technic Move automobilis: A ir B varo, C vairuoja",
     "technicbase": "Technic: du varikliai (A kairysis, B dešinysis)",
+    "wedo1base": "WeDo 1.0: varikliai prievaduose A (kairysis) ir B (dešinysis)",
     "wedobase": "WeDo 2.0: varikliai prievaduose A (kairysis) ir B (dešinysis)"
   },
   "sensorTypes": {
@@ -504,6 +532,8 @@ export default {
     "lightAmbient": "Šviesa (aplinkos)",
     "motorAngle": "Variklis (kampas)",
     "raw": "Raw (bet koks analoginis jutiklis)",
+    "robotisTouch": "ROBOTIS lietimo jutiklis",
+    "robotisUltrasonic": "ROBOTIS ultragarso jutiklis",
     "soundDb": "Garsas (dB)",
     "soundDba": "Garsas (dBA)",
     "spikeColor": "Spalvų jutiklis (spalva)",
@@ -548,7 +578,7 @@ export default {
     "openTitle": "Programa iš nuorodos",
     "qr": "QR kodas su programos nuoroda",
     "send": "Siųsti",
-    "text": "Zibrick programa: {name}",
+    "text": "ZiBrick programa: {name}",
     "title": "Dalintis „{name}“",
     "tooLong": "Programa per didelė QR kodui: nusiųskite nuorodą."
   },
@@ -620,6 +650,7 @@ export default {
     "notTiles": "Ši programa sudaryta iš blokų, kuriems nėra plytelių. Atidarykite ją blokų redaktoriuje arba pradėkite naują.",
     "noteNames": "do re mi fa sol la si do",
     "openInBlocks": "Atidaryti blokuose",
+    "startRow": "Eilutės pradžia",
     "t": {
       "action": "Veiksmas",
       "back": "Atgal",

@@ -106,7 +106,8 @@ export const useProgramStore = defineStore('program', () => {
         // a car: turn the front wheels first, then both drive motors the same way
         const c = tracksToCar(left, right);
         await drive.steerTo(c.steer);
-        await waitMotor(r.steerMotor, 1500);
+        if (n.carDrive) await wait(0.4); // the hub turns the wheels itself and doesn't say when it's done
+        else await waitMotor(r.steerMotor, 1500);
         left = right = c.speed;
       }
       await Promise.all([

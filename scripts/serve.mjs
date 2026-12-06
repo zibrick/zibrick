@@ -31,7 +31,7 @@ function certificate() {
   const cert = join(dir, 'cert.pem');
   if (!existsSync(key) || !existsSync(cert)) {
     mkdirSync(dir, { recursive: true });
-    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '825', '-subj', '/CN=Zibrick local',
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '825', '-subj', '/CN=ZiBrick local',
       '-keyout', key, '-out', cert], { stdio: 'ignore' });
   }
   return { key: readFileSync(key), cert: readFileSync(cert) };
@@ -60,7 +60,7 @@ const handler = async (req, res) => {
 const server = https ? createHttps(certificate(), handler) : createHttp(handler);
 server.listen(port, host, () => {
   const scheme = https ? 'https' : 'http';
-  console.log(`Zibrick (dist/pwa): ${scheme}://localhost:${port}/`);
+  console.log(`ZiBrick (dist/pwa): ${scheme}://localhost:${port}/`);
   if (host === '0.0.0.0' || host === '::') {
     for (const list of Object.values(networkInterfaces()))
       for (const a of list ?? []) if (a.family === 'IPv4' && !a.internal) console.log(`  on the network: ${scheme}://${a.address}:${port}/`);
