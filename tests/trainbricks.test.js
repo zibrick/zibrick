@@ -6,6 +6,7 @@ import { SimTransport } from '../src/lib/simulator.js';
 import { useConnectionStore } from '../src/stores/connection.js';
 import { useDriveStore } from '../src/stores/drive.js';
 import { useProgramStore } from '../src/stores/program.js';
+import { useSensorsStore } from '../src/stores/sensors.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -87,4 +88,69 @@ describe('DUPLO action bricks', () => {
     await sleep(150);
     expect(drive.out.left).toBeGreaterThan(0);
   });
+
+  it('any color can be given any action: orange = station, purple = slow, azure = full speed', async () => {
+    drive.setTrackAction(8, 'pause');
+    drive.setTrackAction(2, 'slow');
+    drive.setTrackAction(4, 'fast');
+    drive.setInput('joystick', 0, 1);
+    await sleep(200);
+    const full = drive.out.left;
+    brick(2);
+    await sleep(150);
+    expect(drive.out.left).toBeLessThan(full * 0.8); // slower, still going
+    expect(drive.out.left).toBeGreaterThan(0);
+    brick(4);
+    await sleep(150);
+    expect(drive.out.left).toBe(full);
+    brick(8);
+    await sleep(150);
+    expect(drive.out.left).toBe(0); // standing at the station...
+    await sleep(3100);
+    expect(drive.out.left).toBe(full); // ...and on again, the stick is still held
+    drive.resetTrackActions();
+    expect(drive.trackActions[8]).toBeUndefined();
+    expect(drive.trackActions[9]).toBe('stop');
+  }, 10000);
+});
+
+describe('floor colors for any robot with a color sensor', () => {
+  let conn, drive, sensors;
+  beforeEach(async () => {
+    localStorage.clear();
+    setActivePinia(createPinia());
+    conn = useConnectionStore();
+    drive = useDriveStore();
+    useProgramStore();
+    sensors = useSensorsStore();
+    await conn.setModel('nxt');
+    sensors.settings.ports[2] = 'colorFull';
+    await conn.connect('sim');
+  });
+  afterEach(async () => {
+    await conn.disconnect();
+    SimTransport.brick?.stop?.();
+    SimTransport.brick = null;
+  });
+
+  it('an NXT robot stops on red and slows down on blue, only when the user chose it', async () => {
+    expect(drive.floorKind).toBe('nxt');
+    expect(drive.trackActions).toEqual({}); // a robot does nothing out of the box
+    let seen = 4; // yellow
+    const read = sensors.read;
+    sensors.read = async (p) => (p === 2 ? { value: seen } : read(p));
+    drive.setTrackAction(9, 'stop');
+    drive.setTrackAction(3, 'slow');
+    drive.setInput('joystick', 0, 1);
+    await sleep(300);
+    const full = drive.out.left;
+    expect(full).toBeGreaterThan(0);
+    seen = 2; // blue
+    await sleep(300);
+    expect(drive.out.left).toBeLessThan(full * 0.8);
+    expect(drive.out.left).toBeGreaterThan(0);
+    seen = 5; // red
+    await sleep(300);
+    expect(drive.out.left).toBe(0);
+  }, 10000);
 });

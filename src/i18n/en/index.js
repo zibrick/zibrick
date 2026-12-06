@@ -155,6 +155,8 @@ export default {
     "carSpeed": "Speed",
     "carSteer": "Steer",
     "deadzoneValue": "Dead zone: {v}%",
+    "floorColors": "React to colors on the floor",
+    "floorColorsHint": "The color sensor on port {port} looks at the floor. Lay colored paper or bricks on the way and choose below what each color does while you drive. Programs don't use this: there are color blocks for them.",
     "fullscreenRemote": "Fullscreen remote",
     "gamepad": "Gamepad",
     "gamepadNotFound": "not found, press any button",
@@ -187,8 +189,11 @@ export default {
     "tilt": "Tilt steering",
     "tiltHint": "Tilt the device. The crosshair button at the top makes the current position the zero point.",
     "tiltToggle": "Phone tilt (like MINDdroid)",
+    "trackColors": "What each color does",
+    "trackColorsReset": "Back to the defaults",
     "trainBricks": "React to the colored bricks on the track",
-    "trainBricksHint": "Red stops, green reverses, yellow blows the horn, blue fills up with water, white turns the lights on and off. Switch it off if your train already does this by itself.",
+    "trainBricksHint": "Out of the box: red stops, green reverses, yellow blows the horn, blue fills up with water, white turns the lights on and off. Any color can do something else, see below. Switch it off if your train already does this by itself.",
+    "trainBricksHintCity": "The Color & Distance sensor (88007) on port B looks down at the track. Put colored plates or bricks between the rails and choose below what each color does.",
     "trainColor": "Under the engine: {v}",
     "turbo": "Turbo",
     "turboHint": "Hold: full speed with a smooth start",
@@ -466,6 +471,7 @@ export default {
   "robots": {
     "boostbase": "BOOST: driving base (Vernie, M.T.R.4)",
     "citybase": "City Hub: two motors (A left, B right)",
+    "citytrain": "City train (motor A, color sensor B)",
     "custom": "Custom model (B+C, action A)",
     "duplotrain": "DUPLO train",
     "mibalance": "Self-balancing robot",
@@ -644,6 +650,20 @@ export default {
       "using": "Tilt to drive. A — Action, B — stop."
     },
     "swap": "Swap axes"
+  },
+  "trackAction": {
+    "brake": "Brake sound",
+    "departure": "Departure sound",
+    "fast": "Full speed",
+    "horn": "Horn",
+    "lights": "Lights on / off",
+    "none": "Nothing",
+    "pause": "Station (3 s)",
+    "refill": "Water sound",
+    "reverse": "Reverse",
+    "slow": "Slow down",
+    "steam": "Steam sound",
+    "stop": "Stop"
   },
   "wiring": {
     "attachment": "Attachment",

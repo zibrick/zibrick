@@ -155,6 +155,8 @@ export default {
     "carSpeed": "Greitis",
     "carSteer": "Vairas",
     "deadzoneValue": "Neveikimo zona: {v}%",
+    "floorColors": "Reaguoti į spalvas ant grindų",
+    "floorColorsHint": "Spalvų jutiklis prievade {port} žiūri į grindis. Padėkite kelyje spalvoto popieriaus ar detalių ir žemiau pasirinkite, ką daro kiekviena spalva važiuojant. Programoms tai neturi įtakos: jose yra spalvų blokai.",
     "fullscreenRemote": "Pultelis per visą ekraną",
     "gamepad": "Žaidimų pultas",
     "gamepadNotFound": "nerastas, paspauskite bet kurį mygtuką",
@@ -187,8 +189,11 @@ export default {
     "tilt": "Valdymas pakreipimu",
     "tiltHint": "Kreipkite įrenginį. Taikiklio mygtukas viršuje nustato dabartinę padėtį kaip nulinę.",
     "tiltToggle": "Telefono pakreipimas (kaip MINDdroid)",
+    "trackColors": "Ką daro kiekviena spalva",
+    "trackColorsReset": "Atkurti pradinius",
     "trainBricks": "Reaguoti į spalvotas kaladėles ant bėgių",
-    "trainBricksHint": "Raudona sustabdo, žalia apsuka atgal, geltona supypsi, mėlyna pripildo vandens, balta įjungia ir išjungia šviesas. Išjunkite, jei traukinys tai daro pats.",
+    "trainBricksHint": "Iš pradžių: raudona sustabdo, žalia apsuka atgal, geltona supypsi, mėlyna pripildo vandens, balta įjungia ir išjungia šviesas. Bet kuriai spalvai galima priskirti kitą veiksmą, žemiau. Išjunkite, jei traukinys tai daro pats.",
+    "trainBricksHintCity": "Spalvų ir atstumo jutiklis (88007) prievade B žiūri žemyn į bėgius. Padėkite tarp bėgių spalvotų plokštelių ar kaladėlių ir žemiau pasirinkite, ką daro kiekviena spalva.",
     "trainColor": "Po lokomotyvu: {v}",
     "turbo": "Turbo",
     "turboHint": "Laikykite: visas greitis su sklandžiu įsibėgėjimu",
@@ -466,6 +471,7 @@ export default {
   "robots": {
     "boostbase": "BOOST: važiuojanti bazė (Vernie, M.T.R.4)",
     "citybase": "City Hub: du varikliai (A kairysis, B dešinysis)",
+    "citytrain": "City traukinys (variklis A, spalvų jutiklis B)",
     "custom": "Savas modelis (B+C, veiksmas A)",
     "duplotrain": "DUPLO traukinys",
     "mibalance": "Save balansuojantis robotas",
@@ -644,6 +650,20 @@ export default {
       "using": "Pakreipkite, kad važiuotumėte. A — „Veiksmas“, B — stop."
     },
     "swap": "Sukeisti ašis"
+  },
+  "trackAction": {
+    "brake": "Stabdžių garsas",
+    "departure": "Išvykimo garsas",
+    "fast": "Greitai",
+    "horn": "Signalas",
+    "lights": "Šviesos įj. / išj.",
+    "none": "Nieko",
+    "pause": "Stotis (3 s)",
+    "refill": "Vandens garsas",
+    "reverse": "Atgal",
+    "slow": "Lėtai",
+    "steam": "Garo garsas",
+    "stop": "Sustoti"
   },
   "wiring": {
     "attachment": "Priedas",

@@ -6,7 +6,9 @@ import { defineStore } from 'pinia';
 import { reactive, computed, ref, markRaw, watch } from 'vue';
 import { ROBOTS, robotsFor } from '../lib/robots.js';
 import { joystickToMotors, joystickToCar, tracksToCar } from '../lib/drive.js';
-import { TRACK_ACTIONS } from '../lib/duplotrain.js';
+import { defaultTrackActions, DUPLO_SOUND_ACTIONS, PAUSE_MS, SLOW_K, NXT_TO_LEGO } from '../lib/trackActions.js';
+import { beep } from '../lib/robots.js';
+import { useSensorsStore } from './sensors.js';
 import { Emitter } from '../lib/emitter.js';
 import { persistedReactive } from '../composables/persisted.js';
 import { useConnectionStore } from './connection.js';
@@ -37,6 +39,7 @@ export const useDriveStore = defineStore('drive', () => {
     carSideDrive: true,
     // DUPLO train: react to the colored action bricks on the track (stop, reverse, horn, refill, lights)
     trainBricks: true,
+    trackActions: {}, // robot id → { LEGO color number: action }, when the user changed them
     // on-screen driving: one joystick, or two (left: throttle up / down, right: steering)
     sticks: 'one',
     // swap sides: two sticks — throttle on the right, steering on the left; the fullscreen remote
@@ -314,11 +317,16 @@ export const useDriveStore = defineStore('drive', () => {
     const inp = strongestInput();
     if (stuck.value && (inp.x || inp.y)) stuck.value = false; // driving again: the warning goes
     let x = settings.invertTurn ? -inp.x : inp.x;
-    if (robot.value.train) {
-      x = 0; // a train only goes forward and back
-      trainBricks();
-      if (!inp.y) trainReversed = false; // a green brick reverses until the stick is let go
+    if (robot.value.train) x = 0; // a train only goes forward and back
+    if (floorKind.value) {
+      colorActions();
+      if (!inp.y) trainReversed = false; // a "reverse" color holds until the stick is let go
       else if (trainReversed) inp.y = -inp.y;
+      if (performance.now() < trainPauseUntil) inp.y = x = 0; // standing at a "station", then on
+      else {
+        inp.y *= trainSpeedK;
+        x *= trainSpeedK;
+      }
     }
     const k = turbo.value ? 1 : settings.maxSpeed / 100;
     out.source = inp.source;
@@ -354,31 +362,77 @@ export const useDriveStore = defineStore('drive', () => {
   const trainColor = ref(null); // what the train's color sensor sees now (LEGO color number), shown on the Drive tab
   let lastTrackColor = null;
   let trainLights = false;
+  let trainPauseUntil = 0;
+  let trainSpeedK = 1;
+  const isDuplo = computed(() => conn.settings.model === 'duplotrain');
+  // Where the color under the robot comes from: a train's own sensor ('lego': LEGO numbers 0–10,
+  // pushed by the hub), or any robot's color sensor set up on the Sensors tab ('nxt': the
+  // blocks' color numbers 1–7, polled; NXT, EV3, BOOST / Technic with 88007, Pybricks).
+  const sensors = useSensorsStore();
+  const colorPort = computed(() => {
+    if (robot.value.train || !conn.can('sensors')) return null;
+    const p = sensors.settings.ports.indexOf('colorFull');
+    return p < 0 ? null : p;
+  });
+  const floorKind = computed(() => (robot.value.train ? 'lego' : colorPort.value != null ? 'nxt' : null));
+  let floorValue = null;
+  const floorWatchers = ref(0); // the color list is open: show the color even when standing
+  /** Open the color list on the Drive tab: poll the sensor while it's shown. Returns the stop function. */
+  function watchFloor() {
+    floorWatchers.value++;
+    return () => floorWatchers.value--;
+  }
+  conn.addPoller({
+    id: 'floorColor',
+    interval: () => 100,
+    enabled: () =>
+      floorKind.value === 'nxt' && settings.trainBricks && !lockedBy.value &&
+      (floorWatchers.value > 0 || ((out.left || out.right) && Object.values(trackActions.value).some((a) => a && a !== 'none'))),
+    async run() {
+      const v = await sensors.read(colorPort.value);
+      floorValue = NXT_TO_LEGO[v?.value] ?? null;
+    },
+  });
+  /** The color → action map of the current train or robot: the user's, or the defaults (robots: none). */
+  const trackActions = computed(() => settings.trackActions[settings.robot] ?? (robot.value.train ? defaultTrackActions(isDuplo.value) : {}));
+  function setTrackAction(color, what) {
+    settings.trackActions[settings.robot] = { ...trackActions.value, [color]: what };
+  }
+  function resetTrackActions() {
+    delete settings.trackActions[settings.robot];
+  }
   const trackActedAt = {};
   const TRACK_COOLDOWN_MS = 2000;
-  function trainBricks() {
+  function colorActions() {
     const n = conn.nxt;
-    const color = n?.trackColor;
+    const color = floorKind.value === 'lego' ? n?.trackColor : floorValue;
     if (color === undefined || color === lastTrackColor) return;
     lastTrackColor = color;
     trainColor.value = color;
     if (!settings.trainBricks || !(out.left || out.right)) return; // only while driving over it
-    const what = TRACK_ACTIONS[color];
+    const act = trackActions.value[color];
+    const what = act && act !== 'none' ? act : null;
     // the sensor may flicker while crossing a brick (green, other, green): act once per brick,
     // or a second "reverse" would turn the train straight back
     const now = performance.now();
     if (what && now - (trackActedAt[what] ?? -1e9) < TRACK_COOLDOWN_MS) return;
     if (what) trackActedAt[what] = now;
+    const duplo = isDuplo.value;
+    const quiet = () => {};
     if (what === 'stop') {
       stopAll();
-      n.playSound(1).catch(() => {}); // brake
+      if (duplo) n.playSound(1).catch(quiet); // brake
+    } else if (what === 'pause') {
+      trainPauseUntil = now + PAUSE_MS;
+      if (duplo) n.playSound(1).catch(quiet);
     } else if (what === 'reverse') trainReversed = !trainReversed;
-    else if (what === 'horn') n.playSound(4).catch(() => {});
-    else if (what === 'refill') n.playSound(3).catch(() => {});
+    else if (what === 'slow') trainSpeedK = SLOW_K;
+    else if (what === 'fast') trainSpeedK = 1;
+    else if (what === 'horn') Promise.resolve(duplo ? n.playSound(4) : beep(n)).catch(quiet);
     else if (what === 'lights') {
       trainLights = !trainLights;
-      n.setLedColor(trainLights ? 10 : 0).catch(() => {});
-    }
+      n.setLedColor(trainLights ? 10 : 0).catch(quiet);
+    } else if (DUPLO_SOUND_ACTIONS[what] && duplo) n.playSound(DUPLO_SOUND_ACTIONS[what]).catch(quiet);
     if (what) events.emit('trackBrick', what);
   }
 
@@ -396,6 +450,8 @@ export const useDriveStore = defineStore('drive', () => {
   /** Emergency stop: everything off, all sources released. */
   async function stopAll() {
     releaseAllInputs();
+    trainPauseUntil = 0;
+    trainSpeedK = 1;
     events.emit('stop');
     lastSent = { left: 0, right: 0 };
     ramped = { a: 0, b: 0 };
@@ -435,7 +491,7 @@ export const useDriveStore = defineStore('drive', () => {
   });
 
   return {
-    settings, robot, inputs, out, lockedBy, isCar, steering, turbo, gyro, trainColor, stuck,
+    settings, robot, inputs, out, lockedBy, isCar, steering, turbo, gyro, trainColor, stuck, floorKind, colorPort, watchFloor, trackActions, setTrackAction, resetTrackActions,
     setInput, releaseAllInputs, setTracks, setCar, steerTo, calibrateSteering, action, stopAll, lock,
     onCommand: (fn) => events.on('command', fn),
     onStop: (fn) => events.on('stop', fn),

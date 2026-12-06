@@ -25,21 +25,23 @@
         <template #action><q-btn flat round dense icon="close" :aria-label="$t('common.close')" @click="drive.gyro.rollover = false" /></template>
       </q-banner>
 
-      <SticksToggle v-if="!train" />
+      <SticksToggle v-if="!train" :swap-one="drive.isCar" />
       <!-- the joystick, with the microphone for voice driving in its corner -->
-      <!-- motor power next to the stick: a tank's sides left and right of it (like its tracks),
-           a car's speed on the left and its steering underneath, a train's one motor on the left -->
+      <!-- motor power next to the stick: a tank's sides left and right of it (like its tracks);
+           a car's steering above it and its speed on the throttle hand's side (left, or right
+           for the swapped sticks of a left-hander), as the train's one motor -->
       <div class="column items-center">
+        <MotorBar v-if="drive.isCar" horizontal class="q-mb-sm" :value="drive.out.right" :label="barLabel('right')" :length="Math.min(joySize, 260)" />
         <div class="row no-wrap items-center q-gutter-sm">
-          <MotorBar :value="drive.out.left" :label="barLabel('left')" :length="barLength" />
+          <MotorBar v-if="!throttleRight" :value="drive.out.left" :label="barLabel('left')" :length="barLength" />
           <div class="stick-wrap">
             <TwinSticks v-if="drive.settings.sticks === 'two' && !train" :size="twinSize" />
             <Joystick v-else :axis="train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="joySize" @move="(x, y) => drive.setInput('joystick', x, y)" />
             <MicButton class="stick-mic" :size="$q.screen.lt.sm ? 'md' : 'lg'" />
           </div>
           <MotorBar v-if="!train && !drive.isCar" :value="drive.out.right" :label="barLabel('right')" :length="barLength" />
+          <MotorBar v-if="throttleRight" :value="drive.out.left" :label="barLabel('left')" :length="barLength" />
         </div>
-        <MotorBar v-if="drive.isCar" horizontal class="q-mt-sm" :value="drive.out.right" :label="barLabel('right')" :length="Math.min(joySize, 260)" />
       </div>
 
       <!-- voice driving on: what was heard, and what to say -->
@@ -147,13 +149,7 @@
               <q-icon v-if="drive.gyro.holding" name="my_location" color="primary" />
             </div>
           </div>
-          <div v-if="train">
-            <q-toggle v-model="drive.settings.trainBricks" :label="$t('drive.trainBricks')" />
-            <div class="text-caption text-grey q-pl-xl">{{ $t('drive.trainBricksHint') }}</div>
-            <div v-if="conn.connected && drive.trainColor != null" class="text-caption q-pl-xl">
-              {{ $t('drive.trainColor', { v: trackColorName(drive.trainColor) }) }}
-            </div>
-          </div>
+          <TrackColors v-if="drive.floorKind" />
           <div v-if="drive.isCar">
             <q-toggle v-model="drive.settings.carSideDrive" :label="$t('drive.carSideDrive')" />
             <div class="text-caption text-grey q-pl-xl">{{ $t('drive.carSideDriveHint') }}</div>
@@ -224,6 +220,7 @@ import Joystick from './Joystick.vue';
 import { useVoice } from '@/composables/useVoice.js';
 import MicButton from './MicButton.vue';
 import MotorBar from './MotorBar.vue';
+import TrackColors from './TrackColors.vue';
 import { useRecorder } from './useRecorder.js';
 import { useRouter } from 'vue-router';
 import TwinSticks from './TwinSticks.vue';
@@ -245,8 +242,6 @@ const wizard = useWiringWizard();
 const voice = useVoice();
 const train = computed(() => !!drive.robot.train);
 // the color under the DUPLO engine (LEGO color numbers), with the number to compare bricks
-const LEGO_COLORS = { 0: 'black', 1: 'magenta', 2: 'purple', 3: 'blue', 4: 'azure', 5: 'turquoise', 6: 'green', 7: 'yellow', 8: 'orange', 9: 'red', 10: 'white' };
-const trackColorName = (n) => `${LEGO_COLORS[n] ? t(`colors.${LEGO_COLORS[n]}`) : t('colors.none')} (${n})`;
 const recorder = useRecorder();
 const router = useRouter();
 function toggleRecord() {
@@ -269,6 +264,8 @@ const barLabel = (side) => (locale.value, drive.isCar ? t(side === 'left' ? 'dri
 const shortPad = (id) => id.replace(/\s*\(.*\)\s*/g, ' ').trim().slice(0, 32);
 
 // the bars beside the stick are as tall as the stick (two sticks: as tall as one of them)
+// a car's or train's one speed bar goes where the throttle is: the right for swapped sticks
+const throttleRight = computed(() => drive.isCar && drive.settings.sticksSwap);
 const barLength = computed(() => Math.round((drive.settings.sticks === 'two' && !train.value ? twinSize.value : joySize.value) * 0.8));
 
 </script>

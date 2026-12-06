@@ -327,6 +327,19 @@ export class PoweredUpHub {
   }
 
   /** The hub's own tilt sensor: { yaw, pitch, roll } in degrees, or null (only the Technic Hub has one). */
+  /** A train's color sensor (Color & Distance sensor, LEGO color numbers); undefined without one. */
+  get trackColor() {
+    for (const [port, d] of this.devices) {
+      if (d.io !== IO.COLOR_DISTANCE) continue;
+      if (d.mode !== CD_MODE.COLOR) {
+        this._subscribe(port, CD_MODE.COLOR).catch(() => {});
+        return null;
+      }
+      return d.value ?? null;
+    }
+    return undefined;
+  }
+
   get tilt() {
     for (const d of this.devices.values()) if (d.io === IO.TECHNIC_HUB_TILT) return d.tilt ?? null;
     return null;

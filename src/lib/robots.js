@@ -204,6 +204,15 @@ registerRobot('citybase', {
   action: (client, { long }) => beep(client, long),
 });
 
+// A LEGO City train: the train motor on A, the Color & Distance sensor (88007) on B looking
+// down at the track: colors on the sleepers make it stop, slow down, blow the horn (lib/trackActions.js).
+registerRobot('citytrain', {
+  title: 'robots.citytrain',
+  brick: 'cityhub',
+  left: 0, right: 0, train: true,
+  action: (client, { long }) => beep(client, long),
+});
+
 // The same SPIKE driving bases with the Pybricks firmware (lib/bricks/pybricks.js).
 registerRobot('pybricksbase', { ...ROBOTS.spikebase, brick: 'pybricksPrime' });
 registerRobot('pybricksessbase', { ...ROBOTS.spikeessbase, brick: 'pybricksEssential' });
