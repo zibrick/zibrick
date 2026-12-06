@@ -1,0 +1,43 @@
+// LEGO DUPLO train base (10874 Steam Train, 10875 Cargo Train, 10427, 10428): the push-and-go
+// train with Bluetooth. Same protocol as the Powered Up hubs (lib/lwp3.js), its own devices
+// (as in node-poweredup, MIT): port 0 motor (no rotation sensor), 1 speaker, 0x11 light,
+// 0x12 color sensor looking down at the track (the colored action bricks), 0x13 speedometer.
+import { PoweredUpHub, IO, REQ } from './lwp3.js';
+
+export const DUPLO_PORT = { MOTOR: 0, SPEAKER: 1, LIGHT: 0x11, COLOR: 0x12, SPEED: 0x13 };
+// the speaker's built-in sounds (mode 1): numbered 1..5 in the app
+export const DUPLO_SOUNDS = [3, 5, 7, 9, 10]; // brake, departure, water refill, horn, steam
+export const DUPLO_HORN = 4;
+
+export class DuploTrain extends PoweredUpHub {
+  constructor(transport) {
+    super(transport, { kind: 'duplotrain', motorPortIds: [DUPLO_PORT.MOTOR], sensorPortIds: [DUPLO_PORT.COLOR] });
+    this.soundCount = DUPLO_SOUNDS.length;
+  }
+
+  /** n = 1..5: brake, departure, water refill, horn, steam */
+  async playSound(n) {
+    const id = DUPLO_SOUNDS[Math.max(1, Math.min(DUPLO_SOUNDS.length, n)) - 1];
+    // the speaker plays a sound in mode 1, after switching to that mode
+    await this._subscribe(DUPLO_PORT.SPEAKER, 1);
+    return this._write(REQ.direct(DUPLO_PORT.SPEAKER, 1, [id]));
+  }
+
+  setLedColor(color) {
+    return this._write(REQ.ledColor(color, DUPLO_PORT.LIGHT));
+  }
+
+  async readSensor(port, mode) {
+    const d = this.devices.get(DUPLO_PORT.COLOR);
+    if (d?.io !== IO.DUPLO_COLOR) return null;
+    if (d.mode !== mode) {
+      await this._subscribe(DUPLO_PORT.COLOR, mode);
+      await this._until(() => d.value != null, 400);
+    }
+    return d.value;
+  }
+
+  async detectSensor() {
+    return this.devices.get(DUPLO_PORT.COLOR)?.io === IO.DUPLO_COLOR ? ['colorFull'] : ['none'];
+  }
+}

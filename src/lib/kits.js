@@ -99,6 +99,11 @@ registerKit('technic42160', {
   robot: 'audi42160',
 });
 
+// More Technic CONTROL+ sets (robots.js: ports from the building instructions, unchecked)
+for (const [id, robot] of [['42099', 'offroad42099'], ['42109', 'rally42109'], ['42124', 'buggy42124'], ['42129', 'zetros42129'], ['42140', 'transform42140']]) {
+  registerKit('technic' + id, { title: 'kits.technic' + id, brick: 'technichub', sensors: ['none', 'none', 'none', 'none'], robot });
+}
+
 // The SPIKE sets again, for the hubs with the Pybricks firmware.
 registerKit('pybricks45678', { ...KITS.spike45678, brick: 'pybricksPrime', robot: 'pybricksbase' });
 registerKit('pybricks51515', { ...KITS.ri51515, brick: 'pybricksPrime', robot: 'pybricksbase' });
@@ -119,4 +124,13 @@ registerKit('other', {
   sensors: null,
   color: true,
   robot: null,
+});
+
+// LEGO DUPLO trains with Bluetooth (10874 Steam Train, 10875 Cargo Train, 10427, 10428):
+// the color sensor under the train sees the action bricks on the track.
+registerKit('duplo10874', {
+  title: 'kits.duplo10874',
+  brick: 'duplotrain',
+  sensors: ['colorFull'],
+  robot: 'duplotrain',
 });

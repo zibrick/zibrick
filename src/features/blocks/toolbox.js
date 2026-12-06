@@ -9,7 +9,7 @@ const block = (type, inputs) => ({ kind: 'block', type, ...(inputs ? { inputs } 
 // What a block needs from the brick model (feature or 'sensor:<id>', see lib/bricks).
 // Blocks the model can't run are left out of the toolbox; empty categories vanish.
 export const BLOCK_NEEDS = {
-  nxt_drive: 'motors', nxt_drive_for: 'motors', nxt_turn_for: 'motors', nxt_drive_rot: 'motors', nxt_turn_deg: 'motors', nxt_steer: 'motors', nxt_tracks: 'motors', nxt_stop: 'motors',
+  nxt_drive: 'motors', nxt_drive_for: 'motors', nxt_turn_for: 'turn', nxt_drive_rot: 'motors', nxt_turn_deg: 'turn', nxt_steer: 'turn', nxt_tracks: 'turn', nxt_stop: 'motors',
   nxt_action: 'motors',
   nxt_motor_on: 'motors', nxt_motor_stop: 'motors', nxt_motor_rotate: 'tacho', nxt_motor_reset: 'tacho', nxt_motor_degrees: 'tacho',
   nxt_touch: 'sensor:touch', nxt_distance: 'sensor:ultrasonic', nxt_gyro: 'sensor:gyro', nxt_infrared: 'sensor:infrared', nxt_light: 'sensor:lightActive', nxt_on_line: 'sensor:lightActive',

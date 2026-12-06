@@ -8,11 +8,14 @@ export default {
     "accent_magenta": "Малиновый",
     "accent_violet": "Фиолетовый",
     "bannerInsecure": "Страница открыта не по https и не с localhost, поэтому браузер не даст доступ к устройствам.",
-    "bannerIos": "На iPhone и iPad браузеры не умеют работать с Bluetooth и USB-устройствами, поэтому подключить робота отсюда не получится. Попробуйте симулятор (меню «Подключить») или откройте страницу в Chrome на компьютере или Android.",
+    "bannerIos": "Браузеры на iPhone и iPad не умеют работать с USB и классическим Bluetooth, поэтому эту модель отсюда не подключить. Попробуйте симулятор (меню «Подключить») или Chrome на компьютере или Android. LEGO Powered Up, SPIKE, WeDo и Xiaomi Mi на iPhone можно подключить через бесплатный браузер Bluefy.",
+    "bannerIosBle": "В Safari на iPhone и iPad у сайтов нет Bluetooth. Откройте zibrick.app в бесплатном браузере Bluefy (стороннее приложение, мы его ещё не проверяли; используйте его только для Zibrick). Симулятор работает и здесь.",
     "bannerUnsupported": "Этот браузер не поддерживает Web Serial и WebUSB. Откройте страницу в Chrome или Edge (на компьютере или Android). Симулятор работает и здесь.",
     "darkTheme": "Тёмная тема",
+    "discussions": "Обсуждения: вопросы и идеи",
     "exitFullscreen": "Выйти из полноэкранного",
     "fullscreen": "Во весь экран",
+    "getBluefy": "Bluefy в App Store",
     "howToConnect": "Как подключить",
     "install": "Установить приложение",
     "language": "Язык",
@@ -23,6 +26,9 @@ export default {
   },
   "blocks": {
     "backup": "Скачать все программы (резервная копия)",
+    "backupLater": "Позже",
+    "backupNow": "Сохранить копию",
+    "backupReminder": "Программы хранятся только в этом браузере. Сохраните копию на компьютер, чтобы они не потерялись.",
     "carSizeHint": "По ним считаются повороты на угол. Если машина недоворачивает, увеличьте радиус поворота; если поворачивает слишком сильно — уменьшите.",
     "code": "Код",
     "defaultProject": "Моя программа",
@@ -30,6 +36,7 @@ export default {
     "deleteConfirm": "Удалить проект?",
     "examples": "Примеры",
     "export": "Скачать проект",
+    "exportLego": "Экспорт в приложение SPIKE (.llsp3)",
     "focus": "Код на весь экран",
     "focusExit": "Выйти из режима на весь экран (Esc)",
     "icons": "Значки",
@@ -104,6 +111,7 @@ export default {
     "yellow": "жёлтый"
   },
   "common": {
+    "cancel": "Отмена",
     "delete": "Удалить",
     "kb": "{v} КБ",
     "no": "нет",
@@ -149,6 +157,9 @@ export default {
     "fullscreenRemote": "Пульт на весь экран",
     "gamepad": "Геймпад",
     "gamepadNotFound": "не найден, нажмите любую кнопку",
+    "gyroLearn": "Сначала немного поверните влево и вправо: хаб поймёт, как он установлен",
+    "gyroReady": "Когда джойстик прямо, робот держит курс",
+    "gyroStraight": "Держать курс гироскопом",
     "horn": "Гудок",
     "inputs": "Устройства ввода",
     "invertTurn": "Инвертировать поворот",
@@ -160,7 +171,10 @@ export default {
     "motorsInfoCar": "Ведущие моторы: {drive}, руль: {steer}",
     "motorsInfoWheels": "Левый мотор: {left}, правый: {right}",
     "robot": "Робот",
+    "rollover": "Робот переворачивается! Моторы остановлены.",
     "sensitivity": "Чувствительность",
+    "smooth": "Плавный разгон",
+    "smoothHint": "Скорость растёт постепенно: робот не дёргается, колёса не буксуют",
     "source": "Источник: {v}",
     "steeringRange": "Руль: ±{deg}°",
     "sticksOne": "Один джойстик",
@@ -170,7 +184,12 @@ export default {
     "tilt": "Управление наклоном",
     "tiltHint": "Наклоняйте устройство. «Прицел» сверху задаёт текущее положение как нулевое.",
     "tiltToggle": "Наклон телефона (как в MINDdroid)",
-    "twinTurn": "Поворот"
+    "turbo": "Турбо",
+    "turboHint": "Держите: полная скорость с плавным разгоном",
+    "twinTurn": "Поворот",
+    "voice": "Голосовые команды",
+    "voiceHint": "Скажите «вперёд», «назад», «налево», «направо», «стоп», «гудок», «быстрее», «медленнее». Каждая команда — короткий шаг. Речь распознаёт браузер: Chrome отправляет звук в Google.",
+    "voiceListening": "Слушаю…"
   },
   "examples": {
     "avoid": "Объезд препятствий (датчик расстояния)",
@@ -218,8 +237,8 @@ export default {
     "mobile3": "Пока есть соединение, экран не гаснет.",
     "mobileTitle": "Телефон и планшет",
     "ok": "Понятно",
-    "platforms": "<b>Компьютер:</b> Chrome или Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+, по Bluetooth или по USB через OTG-переходник.<br /><b>iPhone / iPad:</b> управлять NXT нельзя, браузеры iOS не поддерживают Web Serial и WebUSB. Работает только симулятор.<br />Firefox и Safari не поддерживаются.",
-    "platformsMi": "<b>Android:</b> Chrome. <b>Компьютер:</b> Chrome или Edge (Windows, macOS, ChromeOS; на Linux включите <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> не поддерживается, работает только симулятор.",
+    "platforms": "<b>Компьютер:</b> Chrome или Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+, по Bluetooth или по USB через OTG-переходник.<br /><b>iPhone / iPad:</b> управлять NXT нельзя, браузеры iOS не поддерживают Web Serial и WebUSB. Работает только симулятор. Модели с Bluetooth LE (Powered Up, SPIKE, WeDo, Mi) работают через бесплатный браузер Bluefy.<br />Firefox и Safari не поддерживаются.",
+    "platformsMi": "<b>Android:</b> Chrome. <b>Компьютер:</b> Chrome или Edge (Windows, macOS, ChromeOS; на Linux включите <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> бесплатный браузер <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (в Safari нет Web Bluetooth; мы его ещё не проверяли).",
     "relogin": "затем перелогиньтесь",
     "rfcomm": "Если NXT не появляется в списке (Linux), привяжите RFCOMM вручную и выберите порт <code>/dev/rfcomm0</code>:",
     "title": "Как подключить NXT",
@@ -232,6 +251,7 @@ export default {
     "black": "Чёрный: {v}",
     "boost17101": "LEGO BOOST Набор для творчества (17101)",
     "calibrateHint": "Для езды по линии: поставьте датчик над линией и нажмите «Чёрный», над полом — «Белый».",
+    "duplo10874": "DUPLO-поезд (10874, 10875, 10427, 10428)",
     "edu9797": "MINDSTORMS Education NXT (9797)",
     "ev3edu45544": "MINDSTORMS EV3 Education (45544)",
     "ev3home31313": "MINDSTORMS EV3 (31313)",
@@ -243,10 +263,21 @@ export default {
     "ri51515": "MINDSTORMS Robot Inventor (51515)",
     "spike45345": "SPIKE Essential (45345)",
     "spike45678": "SPIKE Prime (45678)",
+    "technic42099": "LEGO Technic 4X4 X-treme Off-Roader (42099)",
+    "technic42109": "LEGO Technic Top Gear Rally Car (42109)",
+    "technic42124": "LEGO Technic Off-Road Buggy (42124)",
+    "technic42129": "LEGO Technic Mercedes-Benz Zetros (42129)",
+    "technic42140": "LEGO Technic App-Controlled Transformation Vehicle (42140)",
     "technic42160": "LEGO Technic Audi RS Q e-tron (42160)",
     "threshold": "порог {v} %",
     "wedo45300": "LEGO Education WeDo 2.0 (45300)",
     "white": "Белый: {v}"
+  },
+  "legoExport": {
+    "check": "Откройте файл в приложении SPIKE и проверьте перед запуском: экспорт новый (бета).",
+    "missing": "Не перенесено (в приложении SPIKE таких блоков нет): {list}",
+    "result": "Перенесено блоков: {converted} из {total}.",
+    "title": "Сохранено для приложения SPIKE"
   },
   "legoImport": {
     "all": "У всех блоков нашлась пара в Zibrick.",
@@ -293,6 +324,8 @@ export default {
     "hubs": {
       "boost": "хаб BOOST (Move Hub)",
       "cityhub": "хаб City",
+      "duplotrain": "DUPLO-поезд",
+      "mario": "LEGO Mario",
       "remote": "пульт Powered Up",
       "technichub": "хаб Technic"
     },
@@ -324,6 +357,45 @@ export default {
     "responseBoxes": "Ящики ответов",
     "sendHint": "Программа на брике читает почтовый ящик 1–10 (в NXT-G блок «Bluetooth: приём», в NXC <code>ReceiveMessage</code>).",
     "sendTitle": "Отправить в программу"
+  },
+  "missions": {
+    "again": "Ещё раз",
+    "around": {
+      "hint": "Объедь ящик и доберись до звезды",
+      "title": "Объезд"
+    },
+    "exit": "Выйти из миссии",
+    "finish": "Готово",
+    "maze": {
+      "hint": "Найди дорогу между стенами",
+      "title": "Лабиринт"
+    },
+    "next": "Дальше",
+    "park": {
+      "hint": "Остановись в рамке с буквой P",
+      "title": "Парковка"
+    },
+    "restart": "Заново",
+    "sec": "с",
+    "snake": {
+      "hint": "Четыре звезды: вверх, вниз, вверх, вниз",
+      "title": "Змейка"
+    },
+    "star": {
+      "hint": "Звезда прямо впереди",
+      "title": "Доедь до звезды"
+    },
+    "time": "Время: {s} с",
+    "title": "Миссии",
+    "turn": {
+      "hint": "Сначала поверни, потом поезжай",
+      "title": "Повернись к звезде"
+    },
+    "two": {
+      "hint": "Собери обе звезды",
+      "title": "Две звезды"
+    },
+    "won": "Миссия выполнена!"
   },
   "motors": {
     "angle": "Угол",
@@ -372,10 +444,22 @@ export default {
     "update": "Эта версия Pybricks слишком старая: обновите её на code.pybricks.com (нужна 3.3 или новее).",
     "wrongHub": "Это {hub}. Выберите подходящую модель в списке и подключитесь ещё раз."
   },
+  "record": {
+    "empty": "Ничего не записано: во время записи поездите джойстиком",
+    "hint": "Проедьте маршрут: он станет программой из плиток, которую можно запустить снова",
+    "name": "Мой маршрут {n}",
+    "open": "Открыть программу",
+    "saved": "«{name}»: плиток — {n}. Откройте её на вкладке «Программы», чтобы запустить или поправить.",
+    "savedTitle": "Маршрут сохранён",
+    "start": "Повтори за мной",
+    "stay": "Остаться",
+    "stop": "Стоп записи · {s} с"
+  },
   "robots": {
     "boostbase": "BOOST: ездовая база (Верни, M.T.R.4)",
     "citybase": "City Hub: два мотора (A левый, B правый)",
     "custom": "Своя модель (B+C, действие A)",
+    "duplotrain": "DUPLO-поезд",
     "mibalance": "Балансирующий робот",
     "mirover": "Ровер",
     "spikebase": "Тележка (SPIKE)",
@@ -434,6 +518,21 @@ export default {
     "record": "Записывать",
     "rows": "{n} строка | {n} строки | {n} строк",
     "sensor": "Датчик"
+  },
+  "share": {
+    "action": "Поделиться (ссылка, QR-код)",
+    "broken": "Ссылка на программу повреждена",
+    "copied": "Ссылка скопирована",
+    "copy": "Копировать ссылку",
+    "hint": "Отсканируйте код другим телефоном или отправьте ссылку. Вся программа внутри ссылки, она никуда не загружается.",
+    "open": "Добавить",
+    "openText": "Добавить «{name}» в ваши программы?",
+    "openTitle": "Программа по ссылке",
+    "qr": "QR-код со ссылкой на программу",
+    "send": "Отправить",
+    "text": "Программа для Zibrick: {name}",
+    "title": "Поделиться «{name}»",
+    "tooLong": "Программа слишком большая для QR-кода: отправьте ссылку."
   },
   "sim": {
     "clearTrail": "Стереть след",
@@ -519,6 +618,23 @@ export default {
       "touch": "Ждать нажатия",
       "wait": "Подождать"
     }
+  },
+  "tiltCtl": {
+    "calibrate": "Это положение — середина",
+    "flipX": "Лево ↔ право",
+    "flipY": "Вперёд ↔ назад",
+    "mario": {
+      "hint": "Наклоняйте фигурку, чтобы вести робота. Включите её и нажмите «Подключить» (бета: на настоящей фигурке ещё не проверено).",
+      "title": "LEGO Mario, Luigi, Peach",
+      "using": "Наклоняйте, чтобы ехать. На красной плитке — стоп, на зелёной — «Действие»."
+    },
+    "microbit": {
+      "code": "Программа для MakeCode",
+      "hint": "Наклоняйте micro:bit, чтобы ехать; A — «Действие», B — стоп. Нужна программа с Bluetooth-сервисами (бета).",
+      "title": "micro:bit",
+      "using": "Наклоняйте, чтобы ехать. A — «Действие», B — стоп."
+    },
+    "swap": "Поменять оси"
   },
   "wiring": {
     "attachment": "Насадка",

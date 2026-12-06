@@ -37,6 +37,8 @@
 //
 // FEATURES
 //   motors      motor ports, driving, Motors tab
+//   turn        (automatic with motors, unless straightOnly: true) turning — blocks, tiles, the joystick's x
+//   imu         the hub's own tilt sensor: client.tilt → { yaw, pitch, roll } (gyro assist)
 //   tacho       motors with rotation sensors: turn by degrees, angle readout
 //   sensors     sensor ports, Sensors tab
 //   tone        beep / notes, Sound tab
@@ -81,6 +83,8 @@ export const CONTRACT = {
   volume: ['setVolume'],
   balance: ['setBalancing'],
   packetLog: [],
+  turn: [],
+  imu: [],
 };
 
 export const BRICKS = {};
@@ -96,7 +100,10 @@ export const FAMILIES = {
 
 export function registerBrick(id, def) {
   BRICKS[id] = { id, family: 'other', motorPorts: [], sensorPorts: 0, sensors: [], features: [], ...def };
-  BRICKS[id].features = new Set(BRICKS[id].features);
+  // 'turn': a robot with motors can turn (two drive sides or steering) — except trains (straightOnly)
+  const turn = (list) => (!def.straightOnly && list.includes('motors') ? [...list, 'turn'] : list);
+  BRICKS[id].features = new Set(turn([...BRICKS[id].features]));
+  if (def.programFeatures) BRICKS[id].programFeatures = turn(def.programFeatures);
 }
 
 export const brickIds = () => Object.keys(BRICKS);

@@ -22,6 +22,13 @@ export const FIELD = { w: 300, h: 200 }; // cm
 const RPM_AT_100 = 160; // NXT motor ≈ 160–170 rpm unloaded
 const WHEEL_D = 5.6; // cm
 const AXLE = 11.5; // cm, Tribot-like
+// Obstacles on the field (crates, cm rectangles { x, y, w, h }), shared by every simulated
+// brick: missions (lib/missions.js) put them here. The robot can't drive through them and the
+// ultrasonic sensor sees them.
+export const WORLD = { obstacles: [] };
+const ROBOT_R = 9; // the robot as a circle, cm
+const hitsObstacle = (x, y) =>
+  WORLD.obstacles.some((o) => Math.hypot(x - Math.max(o.x, Math.min(o.x + o.w, x)), y - Math.max(o.y, Math.min(o.y + o.h, y))) < ROBOT_R);
 export const STEER_STOP = 110; // a simulated car's steering turns this far each way, motor degrees
 
 export class SimBrick {
@@ -103,7 +110,11 @@ export class SimBrick {
     else r.heading += (sl - sr) / (this.drive.axle || AXLE); // positive = clockwise on screen (y down)
     let nx = r.x + ds * Math.cos(r.heading);
     let ny = r.y + ds * Math.sin(r.heading);
-    this.bumped = nx < 8 || ny < 8 || nx > FIELD.w - 8 || ny > FIELD.h - 8;
+    if (hitsObstacle(nx, ny)) {
+      nx = r.x;
+      ny = r.y;
+      this.bumped = true;
+    } else this.bumped = nx < 8 || ny < 8 || nx > FIELD.w - 8 || ny > FIELD.h - 8;
     r.x = Math.max(8, Math.min(FIELD.w - 8, nx));
     r.y = Math.max(8, Math.min(FIELD.h - 8, ny));
     if (ds !== 0 || sl !== sr) {
@@ -139,6 +150,22 @@ export class SimBrick {
     if (c < -1e-6) ts.push(-x / c);
     if (s > 1e-6) ts.push((FIELD.h - y) / s);
     if (s < -1e-6) ts.push(-y / s);
+    // obstacles: the nearest hit of the ray with a rectangle (slab method)
+    for (const o of WORLD.obstacles) {
+      let t0 = 0;
+      let t1 = Infinity;
+      for (const [p, dir, lo, hi] of [[x, c, o.x, o.x + o.w], [y, s, o.y, o.y + o.h]]) {
+        if (Math.abs(dir) < 1e-9) {
+          if (p < lo || p > hi) t0 = Infinity;
+          continue;
+        }
+        const a = (lo - p) / dir;
+        const b = (hi - p) / dir;
+        t0 = Math.max(t0, Math.min(a, b));
+        t1 = Math.min(t1, Math.max(a, b));
+      }
+      if (t0 <= t1 && t0 > 0) ts.push(t0);
+    }
     const d = Math.min(...ts) - 6;
     return d > 250 ? 255 : Math.max(3, Math.round(d));
   }

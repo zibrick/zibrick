@@ -6,8 +6,9 @@
 //   'cityhub'     City Hub (88009): two ports A, B, usually train motors (no rotation sensors)
 // No speaker on any of them: tones are played by the browser.
 import { registerBrick } from './registry.js';
-import { PoweredUpHub, Lwp3BleTransport, BoostSimTransport, TechnicSimTransport, CitySimTransport, CD_MODE, CD_TO_NXT_COLOR, CD_COLORS, cdDistanceCm, NAME_MAX } from '../lwp3.js';
+import { PoweredUpHub, Lwp3BleTransport, BoostSimTransport, TechnicSimTransport, CitySimTransport, DuploSimTransport, CD_MODE, CD_TO_NXT_COLOR, CD_COLORS, cdDistanceCm, NAME_MAX } from '../lwp3.js';
 import { t } from '../../i18n/index.js';
+import { DuploTrain } from '../duplotrain.js';
 
 const sensor = (label, mode, format) => ({
   label,
@@ -64,6 +65,8 @@ registerBrick('technichub', {
   sensorPorts: 4,
   portNames: ['A', 'B', 'C', 'D'],
   usualSensorPorts: { 0: 2, 1: 2, 2: 2, 3: 2 },
+  // the hub's own tilt sensor: holding the heading, rollover warning (stores/drive.js)
+  features: [...common.features, 'imu'],
 });
 
 registerBrick('cityhub', {
@@ -78,4 +81,21 @@ registerBrick('cityhub', {
   usualSensorPorts: { 0: 1, 1: 1, 2: 1, 3: 1 },
   // train motors have no rotation sensors
   features: common.features.filter((f) => f !== 'tacho'),
+});
+
+// DUPLO train (lib/duplotrain.js): one motor, forward and back only (no turning), a color
+// sensor under the train that sees the colored action bricks, built-in sounds and a light.
+registerBrick('duplotrain', {
+  family: 'poweredup',
+  ...common,
+  title: 'LEGO DUPLO Train',
+  transports: { ble: Lwp3BleTransport, sim: DuploSimTransport },
+  create: (tr) => new DuploTrain(tr),
+  motorPorts: ['M'],
+  sensorPorts: 1,
+  portNames: ['🎨'],
+  usualSensorPorts: { 0: 0, 1: 0, 2: 0, 3: 0 },
+  sensors: ['none', 'colorFull'],
+  straightOnly: true,
+  features: ['motors', 'sensors', 'sensorDetect', 'sounds', 'tone', 'batteryPct', 'packetLog'],
 });

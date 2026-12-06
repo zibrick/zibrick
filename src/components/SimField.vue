@@ -12,7 +12,9 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
-import { SimTransport, FIELD } from '../lib/simulator.js';
+import { SimTransport, FIELD, WORLD } from '../lib/simulator.js';
+import { useMissionsStore } from '../stores/missions.js';
+import { STAR_R } from '../lib/missions.js';
 import { useDriveStore } from '../stores/drive.js';
 import { useConnectionStore } from '../stores/connection.js';
 import { useThemeStore } from '../stores/theme.js';
@@ -21,6 +23,7 @@ import { withAlpha } from '../lib/theme.js';
 const drive = useDriveStore();
 const conn = useConnectionStore();
 const theme = useThemeStore();
+const missions = useMissionsStore();
 // canvas colors follow the theme (read every frame: cheap)
 const FIELD_COLORS = {
   dark: { bg: '#05050a', grid: 'rgba(0,229,255,0.07)', line: '#3a3a48', wall: '#00e5ff', body: '#14141c', wheel: '#55556a' },
@@ -94,6 +97,55 @@ function draw() {
   g.strokeStyle = col.wall;
   g.lineWidth = theme.dark ? 2 : 4;
   g.strokeRect(2, 2, FIELD.w - 4, FIELD.h - 4);
+
+  // mission: crates, the parking box, stars (lib/missions.js)
+  for (const o of WORLD.obstacles) {
+    g.fillStyle = theme.dark ? '#2a2016' : '#c9a36b';
+    g.strokeStyle = '#ffb000';
+    g.lineWidth = 1.5;
+    g.fillRect(o.x, o.y, o.w, o.h);
+    g.strokeRect(o.x, o.y, o.w, o.h);
+    g.beginPath(); // crate planks
+    g.moveTo(o.x, o.y);
+    g.lineTo(o.x + o.w, o.y + o.h);
+    g.moveTo(o.x + o.w, o.y);
+    g.lineTo(o.x, o.y + o.h);
+    g.stroke();
+  }
+  const m = missions.current;
+  if (m?.park) {
+    g.strokeStyle = accent;
+    g.lineWidth = 1.5;
+    g.setLineDash([4, 3]);
+    g.strokeRect(m.park.x, m.park.y, m.park.w, m.park.h);
+    g.setLineDash([]);
+    g.fillStyle = withAlpha(accent, 0.12);
+    g.fillRect(m.park.x, m.park.y, m.park.w, m.park.h);
+    g.fillStyle = accent;
+    g.font = 'bold 14px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('P', m.park.x + m.park.w / 2, m.park.y + m.park.h / 2);
+  }
+  m?.stars.forEach((st, i) => {
+    const got = missions.state.got.has(i);
+    g.save();
+    g.translate(st.x, st.y);
+    g.fillStyle = got ? withAlpha('#ffcf3d', 0.25) : '#ffcf3d';
+    if (!got && theme.dark) {
+      g.shadowColor = '#ffcf3d';
+      g.shadowBlur = 10 * dpr;
+    }
+    g.beginPath();
+    for (let j = 0; j < 10; j++) {
+      const rad = j % 2 ? STAR_R * 0.42 : STAR_R * 0.95;
+      const a = -Math.PI / 2 + (j * Math.PI) / 5;
+      g.lineTo(rad * Math.cos(a), rad * Math.sin(a));
+    }
+    g.closePath();
+    g.fill();
+    g.restore();
+  });
 
   // trail
   const r = brick.robot;

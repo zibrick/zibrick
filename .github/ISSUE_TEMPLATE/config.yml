@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Questions and ideas
+    url: https://github.com/orgs/zibrick/discussions
+    about: Ask a question, share an idea or tell us that Zibrick works with your robot.
   - name: Try the app
     url: https://zibrick.app
     about: The app itself, with a simulator if you don't have a robot at hand.

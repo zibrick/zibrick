@@ -96,7 +96,18 @@
         <q-tooltip>{{ focus ? $t('blocks.focusExit') : $t('blocks.focus') }}</q-tooltip>
       </q-btn>
       <input ref="fileInput" type="file" accept=".json,.zibrick,.nxtblocks,.llsp3,.llsp,.lms,.lmsp" hidden @change="importProject" />
+      <ShareDialog v-model="shareOpen" :name="program.current" :project="shareProject" />
     </div>
+
+    <!-- programs live only in this browser: now and then suggest a backup file -->
+    <q-banner v-if="remindBackup" dense class="backup-banner q-mb-sm">
+      <template #avatar><q-icon name="inventory_2" color="primary" /></template>
+      {{ $t('blocks.backupReminder') }}
+      <template #action>
+        <q-btn flat no-caps color="primary" icon="download" :label="$t('blocks.backupNow')" @click="exportAll" />
+        <q-btn flat no-caps :label="$t('blocks.backupLater')" @click="snoozeBackup" />
+      </template>
+    </q-banner>
 
     <div class="row no-wrap col">
       <div v-show="!tilesMode" ref="blocklyDiv" class="col blockly-host" />
@@ -159,6 +170,9 @@
 
 <script setup>
 import { ref, reactive, toRaw, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { persistedReactive } from '@/composables/persisted.js';
+import ShareDialog from './ShareDialog.vue';
+import { decodeShare } from '@/lib/share.js';
 import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { Blockly, compile, lightTheme, darkTheme, lightIconsTheme, darkIconsTheme, applyBlocklyLocale, setBlockPorts } from './blocks.js';
@@ -167,7 +181,7 @@ import { compilePython } from './python.js';
 import { isLegoFile } from '@/lib/legoimport.js';
 import { useDriveStore } from '../../stores/drive.js';
 import { EXAMPLES } from './examples.js';
-import { makeBackup, isBackup, mergeBackup, backupFileName } from '@/lib/backup.js';
+import { makeBackup, isBackup, mergeBackup, backupFileName, backupDue, projectsHash, SNOOZE_DAYS } from '@/lib/backup.js';
 import { useProgramStore } from '../../stores/program.js';
 import { useKitStore } from '../../stores/kit.js';
 import { saveBlob } from '../../stores/files.js';
@@ -206,6 +220,15 @@ const editorOptions = [
 // the toggle shows only the pictures (a `label` would be printed on the button)
 const toggleOptions = editorOptions.map(({ value, icon, slot }) => ({ value, icon, slot }));
 const tilesMode = computed(() => program.settings.editor === 'tiles');
+// backup reminder (lib/backup.js): when it was last saved and what the programs looked like then
+const backupState = persistedReactive('backup', { first: Date.now(), last: 0, lastHash: '', snooze: 0 });
+const backupTick = ref(Date.now()); // re-check now and then while the tab is open
+const backupTimer = setInterval(() => (backupTick.value = Date.now()), 60 * 60 * 1000);
+onBeforeUnmount(() => clearInterval(backupTimer));
+const remindBackup = computed(() => backupDue(program.projects, backupState, backupTick.value));
+function snoozeBackup() {
+  backupState.snooze = Date.now() + SNOOZE_DAYS * 24 * 3600 * 1000;
+}
 // what the tiles may use: the model's abilities and the kit's sensors (as the toolbox)
 const tileCan = (need) => conn.canProgram(need) && (kit.kit.color || need !== 'sensor:colorFull');
 const emojiMode = () => program.settings.editor === 'icons';
@@ -265,11 +288,13 @@ const allActions = [
   { id: 'code', icon: 'code', label: () => (onHub.value ? 'blocks.showPython' : 'blocks.showCode'), run: () => toggleCode(), active: () => showCode.value },
   { id: 'export', icon: 'download', label: 'blocks.export', run: () => exportProject() },
   { id: 'import', icon: 'upload', label: 'blocks.import', run: () => fileInput.value.click() },
+  { id: 'llsp3', icon: 'output', label: 'blocks.exportLego', run: () => exportLego(), spike: true },
+  { id: 'share', icon: 'qr_code_2', label: 'share.action', run: () => openShare() },
   { id: 'backup', icon: 'inventory_2', label: 'blocks.backup', run: () => exportAll() },
   { id: 'wheels', icon: 'settings_input_component', label: 'blocks.wheels', run: () => (wheelsOpen.value = true), wheels: true },
 ];
 const labelOf = (a) => (typeof a.label === 'function' ? a.label() : a.label);
-const actions = computed(() => allActions.filter((a) => !a.wheels || onHub.value || conn.can('tacho')));
+const actions = computed(() => allActions.filter((a) => (!a.wheels || onHub.value || conn.can('tacho')) && (!a.spike || conn.brick.family === 'spike')));
 
 // wheel ports for hub programs: stored like the wiring wizard's result
 const wheelsOpen = ref(false);
@@ -438,6 +463,53 @@ async function importLego(f) {
 function exportAll() {
   saveNow();
   saveBlob(backupFileName(), JSON.stringify(makeBackup(program.projects)), 'application/json');
+  Object.assign(backupState, { last: Date.now(), lastHash: projectsHash(program.projects), snooze: 0 });
+}
+
+// a program for LEGO's SPIKE App (word blocks), lib/legoexport.js
+async function exportLego() {
+  saveNow();
+  const { makeLlsp3 } = await import('@/lib/legoexport.js');
+  const { bytes, total, converted, missing } = makeLlsp3(program.current, program.projects[program.current] ?? {}, { robot: drive.robot });
+  saveBlob(`${program.current}.llsp3`, bytes, 'application/zip');
+  const lost = Object.entries(missing).map(([op, n]) => `${op.replace(/^nxt_/, '')}${n > 1 ? ` ×${n}` : ''}`);
+  $q.dialog({
+    title: t('legoExport.title'),
+    message: [t('legoExport.result', { converted, total }), ...(lost.length ? [t('legoExport.missing', { list: lost.join(', ') })] : []), t('legoExport.check')].join('\n\n'),
+    style: 'white-space: pre-line',
+  });
+}
+
+// ---- share by link / QR (lib/share.js) ----
+const shareOpen = ref(false);
+const shareProject = ref(null);
+function openShare() {
+  saveNow();
+  shareProject.value = program.projects[program.current] ?? null;
+  shareOpen.value = true;
+}
+// a shared link opened: MainLayout keeps its code until the Programs tab can take it
+async function openPendingShare() {
+  const code = sessionStorage.getItem('webnxt.pendingShare');
+  if (!code) return;
+  sessionStorage.removeItem('webnxt.pendingShare');
+  let shared;
+  try {
+    shared = await decodeShare(code);
+  } catch {
+    $q.notify({ type: 'negative', message: t('share.broken') });
+    return;
+  }
+  if (!shared.project.blocks && shared.project.tiles) shared.project = tilesProject(shared.project.tiles);
+  $q.dialog({ title: t('share.openTitle'), message: t('share.openText', { name: shared.name }), cancel: { label: t('common.cancel'), flat: true }, ok: { label: t('share.open'), color: 'primary' } }).onOk(() => {
+    saveNow();
+    let name = shared.name || t('blocks.defaultProject');
+    for (let i = 2; program.projects[name]; i++) name = `${shared.name} (${i})`;
+    program.projects[name] = shared.project;
+    program.current = name;
+    if (tilesMode.value && !projectToTiles(shared.project)) program.settings.editor = 'blocks';
+    else loadJson(shared.project);
+  });
 }
 
 function restoreBackup(json) {
@@ -491,7 +563,10 @@ onMounted(async () => {
   if (!ws) return;
   resizeObs = new ResizeObserver(() => ws && Blockly.svgResize(ws));
   resizeObs.observe(blocklyDiv.value);
+  openPendingShare();
+  window.addEventListener('zibrick-share', openPendingShare);
 });
+onBeforeUnmount(() => window.removeEventListener('zibrick-share', openPendingShare));
 
 // another brick model or kit: the toolbox shows only blocks it can run
 watch(
@@ -617,5 +692,9 @@ onBeforeUnmount(() => {
 .sheet-body {
   height: min(55dvh, 520px);
   padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+.backup-banner {
+  border: 1px solid var(--q-primary);
+  background: var(--accent-soft);
 }
 </style>

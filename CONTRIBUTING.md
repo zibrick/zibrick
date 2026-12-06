@@ -3,6 +3,10 @@
 Thanks for helping! Bug reports from real robots are the most valuable contribution right now —
 especially for the beta kits (EV3, Mi Robot Builder).
 
+## Questions and ideas
+
+Ask in [Discussions](https://github.com/orgs/zibrick/discussions). It's also the place to say that a beta kit works with your robot.
+
 ## Reporting a problem
 
 Use the [issue form](https://github.com/zibrick/zibrick/issues/new/choose). Please include:

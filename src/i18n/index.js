@@ -25,6 +25,14 @@ export const LANGUAGES = {
     blocklyCore: () => import('blockly/msg/ru'),
     quasar: () => import('quasar/lang/ru'),
   },
+  lt: {
+    name: 'Lietuvių',
+    speech: 'lt-LT',
+    messages: async () => (await import('./lt/index.js')).default,
+    blockly: () => import('./lt/blockly.js'),
+    blocklyCore: () => import('blockly/msg/lt'),
+    quasar: () => import('quasar/lang/lt'),
+  },
 };
 
 function slavicPlural(n, choices) {
@@ -32,6 +40,15 @@ function slavicPlural(n, choices) {
   const n10 = n % 10, n100 = n % 100;
   if (n10 === 1 && n100 !== 11) return 0;
   if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return 1;
+  return 2;
+}
+
+// Lithuanian: '{n} įvykis | {n} įvykiai | {n} įvykių' (1, 21…; 2–9, 22…; 0, 10–20…)
+function lithuanianPlural(n, choices) {
+  if (choices < 3) return n === 1 ? 0 : 1;
+  const n10 = n % 10, n100 = n % 100;
+  if (n10 === 1 && (n100 < 11 || n100 > 19)) return 0;
+  if (n10 >= 2 && (n100 < 11 || n100 > 19)) return 1;
   return 2;
 }
 
@@ -44,7 +61,7 @@ export const i18n = createI18n({
   fallbackLocale: 'en',
   messages: { en },
   // Russian (and other Slavic) plurals: '{n} файл | {n} файла | {n} файлов'
-  pluralRules: { ru: slavicPlural },
+  pluralRules: { ru: slavicPlural, lt: lithuanianPlural },
   // a few help texts contain <b>/<code>; messages are ours and static (no user input)
   warnHtmlMessage: false,
   missingWarn: false,

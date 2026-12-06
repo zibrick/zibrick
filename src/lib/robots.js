@@ -236,3 +236,57 @@ registerRobot('technicCar', {
   wheel: 6.0, turnRadius: 40,
   action: (client, { long }) => beep(client, long),
 });
+
+// More Technic CONTROL+ sets with the Technic Hub. The ports follow the building instructions
+// as far as known; none of these was checked on a real model, so the wiring wizard
+// ("What goes where?") is the way to fix them. Sizes are rough guesses.
+registerRobot('offroad42099', {
+  title: '4X4 X-treme Off-Roader (42099)',
+  brick: 'technichub',
+  left: 0, right: 1, steerMotor: 2, // two XL motors drive, the L motor on C steers
+  wheel: 9.5, turnRadius: 60,
+  action: (client, { long }) => beep(client, long),
+});
+
+registerRobot('rally42109', {
+  title: 'Top Gear Rally Car (42109)',
+  brick: 'technichub',
+  left: 0, right: 0, steerMotor: 1, // one motor drives, the other steers
+  wheel: 6.5, turnRadius: 50,
+  action: (client, { long }) => beep(client, long),
+});
+
+registerRobot('buggy42124', {
+  title: 'Off-Road Buggy (42124)',
+  brick: 'technichub',
+  left: 0, right: 0, steerMotor: 1,
+  wheel: 7.0, turnRadius: 45,
+  action: (client, { long }) => beep(client, long),
+});
+
+registerRobot('zetros42129', {
+  title: 'Mercedes-Benz Zetros (42129)',
+  brick: 'technichub',
+  left: 0, right: 1, steerMotor: 3,
+  wheel: 9.0, turnRadius: 80,
+  action: (client, { long }) => beep(client, long),
+});
+
+// a tank-steered car: no steering motor, the sides turn it like a tracked robot
+registerRobot('transform42140', {
+  title: 'Transformation Vehicle (42140)',
+  brick: 'technichub',
+  left: 0, right: 1, dirRight: -1,
+  wheel: 6.5, axle: 15,
+  action: (client, { long }) => beep(client, long),
+});
+
+// DUPLO train: one motor, forward and back (train: the joystick's x does nothing). The Action
+// button blows the horn.
+registerRobot('duplotrain', {
+  title: 'robots.duplotrain',
+  brick: 'duplotrain',
+  left: 0, right: 0, train: true,
+  wheel: 3.0,
+  action: (client, { long }) => client.playSound(long ? 5 : 4),
+});

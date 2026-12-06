@@ -56,6 +56,10 @@
                 <q-item-section avatar><q-icon name="cable" /></q-item-section>
                 <q-item-section>{{ $t('wiring.open') }}</q-item-section>
               </q-item>
+              <q-item clickable tag="a" :href="DISCUSSIONS_URL" target="_blank">
+                <q-item-section avatar><q-icon name="forum" /></q-item-section>
+                <q-item-section>{{ $t('app.discussions') }}</q-item-section>
+              </q-item>
               <q-item clickable tag="a" :href="ISSUES_URL" target="_blank">
                 <q-item-section avatar><q-icon name="bug_report" /></q-item-section>
                 <q-item-section>{{ $t('app.report') }}</q-item-section>
@@ -108,7 +112,10 @@
     <q-page-container>
       <q-page :class="$q.screen.xs ? 'q-pa-sm' : 'q-pa-md'">
         <q-banner v-if="isApple && !conn.support.real" class="bg-warning q-mb-md" rounded dense>
-          {{ $t('app.bannerIos') }}
+          {{ $t(conn.brick.transports.ble ? 'app.bannerIosBle' : 'app.bannerIos') }}
+          <template #action>
+            <q-btn flat no-caps icon="open_in_new" :label="$t('app.getBluefy')" :href="BLUEFY_URL" target="_blank" rel="noopener" />
+          </template>
         </q-banner>
         <q-banner v-else-if="!conn.support.real" class="bg-negative text-white q-mb-md" rounded dense>
           {{ $t('app.bannerUnsupported') }}
@@ -149,7 +156,7 @@ import CookieBanner from '@/components/CookieBanner.vue';
 import { useConsent } from '@/composables/useConsent.js';
 import WiringWizard from '@/components/WiringWizard.vue';
 import { useWiringWizard } from '@/composables/useWiringWizard.js';
-import { ISSUES_URL } from '@/lib/project.js';
+import { ISSUES_URL, DISCUSSIONS_URL, BLUEFY_URL } from '@/lib/project.js';
 import { ACCENTS } from '@/lib/theme.js';
 import { useThemeStore } from '@/stores/theme.js';
 
@@ -184,6 +191,15 @@ watch(
   { immediate: true },
 );
 // zibrick.app/#/drive?sim — links from the site: connect the simulator right away
+// zibrick.app/#/blocks?share=… — a program shared as a link (lib/share.js): kept until the
+// Programs tab opens (it may be hidden for the selected model), which asks to add it
+router.isReady().then(() => {
+  const code = route.query.share;
+  if (typeof code !== 'string' || !code) return;
+  sessionStorage.setItem('webnxt.pendingShare', code);
+  router.replace({ query: {} });
+  window.dispatchEvent(new Event('zibrick-share')); // the Programs tab may be open already
+});
 router.isReady().then(() => {
   if (!('sim' in route.query)) return;
   router.replace({ query: {} });

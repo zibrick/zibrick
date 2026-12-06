@@ -8,11 +8,14 @@ export default {
     "accent_magenta": "Magenta",
     "accent_violet": "Violet",
     "bannerInsecure": "The page is opened neither over https nor from localhost, so the browser won't allow access to devices.",
-    "bannerIos": "Browsers on iPhone and iPad cannot talk to Bluetooth and USB devices, so the robot cannot be connected from here. Try the simulator (Connect menu) or open the page in Chrome on a computer or Android.",
+    "bannerIos": "Browsers on iPhone and iPad cannot talk to USB devices or classic Bluetooth, so this model cannot be connected here. Try the simulator (Connect menu) or Chrome on a computer or Android. LEGO Powered Up, SPIKE, WeDo and Xiaomi Mi can be used on iPhone through the free Bluefy browser.",
+    "bannerIosBle": "Safari on iPhone and iPad has no Bluetooth for websites. Open zibrick.app in the free Bluefy browser (a third-party app, not tested by us yet; use it only for Zibrick). The simulator works here too.",
     "bannerUnsupported": "This browser supports neither Web Serial nor WebUSB. Open the page in Chrome or Edge (on a computer or Android). The simulator works here too.",
     "darkTheme": "Dark theme",
+    "discussions": "Discussions: questions and ideas",
     "exitFullscreen": "Exit fullscreen",
     "fullscreen": "Fullscreen",
+    "getBluefy": "Bluefy in the App Store",
     "howToConnect": "How to connect",
     "install": "Install app",
     "language": "Language",
@@ -23,6 +26,9 @@ export default {
   },
   "blocks": {
     "backup": "Download all programs (backup)",
+    "backupLater": "Later",
+    "backupNow": "Save a copy",
+    "backupReminder": "Your programs are stored only in this browser. Save a copy to the computer so they are not lost.",
     "carSizeHint": "Turns by angle are computed from them. If the car turns too little, make the turning radius bigger; if too much, smaller.",
     "code": "Code",
     "defaultProject": "My program",
@@ -30,6 +36,7 @@ export default {
     "deleteConfirm": "Delete project?",
     "examples": "Examples",
     "export": "Download project",
+    "exportLego": "Export for the SPIKE App (.llsp3)",
     "focus": "Fullscreen coding",
     "focusExit": "Exit fullscreen coding (Esc)",
     "icons": "Emoji blocks",
@@ -104,6 +111,7 @@ export default {
     "yellow": "yellow"
   },
   "common": {
+    "cancel": "Cancel",
     "delete": "Delete",
     "kb": "{v} KB",
     "no": "no",
@@ -149,6 +157,9 @@ export default {
     "fullscreenRemote": "Fullscreen remote",
     "gamepad": "Gamepad",
     "gamepadNotFound": "not found, press any button",
+    "gyroLearn": "Turn left and right a little first: the hub learns how it is mounted",
+    "gyroReady": "With the stick straight the robot keeps its course",
+    "gyroStraight": "Hold the course with the gyro",
     "horn": "Horn",
     "inputs": "Input devices",
     "invertTurn": "Invert steering",
@@ -160,7 +171,10 @@ export default {
     "motorsInfoCar": "Drive motors: {drive}, steering: {steer}",
     "motorsInfoWheels": "Left motor: {left}, right: {right}",
     "robot": "Robot",
+    "rollover": "The robot is tipping over! The motors are stopped.",
     "sensitivity": "Sensitivity",
+    "smooth": "Smooth start",
+    "smoothHint": "The speed grows gradually: the robot does not jerk and wheels do not slip",
     "source": "Source: {v}",
     "steeringRange": "Steering: ±{deg}°",
     "sticksOne": "One joystick",
@@ -170,7 +184,12 @@ export default {
     "tilt": "Tilt steering",
     "tiltHint": "Tilt the device. The crosshair button at the top makes the current position the zero point.",
     "tiltToggle": "Phone tilt (like MINDdroid)",
-    "twinTurn": "Turn"
+    "turbo": "Turbo",
+    "turboHint": "Hold: full speed with a smooth start",
+    "twinTurn": "Turn",
+    "voice": "Voice commands",
+    "voiceHint": "Say «forward», «back», «left», «right», «stop», «horn», «faster», «slower». Each command is a short step. Speech is recognized by the browser: Chrome sends the sound to Google.",
+    "voiceListening": "Listening…"
   },
   "examples": {
     "avoid": "Obstacle avoidance (distance sensor)",
@@ -218,8 +237,8 @@ export default {
     "mobile3": "While connected, the screen doesn't turn off.",
     "mobileTitle": "Phone and tablet",
     "ok": "Got it",
-    "platforms": "<b>Computer:</b> Chrome or Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+, via Bluetooth or USB through an OTG adapter.<br /><b>iPhone / iPad:</b> the NXT cannot be controlled: iOS browsers support neither Web Serial nor WebUSB. Only the simulator works.<br />Firefox and Safari are not supported.",
-    "platformsMi": "<b>Android:</b> Chrome. <b>Computer:</b> Chrome or Edge (Windows, macOS, ChromeOS; on Linux enable <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> not supported, only the simulator.",
+    "platforms": "<b>Computer:</b> Chrome or Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+, via Bluetooth or USB through an OTG adapter.<br /><b>iPhone / iPad:</b> the NXT cannot be controlled: iOS browsers support neither Web Serial nor WebUSB. Only the simulator works. Bluetooth LE models (Powered Up, SPIKE, WeDo, Mi) work through the free Bluefy browser.<br />Firefox and Safari are not supported.",
+    "platformsMi": "<b>Android:</b> Chrome. <b>Computer:</b> Chrome or Edge (Windows, macOS, ChromeOS; on Linux enable <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> the free <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> browser (Safari has no Web Bluetooth; not tested by us yet).",
     "relogin": "then log out and back in",
     "rfcomm": "If the NXT doesn't show up in the list (Linux), bind RFCOMM manually and choose the <code>/dev/rfcomm0</code> port:",
     "title": "How to connect the NXT",
@@ -232,6 +251,7 @@ export default {
     "black": "Black: {v}",
     "boost17101": "LEGO BOOST Creative Toolbox (17101)",
     "calibrateHint": "For line following: put the sensor over the line, press “Black”; over the floor, press “White”.",
+    "duplo10874": "DUPLO train (10874, 10875, 10427, 10428)",
     "edu9797": "MINDSTORMS Education NXT (9797)",
     "ev3edu45544": "MINDSTORMS EV3 Education (45544)",
     "ev3home31313": "MINDSTORMS EV3 (31313)",
@@ -243,10 +263,21 @@ export default {
     "ri51515": "MINDSTORMS Robot Inventor (51515)",
     "spike45345": "SPIKE Essential (45345)",
     "spike45678": "SPIKE Prime (45678)",
+    "technic42099": "LEGO Technic 4X4 X-treme Off-Roader (42099)",
+    "technic42109": "LEGO Technic Top Gear Rally Car (42109)",
+    "technic42124": "LEGO Technic Off-Road Buggy (42124)",
+    "technic42129": "LEGO Technic Mercedes-Benz Zetros (42129)",
+    "technic42140": "LEGO Technic App-Controlled Transformation Vehicle (42140)",
     "technic42160": "LEGO Technic Audi RS Q e-tron (42160)",
     "threshold": "threshold {v} %",
     "wedo45300": "LEGO Education WeDo 2.0 (45300)",
     "white": "White: {v}"
+  },
+  "legoExport": {
+    "check": "Open the file in the SPIKE App and check it before running: this export is new (beta).",
+    "missing": "Left out (the SPIKE App has no such blocks): {list}",
+    "result": "Converted {converted} of {total} blocks.",
+    "title": "Saved for the SPIKE App"
   },
   "legoImport": {
     "all": "Everything has a counterpart in Zibrick.",
@@ -293,6 +324,8 @@ export default {
     "hubs": {
       "boost": "BOOST Move Hub",
       "cityhub": "City Hub",
+      "duplotrain": "a DUPLO train",
+      "mario": "LEGO Mario",
       "remote": "Powered Up remote",
       "technichub": "Technic Hub"
     },
@@ -324,6 +357,45 @@ export default {
     "responseBoxes": "Response boxes",
     "sendHint": "The program on the brick reads mailbox 1–10 (NXT-G “Bluetooth: receive” block, NXC <code>ReceiveMessage</code>).",
     "sendTitle": "Send to the program"
+  },
+  "missions": {
+    "again": "Once more",
+    "around": {
+      "hint": "Drive around the crate to the star",
+      "title": "Around the crate"
+    },
+    "exit": "Leave the mission",
+    "finish": "Done",
+    "maze": {
+      "hint": "Find the way between the walls",
+      "title": "Maze"
+    },
+    "next": "Next",
+    "park": {
+      "hint": "Stop inside the box with the letter P",
+      "title": "Parking"
+    },
+    "restart": "Again",
+    "sec": "s",
+    "snake": {
+      "hint": "Four stars: up, down, up, down",
+      "title": "Snake"
+    },
+    "star": {
+      "hint": "The star is straight ahead",
+      "title": "Drive to the star"
+    },
+    "time": "Time: {s} s",
+    "title": "Missions",
+    "turn": {
+      "hint": "Turn first, then drive",
+      "title": "Turn to the star"
+    },
+    "two": {
+      "hint": "Collect both stars",
+      "title": "Two stars"
+    },
+    "won": "Mission complete!"
   },
   "motors": {
     "angle": "Angle",
@@ -372,10 +444,22 @@ export default {
     "update": "This Pybricks is too old: update it at code.pybricks.com (version 3.3 or newer).",
     "wrongHub": "This is a {hub}. Choose the matching model in the list and connect again."
   },
+  "record": {
+    "empty": "Nothing recorded: drive with the joystick while recording",
+    "hint": "Drive a route: it becomes a program of tiles that you can run again",
+    "name": "My route {n}",
+    "open": "Open program",
+    "saved": "«{name}»: {n} tiles. Open it on the Programs tab to run it or change it.",
+    "savedTitle": "Route saved",
+    "start": "Repeat after me",
+    "stay": "Stay here",
+    "stop": "Stop recording · {s} s"
+  },
   "robots": {
     "boostbase": "BOOST: driving base (Vernie, M.T.R.4)",
     "citybase": "City Hub: two motors (A left, B right)",
     "custom": "Custom model (B+C, action A)",
+    "duplotrain": "DUPLO train",
     "mibalance": "Self-balancing robot",
     "mirover": "Rover",
     "spikebase": "Driving base (SPIKE)",
@@ -434,6 +518,21 @@ export default {
     "record": "Record",
     "rows": "{n} row | {n} rows",
     "sensor": "Sensor"
+  },
+  "share": {
+    "action": "Share (link, QR code)",
+    "broken": "This program link is broken",
+    "copied": "Link copied",
+    "copy": "Copy link",
+    "hint": "Scan the code with another phone or send the link. The whole program is inside the link: it is not uploaded anywhere.",
+    "open": "Add",
+    "openText": "Add «{name}» to your programs?",
+    "openTitle": "Program from a link",
+    "qr": "QR code with the program link",
+    "send": "Send",
+    "text": "A Zibrick program: {name}",
+    "title": "Share «{name}»",
+    "tooLong": "The program is too big for a QR code: send the link."
   },
   "sim": {
     "clearTrail": "Clear trail",
@@ -519,6 +618,23 @@ export default {
       "touch": "Wait for a press",
       "wait": "Wait"
     }
+  },
+  "tiltCtl": {
+    "calibrate": "This position is the middle",
+    "flipX": "Flip left/right",
+    "flipY": "Flip forward/back",
+    "mario": {
+      "hint": "Tilt the figure to drive the robot. Turn it on and press Connect (beta: not yet tried on a real figure).",
+      "title": "LEGO Mario, Luigi, Peach",
+      "using": "Tilt to drive. On a red tile — stop, on a green one — Action."
+    },
+    "microbit": {
+      "code": "MakeCode program",
+      "hint": "Tilt the micro:bit to drive; A — Action, B — stop. It needs a program with Bluetooth services (beta).",
+      "title": "micro:bit",
+      "using": "Tilt to drive. A — Action, B — stop."
+    },
+    "swap": "Swap axes"
   },
   "wiring": {
     "attachment": "Attachment",

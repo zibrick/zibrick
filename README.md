@@ -23,6 +23,7 @@ blocks with a Zibrick counterpart are converted, the rest are marked.
 
 *Beta* means the driver follows the published protocol but hasn't been tried on many real robots yet.
 If something doesn't work, open the **Brick** tab, copy the packet log and [file an issue](https://github.com/zibrick/zibrick/issues/new/choose).
+Questions, ideas and "it works with my robot" go to [Discussions](https://github.com/orgs/zibrick/discussions).
 
 ## Features
 
@@ -33,7 +34,7 @@ If something doesn't work, open the **Brick** tab, copy the packet log and [file
   which wheel is which.
 - Motors, sensors (live graphs, CSV), sound (piano, melodies), files and programs on the brick, messages (NXT).
 - A **simulator** for every kit, so you can try everything without a robot.
-- English and Russian; phone, tablet and desktop layouts; installs as a PWA and works without internet.
+- English, Russian and Lithuanian; phone, tablet and desktop layouts; installs as a PWA and works without internet.
 
 The UI only shows what the selected kit can do — no greyed-out buttons for features it doesn't have.
 

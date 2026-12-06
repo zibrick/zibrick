@@ -43,6 +43,17 @@ describe('runtime', () => {
     i18n.global.locale.value = 'en';
   });
 
+  test('Lithuanian plurals', async () => {
+    const lt = await LANGUAGES.lt.messages();
+    const [one, few, many] = lt.macro.events.split(' | ').map((f) => f.replace('{n} ', ''));
+    i18n.global.setLocaleMessage('lt', lt);
+    i18n.global.locale.value = 'lt';
+    expect([1, 2, 9, 10, 11, 15, 20, 21, 22].map((n) => t('macro.events', n))).toEqual(
+      [`1 ${one}`, `2 ${few}`, `9 ${few}`, `10 ${many}`, `11 ${many}`, `15 ${many}`, `20 ${many}`, `21 ${one}`, `22 ${few}`],
+    );
+    i18n.global.locale.value = 'en';
+  });
+
   test('every message compiles', async () => {
     for (const code of Object.keys(LANGUAGES)) {
       i18n.global.setLocaleMessage(code, await LANGUAGES[code].messages());

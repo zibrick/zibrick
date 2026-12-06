@@ -33,7 +33,7 @@ export const MSG = {
 };
 export const PROP = { NAME: 0x01, BUTTON: 0x02, BATTERY: 0x06, SYSTEM_TYPE: 0x0b };
 export const PROP_OP = { SET: 0x01, ENABLE: 0x02, DISABLE: 0x03, REQUEST: 0x05, UPDATE: 0x06 };
-export const SYSTEM_TYPE = { 0x40: 'boost', 0x41: 'cityhub', 0x42: 'remote', 0x80: 'technichub' };
+export const SYSTEM_TYPE = { 0x20: 'duplotrain', 0x40: 'boost', 0x41: 'cityhub', 0x42: 'remote', 0x43: 'mario', 0x44: 'mario', 0x45: 'mario', 0x80: 'technichub' };
 export const END_STATE = { FLOAT: 0, HOLD: 126, BRAKE: 127 };
 export const NAME_MAX = 14;
 
@@ -55,8 +55,20 @@ export const IO = {
   TECHNIC_M_GREY: 0x4b,
   TECHNIC_L_GREY: 0x4c,
   REMOTE_BUTTON: 0x37, // Powered Up remote (88010): the + / red / − buttons of one side
+  // DUPLO train base (10874, 10875, 10427, 10428): ports 0 motor, 1 speaker, 0x11 light,
+  // 0x12 color sensor (under the train), 0x13 speedometer — as in node-poweredup (MIT)
+  DUPLO_MOTOR: 0x29,
+  DUPLO_SPEAKER: 0x2a,
+  DUPLO_COLOR: 0x2b,
+  DUPLO_SPEEDOMETER: 0x2c,
+  // Technic Hub's own sensors: 0x63 tilt (mode 0: yaw, pitch, roll in degrees, 3 × Int16)
+  TECHNIC_HUB_TILT: 0x3b,
+  // LEGO Mario / Luigi / Peach: 0 accelerometer, 1 color & barcode scanner, 2 pants
+  MARIO_ACCEL: 0x47,
+  MARIO_BARCODE: 0x49,
+  MARIO_PANTS: 0x4a,
 };
-const MOTORS = new Set([IO.MOTOR, IO.TRAIN_MOTOR, IO.BOOST_MOTOR, IO.MOVE_HUB_MOTOR, IO.TECHNIC_L, IO.TECHNIC_XL, IO.SPIKE_M, IO.SPIKE_L, IO.SPIKE_S, IO.TECHNIC_M_GREY, IO.TECHNIC_L_GREY]);
+const MOTORS = new Set([IO.MOTOR, IO.TRAIN_MOTOR, IO.DUPLO_MOTOR, IO.BOOST_MOTOR, IO.MOVE_HUB_MOTOR, IO.TECHNIC_L, IO.TECHNIC_XL, IO.SPIKE_M, IO.SPIKE_L, IO.SPIKE_S, IO.TECHNIC_M_GREY, IO.TECHNIC_L_GREY]);
 const TACHO_MOTORS = new Set([IO.BOOST_MOTOR, IO.MOVE_HUB_MOTOR, IO.TECHNIC_L, IO.TECHNIC_XL, IO.SPIKE_M, IO.SPIKE_L, IO.SPIKE_S, IO.TECHNIC_M_GREY, IO.TECHNIC_L_GREY]);
 export const isMotor = (io) => MOTORS.has(io);
 export const hasTacho = (io) => TACHO_MOTORS.has(io);
@@ -97,6 +109,8 @@ export const REQ = {
     message(MSG.PORT_OUTPUT, [port, 0x11, 0x0b, ...int32(Math.abs(degrees)), clamp(speed, -100, 100) & 0xff, 100, end, 0]),
   presetEncoder: (port, position = 0) => message(MSG.PORT_OUTPUT, [port, 0x11, 0x51, MOTOR_POS_MODE, ...int32(position)]),
   // hub light: port 0x32 on hubs, 0x34 on the remote; mode 0 = LEGO color number
+  // Write Direct Mode Data: a device's output mode (the DUPLO speaker)
+  direct: (port, mode, data) => message(MSG.PORT_OUTPUT, [port, 0x11, 0x51, mode, ...data]),
   ledColor: (color, port = 0x32) => message(MSG.PORT_OUTPUT, [port, 0x11, 0x51, 0x00, color]),
   switchOff: () => message(MSG.HUB_ACTION, [0x01]),
 };
@@ -240,7 +254,9 @@ export class PoweredUpHub {
         const d = this.devices.get(p[0]);
         if (!d) break;
         if (hasTacho(d.io) && d.mode === MOTOR_POS_MODE && p.length >= 5) d.position = dv.getInt32(1, true);
+        else if (d.io === IO.TECHNIC_HUB_TILT && p.length >= 7) d.tilt = { yaw: -dv.getInt16(1, true), pitch: dv.getInt16(3, true), roll: dv.getInt16(5, true) };
         else d.value = p[1];
+        d.raw = p.slice(1); // the whole value, for devices with several numbers (Mario)
         break;
       }
       case MSG.PORT_INPUT_FORMAT: {
@@ -306,6 +322,14 @@ export class PoweredUpHub {
     }
     // positions of the motors with rotation sensors
     for (const [port, d] of this.devices) if (hasTacho(d.io)) await this._subscribe(port, MOTOR_POS_MODE);
+    // the Technic Hub's tilt sensor: heading and rollover (stores/drive.js gyro assist)
+    for (const [port, d] of this.devices) if (d.io === IO.TECHNIC_HUB_TILT) await this._subscribe(port, 0, 1);
+  }
+
+  /** The hub's own tilt sensor: { yaw, pitch, roll } in degrees, or null (only the Technic Hub has one). */
+  get tilt() {
+    for (const d of this.devices.values()) if (d.io === IO.TECHNIC_HUB_TILT) return d.tilt ?? null;
+    return null;
   }
 
   async _subscribe(port, mode) {
@@ -444,7 +468,8 @@ export class Lwp3Sim {
       if (old) Object.assign(SimTransport.brick.robot, old.robot);
     }
     this.world = SimTransport.brick;
-    this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
+    const right = systemType === 0x20 ? 0 : 1; // the DUPLO train has one motor
+    this.world.drive = { ...this.world.drive, left: 0, right, dirLeft: 1, dirRight: 1, synced: null };
   }
 
   /** Remote: a button event on a side (0 left, 1 right), as the real one sends it. */
@@ -485,6 +510,11 @@ export class Lwp3Sim {
         break;
       case MSG.PORT_OUTPUT: {
         const port = p[0];
+        if (this.io(port) === IO.DUPLO_SPEAKER) {
+          this.sound = p[4];
+          out.push(message(MSG.PORT_OUTPUT_FEEDBACK, [port, 0x0a]));
+          break;
+        }
         if (this.io(port) === IO.RGB_LIGHT) {
           this.light = p[4];
           out.push(message(MSG.PORT_OUTPUT_FEEDBACK, [port, 0x0a]));
@@ -529,6 +559,12 @@ export class Lwp3Sim {
     for (const [port, mode] of this.subs) {
       const io = this.io(port);
       if (hasTacho(io) && mode === MOTOR_POS_MODE) out.push(message(MSG.PORT_VALUE, [port, ...int32(Math.round(this.world.motors[port].rot))]));
+      else if (io === IO.TECHNIC_HUB_TILT) {
+        const yaw = Math.round((this.world.robot.heading * 180) / Math.PI);
+        const b = new Uint8Array(6);
+        new DataView(b.buffer).setInt16(0, -yaw, true); // the driver turns the sign back
+        out.push(message(MSG.PORT_VALUE, [port, ...b]));
+      } else if (io === IO.DUPLO_COLOR) out.push(message(MSG.PORT_VALUE, [port, this.world.onLine() ? 9 : 10])); // the line = a red mark
       else if (io === IO.COLOR_DISTANCE) {
         const w = this.world;
         let v = 0;
@@ -545,8 +581,9 @@ export class Lwp3Sim {
 /** Simulated hubs: what is plugged in, as on the LEGO models. */
 const SIM_HUBS = {
   boost: { systemType: 0x40, name: 'Move Hub (sim)', devices: [[0, IO.MOVE_HUB_MOTOR], [1, IO.MOVE_HUB_MOTOR], [2, IO.COLOR_DISTANCE], [3, IO.BOOST_MOTOR], [0x32, IO.RGB_LIGHT], [0x3a, IO.TILT]] },
-  technichub: { systemType: 0x80, name: 'Technic Hub (sim)', devices: [[0, IO.TECHNIC_L], [1, IO.TECHNIC_L], [2, IO.COLOR_DISTANCE], [3, IO.TECHNIC_L], [0x32, IO.RGB_LIGHT]] },
+  technichub: { systemType: 0x80, name: 'Technic Hub (sim)', devices: [[0, IO.TECHNIC_L], [1, IO.TECHNIC_L], [2, IO.COLOR_DISTANCE], [3, IO.TECHNIC_L], [0x32, IO.RGB_LIGHT], [0x63, IO.TECHNIC_HUB_TILT]] },
   remote: { systemType: 0x42, name: 'Handset (sim)', devices: [[0, IO.REMOTE_BUTTON], [1, IO.REMOTE_BUTTON], [0x34, IO.RGB_LIGHT]] },
+  duplotrain: { systemType: 0x20, name: 'DUPLO Train (sim)', devices: [[0, IO.DUPLO_MOTOR], [1, IO.DUPLO_SPEAKER], [0x11, IO.RGB_LIGHT], [0x12, IO.DUPLO_COLOR], [0x13, IO.DUPLO_SPEEDOMETER]] },
   cityhub: { systemType: 0x41, name: 'City Hub (sim)', devices: [[0, IO.TRAIN_MOTOR], [1, IO.TRAIN_MOTOR], [0x32, IO.RGB_LIGHT]] },
 };
 
@@ -605,6 +642,9 @@ export class TechnicSimTransport extends Lwp3SimTransport {
 }
 export class CitySimTransport extends Lwp3SimTransport {
   static hub = 'cityhub';
+}
+export class DuploSimTransport extends Lwp3SimTransport {
+  static hub = 'duplotrain';
 }
 export class RemoteSimTransport extends Lwp3SimTransport {
   static hub = 'remote';

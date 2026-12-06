@@ -7,7 +7,7 @@
         <q-chip v-if="conn.battery" dense :icon="conn.battery.icon" class="q-ml-xs">{{ conn.battery.short }}</q-chip>
         <q-chip v-if="!conn.connected" dense color="negative" text-color="white" icon="link_off">{{ $t('common.notConnected') }}</q-chip>
         <q-space />
-        <SticksToggle dense :swap-one="landscape" class="q-mr-sm" />
+        <SticksToggle v-if="!drive.robot.train" dense :swap-one="landscape" class="q-mr-sm" />
         <q-btn
           v-if="tiltAvailable"
           flat
@@ -47,7 +47,7 @@
       <div v-else class="body" :class="{ swap: landscape && drive.settings.sticksSwap }">
         <div class="stick-area">
           <TwinSticks v-if="twin" :size="twinSize" />
-          <Joystick v-else :deadzone="drive.settings.deadzone" :size="stickSize" @move="(x, y) => drive.setInput('joystick', x, y)" />
+          <Joystick v-else :axis="drive.robot.train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="stickSize" @move="(x, y) => drive.setInput('joystick', x, y)" />
           <div v-if="drive.settings.tilt" class="text-caption text-grey q-mt-sm text-center">
             {{ $t('drive.tiltHint') }}
           </div>
@@ -95,7 +95,7 @@ const stickSize = computed(() => {
   const s = landscape.value ? Math.min(h - 24, w * 0.5) : Math.min(w - 32, h * 0.55);
   return Math.max(180, Math.round(s));
 });
-const twin = computed(() => drive.settings.sticks === 'two');
+const twin = computed(() => drive.settings.sticks === 'two' && !drive.robot.train);
 // two sticks: in landscape each takes about a third of the width; in portrait they share a row
 const twinSize = computed(() => {
   const w = $q.screen.width;

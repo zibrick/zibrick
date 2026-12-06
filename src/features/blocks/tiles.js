@@ -42,13 +42,13 @@ export const TILES = {
     blocks: (t) => ({ type: 'nxt_drive_rot', fields: { DIR: '-1' }, inputs: { ROT: num(t.secs), SPEED: num(SPEEDS[t.speed]) } }),
   },
   left: {
-    icon: 'turn_left', cat: 'move', needs: 'motors',
+    icon: 'turn_left', cat: 'move', needs: 'turn',
     params: [{ key: 'n', kind: 'count', def: 1, min: 1, max: 4 }],
     // n quarter turns
     blocks: (t) => ({ type: 'nxt_turn_deg', fields: { DIR: '-1' }, inputs: { ANGLE: num(90 * t.n), SPEED: num(40) } }),
   },
   right: {
-    icon: 'turn_right', cat: 'move', needs: 'motors',
+    icon: 'turn_right', cat: 'move', needs: 'turn',
     params: [{ key: 'n', kind: 'count', def: 1, min: 1, max: 4 }],
     blocks: (t) => ({ type: 'nxt_turn_deg', fields: { DIR: '1' }, inputs: { ANGLE: num(90 * t.n), SPEED: num(40) } }),
   },

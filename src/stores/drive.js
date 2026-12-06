@@ -41,6 +41,10 @@ export const useDriveStore = defineStore('drive', () => {
     sticksSwap: false,
     // motor wiring found by the connection wizard; overrides the model's ports
     wiring: null, // { left, right, actionMotor, dirLeft, dirRight, steerMotor?, dirSteer? }
+    // smooth start: the speed grows over ~0.8 s instead of at once (always on with turbo)
+    smooth: false,
+    // Technic Hub gyro: hold the heading while the stick points straight (imu)
+    gyroStraight: false,
     // wheel size per robot id, corrected by the user for turns by angle: { [robot]: { wheel, axle } }
     size: {},
   });
@@ -89,6 +93,16 @@ export const useDriveStore = defineStore('drive', () => {
   watch(() => [robot.value.steerMotor, robot.value.dirSteer], (now, old) => {
     if (conn.connected && isCar.value && (now[0] !== old[0] || now[1] !== old[1])) calibrateSteering();
   });
+
+  // turbo (held on the Drive tab): full speed whatever maxSpeed says, with a smooth start
+  const turbo = ref(false);
+  // gyro assist (Technic Hub's tilt sensor): which way the heading turns for a right turn is
+  // learned from the driver's own turns (sign), so it works however the hub is mounted
+  const gyro = reactive({ sign: null, rollover: false, hold: null, holding: false });
+  let gyroLearn = 0;
+  let lastYaw = null;
+  let ramped = { a: 0, b: 0 };
+  const RAMP = 6; // power per tick while speeding up
 
   const inputs = reactive({});
   const out = reactive({ left: 0, right: 0, source: null });
@@ -218,26 +232,71 @@ export const useDriveStore = defineStore('drive', () => {
     }
   }
 
+  const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
+  // speeding up step by step; slowing down and stopping at once
+  const ramp = (target, cur) =>
+    (settings.smooth || turbo.value) && Math.abs(target) > Math.abs(cur) && (cur === 0 || Math.sign(cur) === Math.sign(target))
+      ? cur + Math.sign(target) * Math.min(RAMP, Math.abs(target - cur))
+      : target;
+
+  /** Gyro assist: learn the sign, warn on rollover, hold the heading. Returns the corrected x, or null to stop. */
+  function gyroAssist(x, y) {
+    const tilt = conn.can('imu') ? conn.nxt?.tilt : null;
+    if (!tilt) return x;
+    if (Math.abs(tilt.pitch) > 55 || Math.abs(tilt.roll) > 55) {
+      if (!gyro.rollover) {
+        gyro.rollover = true;
+        navigator.vibrate?.([80, 60, 80]);
+        log.info(t('drive.rollover'));
+        stopAll();
+      }
+      return null;
+    }
+    if (gyro.rollover && Math.abs(tilt.pitch) < 30 && Math.abs(tilt.roll) < 30) gyro.rollover = false;
+    const dz = settings.deadzone;
+    const dyaw = lastYaw == null ? 0 : wrap(tilt.yaw - lastYaw);
+    lastYaw = tilt.yaw;
+    if (Math.abs(x) > 0.4 && Math.abs(dyaw) < 30) {
+      gyroLearn += Math.sign(x) * dyaw;
+      if (Math.abs(gyroLearn) > 30) gyro.sign = Math.sign(gyroLearn);
+    }
+    if (!settings.gyroStraight || !gyro.sign || Math.abs(x) >= dz || Math.abs(y) < dz) {
+      gyro.hold = null;
+      gyro.holding = false;
+      return x;
+    }
+    gyro.hold ??= tilt.yaw;
+    gyro.holding = true;
+    const err = wrap(tilt.yaw - gyro.hold);
+    // a small correction, so a wrongly learned sign can't spin the robot
+    return Math.max(-0.35, Math.min(0.35, -err * gyro.sign * 0.03)) * Math.sign(y) || 0;
+  }
+
   function tick() {
     if (!conn.connected || lockedBy.value) return;
     const inp = strongestInput();
-    const x = settings.invertTurn ? -inp.x : inp.x;
-    const k = settings.maxSpeed / 100;
+    let x = settings.invertTurn ? -inp.x : inp.x;
+    if (robot.value.train) x = 0; // a train only goes forward and back
+    const k = turbo.value ? 1 : settings.maxSpeed / 100;
     out.source = inp.source;
+    x = gyroAssist(x, inp.y);
+    if (x == null) return;
     if (isCar.value) {
       const c = joystickToCar(x, inp.y, settings.deadzone, {
         sideDrive: settings.carSideDrive && inp.source !== 'legoRemote' && inp.source !== 'twinStick',
         independent: inp.source === 'twinStick',
       });
-      const speed = Math.round(c.speed * k);
+      const speed = ramp(Math.round(c.speed * k), ramped.a);
+      ramped = { a: speed, b: 0 };
       if (speed === lastSent.left && c.steer === lastSent.right) return;
       lastSent = { left: speed, right: c.steer };
       setCar(speed, c.steer).catch((e) => log.error(t('log.motorError', { msg: e.message })));
       return;
     }
     let { left, right } = joystickToMotors(x, inp.y, robot.value, settings.deadzone);
-    left = Math.round(left * k);
-    right = Math.round(right * k);
+    left = ramp(Math.round(left * k), ramped.a);
+    right = ramp(Math.round(right * k), ramped.b);
+    ramped = { a: left, b: right };
     out.source = inp.source;
     if (left === lastSent.left && right === lastSent.right) {
       out.left = left;
@@ -263,6 +322,7 @@ export const useDriveStore = defineStore('drive', () => {
     releaseAllInputs();
     events.emit('stop');
     lastSent = { left: 0, right: 0 };
+    ramped = { a: 0, b: 0 };
     out.left = out.right = 0;
     steering.target = null; // the steering motor is off too: send it again next time
     await conn.run((n) => n.stopAllMotors());
@@ -292,10 +352,14 @@ export const useDriveStore = defineStore('drive', () => {
     steering.range = null;
     steering.target = null;
     steering.calibrating = false;
+    Object.assign(gyro, { sign: null, rollover: false, hold: null, holding: false });
+    gyroLearn = 0;
+    lastYaw = null;
+    turbo.value = false;
   });
 
   return {
-    settings, robot, inputs, out, lockedBy, isCar, steering,
+    settings, robot, inputs, out, lockedBy, isCar, steering, turbo, gyro,
     setInput, releaseAllInputs, setTracks, setCar, steerTo, calibrateSteering, action, stopAll, lock,
     onCommand: (fn) => events.on('command', fn),
     onStop: (fn) => events.on('stop', fn),
