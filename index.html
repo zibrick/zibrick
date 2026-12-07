@@ -1,9 +1,20 @@
 <!doctype html>
 <html lang="en" translate="no">
   <head>
-    <title><%= productName %></title>
     <meta charset="utf-8" />
-    <meta name="description" content="<%= productDescription %>" />
+    <title>ZiBrick — drive and program LEGO MINDSTORMS, SPIKE and Technic robots</title>
+    <meta name="description" content="Free web app: drive and program LEGO MINDSTORMS NXT and EV3, SPIKE, BOOST, Technic, WeDo, DUPLO trains, Sphero, ROBOTIS, BuWizz and Xiaomi Mi Robot Builder from Chrome. Blocks, picture tiles for kids, a simulator." />
+    <!-- link previews and search: the app's own address; the site zibrick.com has the details -->
+    <link rel="canonical" href="https://zibrick.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ZiBrick" />
+    <meta property="og:url" content="https://zibrick.app/" />
+    <meta property="og:title" content="ZiBrick — drive and program robot kits in the browser" />
+    <meta property="og:description" content="LEGO MINDSTORMS, SPIKE, Technic, BOOST, DUPLO, WeDo, Sphero, ROBOTIS, BuWizz and Xiaomi Mi Robot Builder in Chrome. Free and open source." />
+    <meta property="og:image" content="https://zibrick.com/img/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="format-detection" content="telephone=no" />
     <!-- no page zoom, like an installed app: a pinch or a double tap next to the joystick used to
          zoom the whole page. Chrome's accessibility setting "Force enable zoom" still works. -->
@@ -46,6 +57,12 @@
   </head>
   <body>
     <!-- quasar:entry-point -->
+    <noscript>
+      <h1>ZiBrick</h1>
+      <p>Drive and program LEGO MINDSTORMS NXT and EV3, SPIKE, BOOST, Technic, WeDo, DUPLO trains, Sphero, ROBOTIS,
+        BuWizz and Xiaomi Mi Robot Builder from the browser. The app needs JavaScript.</p>
+      <p><a href="https://zibrick.com/">About ZiBrick, supported kits and how to connect</a></p>
+    </noscript>
     <!-- splash: the logo builds itself while the app loads. Plain HTML/CSS so it shows before
          the bundle; MainLayout calls window.zibrickSplash.hide() once mounted. The shapes are
          the header logo's (src/layouts/MainLayout.vue) and the icons' (scripts/make-icons.mjs). -->

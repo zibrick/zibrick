@@ -212,10 +212,13 @@ router.isReady().then(() => {
   router.replace({ query: {} });
   window.dispatchEvent(new Event('zibrick-share')); // the Programs tab may be open already
 });
-router.isReady().then(() => {
+// zibrick.app/#/drive?sim=ev3 — the same with that model (kit pages of the site)
+router.isReady().then(async () => {
   if (!('sim' in route.query)) return;
+  const model = route.query.sim;
   router.replace({ query: {} });
-  if (!conn.connected) conn.connect('sim').catch(() => {});
+  if (typeof model === 'string' && model && model !== conn.settings.model) await conn.setModel(model);
+  if (!conn.connected && conn.brick.transports.sim) conn.connect('sim').catch(() => {});
 });
 // the splash screen (index.html) fades out once the layout is on screen
 onMounted(() => window.zibrickSplash?.hide());
