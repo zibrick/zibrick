@@ -3,6 +3,7 @@ import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useDriveStore } from '../stores/drive.js';
 import { useConnectionStore } from '../stores/connection.js';
 import { useLogStore } from '../stores/log.js';
+import { useControlsStore } from '../stores/controls.js';
 
 // Shared status, readable from any component (e.g. the drive panel).
 export const gamepadName = ref(null);
@@ -27,6 +28,8 @@ export function useInputSources() {
   const store = useDriveStore();
   const conn = useConnectionStore();
   const log = useLogStore();
+  // "My remote" on the screen has its own keys and gamepad bindings
+  const controls = useControlsStore();
 
   // ---------- keyboard ----------
   const keys = new Set();
@@ -47,7 +50,7 @@ export function useInputSources() {
     return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
   }
   function onKeyDown(e) {
-    if (!store.settings.keyboard || isTyping(e)) return;
+    if (!store.settings.keyboard || controls.active || isTyping(e)) return;
     if (e.code === 'Space') {
       e.preventDefault();
       if (!e.repeat) actionKeyDownAt = performance.now();
@@ -97,7 +100,7 @@ export function useInputSources() {
   const prevButtons = [];
   function pollGamepad() {
     raf = requestAnimationFrame(pollGamepad);
-    if (!store.settings.gamepad) return;
+    if (!store.settings.gamepad || controls.active) return;
     const pads = navigator.getGamepads?.() ?? [];
     const gp = [...pads].find((p) => p && p.connected);
     if (!gp) {

@@ -19,6 +19,7 @@ import { useFilesStore } from '../stores/files.js';
 import { useMailboxStore } from '../stores/mailbox.js';
 import { useLejosStore } from '../stores/lejos.js';
 import { useProgramStore } from '../stores/program.js';
+import { useControlsStore } from '../stores/controls.js';
 
 export const features = [
   {
@@ -55,6 +56,15 @@ export const features = [
     icon: 'settings',
     component: () => import('./motors/MotorsPanel.vue'),
     stores: [useMotorsStore],
+  },
+  {
+    // "My remote": sliders and buttons for one's own build, on one or several hubs
+    id: 'controls',
+    requires: 'motors',
+    title: 'tabs.controls',
+    icon: 'tune',
+    component: () => import('./controls/ControlsPanel.vue'),
+    stores: [useControlsStore],
   },
   {
     id: 'sensors',

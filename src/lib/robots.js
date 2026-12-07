@@ -255,6 +255,31 @@ registerRobot('dreambase', {
   action: (client, { long }) => beep(client, long),
 });
 
+// BuWizz: ports 1 and 2 drive; a tank base, or a car with the steering motor on port 3 (a Powered
+// Up motor with a rotation sensor, found by the end stops like on a Technic Hub). Action: a turn
+// of the motor on port 4 (back with a long press). Not tried on a real BuWizz; sizes are guesses.
+const turnMotor = (client, { long, robot }) => robot.actionMotor != null && client.setMotor(robot.actionMotor, long ? -80 : 80, 180);
+registerRobot('buwizzbase', {
+  title: 'robots.buwizzbase',
+  brick: 'buwizz3',
+  left: 0, right: 1, actionMotor: 3,
+  wheel: 6.0,
+  action: turnMotor,
+});
+registerRobot('buwizzcar', {
+  title: 'robots.buwizzcar',
+  brick: 'buwizz3',
+  left: 0, right: 1, steerMotor: 2, actionMotor: 3,
+  wheel: 8.0, turnRadius: 60,
+  action: turnMotor,
+});
+registerRobot('buwizz2base', {
+  title: 'robots.buwizzbase',
+  brick: 'buwizz2',
+  left: 0, right: 1, actionMotor: 2,
+  action: (client, { long, robot }) => client.setMotor(robot.actionMotor, long ? -80 : 80, 180),
+});
+
 // Cars with steering (Technic CONTROL+ sets): the drive motors turn together, the steering
 // motor turns the front wheels; the wiring wizard sets other ports. The Audi's ports (A, B
 // drive, D steering) were checked on a real 42160; the wheel size and turning radius are guesses.

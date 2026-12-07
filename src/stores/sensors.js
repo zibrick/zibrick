@@ -6,6 +6,7 @@ import { useConnectionStore } from './connection.js';
 import { useLogStore } from './log.js';
 
 const HISTORY = 120;
+const TIMELINE_MS = 120000; // the chart keeps the last 2 minutes
 
 export const useSensorsStore = defineStore('sensors', () => {
   const conn = useConnectionStore();
@@ -16,6 +17,13 @@ export const useSensorsStore = defineStore('sensors', () => {
   settings.byModel ??= {};
   const values = reactive([]);
   const history = reactive([]);
+  // every polling round: { t (ms), v: [value per port or null] }, for the chart and CSV
+  const timeline = reactive([]);
+  function pushTimeline() {
+    const t = performance.now();
+    timeline.push({ t, v: values.map((x) => (x && typeof x.value === 'number' ? x.value : null)) });
+    while (timeline.length && t - timeline[0].t > TIMELINE_MS) timeline.shift();
+  }
   const watchers = ref(0);
   let model = null;
 
@@ -32,6 +40,7 @@ export const useSensorsStore = defineStore('sensors', () => {
       settings.ports = Array.from({ length: n }, (_, p) => (allowed(settings.ports[p]) ? settings.ports[p] : 'none'));
       values.splice(0, values.length, ...Array(n).fill(null));
       history.splice(0, history.length, ...Array.from({ length: n }, () => []));
+      timeline.splice(0);
     },
     { immediate: true },
   );
@@ -48,6 +57,7 @@ export const useSensorsStore = defineStore('sensors', () => {
     settings.ports[port] = allowed(driverId) ? driverId : 'none';
     values[port] = null;
     history[port].splice(0);
+    for (const r of timeline) r.v[port] = null;
     await conn.run((n) => driver(settings.ports[port]).configure(n, port));
   }
 
@@ -70,6 +80,7 @@ export const useSensorsStore = defineStore('sensors', () => {
     enabled: () => watchers.value > 0 && conn.can('sensors') && settings.ports.some((p) => p !== 'none'),
     async run() {
       for (let p = 0; p < settings.ports.length; p++) if (settings.ports[p] !== 'none') await read(p);
+      pushTimeline();
     },
   });
 
@@ -112,5 +123,5 @@ export const useSensorsStore = defineStore('sensors', () => {
     return () => watchers.value--;
   }
 
-  return { settings, values, history, allowed, label, configure, read, detect, watch };
+  return { settings, values, history, timeline, allowed, label, configure, read, detect, watch };
 });

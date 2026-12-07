@@ -21,6 +21,8 @@ const WAKE = {
   spheroMini: 'help.wakeSphero',
   spheroBolt: 'help.wakeSphero',
   spheroSprk: 'help.wakeSphero',
+  buwizz3: 'help.wakeBuwizz',
+  buwizz2: 'help.wakeBuwizz',
 };
 
 const SERIAL = {

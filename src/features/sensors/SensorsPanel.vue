@@ -63,12 +63,11 @@
       </div>
     </div>
 
+    <SensorChart />
+
     <div class="row items-center q-gutter-md q-mt-md">
       <div>{{ $t('sensors.pollPeriod', { v: sensors.settings.pollMs }) }}</div>
       <q-slider v-model="sensors.settings.pollMs" :min="50" :max="2000" :step="50" style="max-width: 300px" />
-      <q-btn flat icon="download" label="CSV" :disable="!recorded.length" @click="exportCsv" />
-      <q-toggle v-model="recording" :label="$t('sensors.record')" />
-      <span v-if="recorded.length" class="text-caption">{{ $t('sensors.rows', recorded.length) }}</span>
     </div>
     <div v-if="conn.can('i2cDetect')" class="text-caption text-grey">
       {{ $t('sensors.hint') }}
@@ -77,7 +76,7 @@
 </template>
 
 <script setup>
-import { ref, watch, computed } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { tr } from '@/i18n/index.js';
@@ -87,9 +86,9 @@ import { useKitStore } from '../../stores/kit.js';
 import { KITS, kitsFor } from '../../lib/kits.js';
 import { useWiringWizard } from '@/composables/useWiringWizard.js';
 import { useConnectionStore } from '../../stores/connection.js';
-import { saveBlob } from '../../stores/files.js';
 import { useWhileMounted } from '../../composables/useWhileMounted.js';
 import Sparkline from '../../components/common/Sparkline.vue';
+import SensorChart from './SensorChart.vue';
 
 const sensors = useSensorsStore();
 const conn = useConnectionStore();
@@ -119,23 +118,6 @@ function calibrate(port, which) {
 
 function setSensor(port, key) {
   sensors.configure(port, key);
-}
-
-// CSV recording of all sensor values
-const recording = ref(false);
-const recorded = ref([]);
-watch(
-  () => sensors.values.map((v) => v?.value),
-  (vals) => {
-    if (recording.value) recorded.value.push([new Date().toISOString(), ...vals]);
-  },
-);
-watch(recording, (on) => on && (recorded.value = []));
-
-function exportCsv() {
-  const head = ['time', ...sensors.settings.ports.map((id, p) => `port${portName(conn.brick, p)}_${id}`)];
-  const csv = [head, ...recorded.value].map((r) => r.map((v) => v ?? '').join(',')).join('\n');
-  saveBlob('nxt-sensors.csv', csv, 'text/csv');
 }
 
 useWhileMounted(() => sensors.watch());

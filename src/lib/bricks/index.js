@@ -12,3 +12,4 @@ import './wedo1.js';
 import './wedo2.js';
 import './sphero.js';
 import './robotis.js';
+import './buwizz.js';

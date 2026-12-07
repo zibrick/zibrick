@@ -98,6 +98,7 @@ export const FAMILIES = {
   xiaomi: 'Xiaomi',
   sphero: 'Sphero',
   robotis: 'ROBOTIS',
+  buwizz: 'BuWizz',
 };
 
 export function registerBrick(id, def) {

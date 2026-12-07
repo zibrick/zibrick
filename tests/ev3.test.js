@@ -98,7 +98,7 @@ describe('EV3 in the UI', () => {
   it('has every tab but mailbox, and the gyro/infrared blocks', async () => {
     await applyBlocklyLocale('en');
     const can = (n) => brickHas(BRICKS.ev3, n);
-    expect(featuresFor(can).map((f) => f.id)).toEqual(['drive', 'blocks', 'test', 'motors', 'sensors', 'sound', 'files', 'brick']);
+    expect(featuresFor(can).map((f) => f.id)).toEqual(['drive', 'blocks', 'test', 'motors', 'controls', 'sensors', 'sound', 'files', 'brick']);
     const types = toolbox({ can }).contents.flatMap((c) => (c.contents ?? []).map((b) => b.type));
     for (const b of ['nxt_gyro', 'nxt_infrared', 'nxt_motor_rotate', 'nxt_tone', 'nxt_color_is']) expect(types).toContain(b);
     for (const b of ['nxt_mail_send', 'nxt_sound_file', 'nxt_play_sound']) expect(types).not.toContain(b);

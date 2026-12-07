@@ -46,8 +46,8 @@ describe('UI follows the model (nothing it cannot do)', () => {
   it('NXT keeps every tab, a smaller model loses the ones it cannot use', () => {
     registerBrick('toy', TOY);
     const ids = (b) => featuresFor((need) => brickHas(BRICKS[b], need)).map((f) => f.id);
-    expect(ids('nxt')).toEqual(['drive', 'blocks', 'test', 'motors', 'sensors', 'sound', 'files', 'mailbox', 'brick']);
-    expect(ids('toy')).toEqual(['drive', 'blocks', 'test', 'motors', 'sensors', 'brick']);
+    expect(ids('nxt')).toEqual(['drive', 'blocks', 'test', 'motors', 'controls', 'sensors', 'sound', 'files', 'mailbox', 'brick']);
+    expect(ids('toy')).toEqual(['drive', 'blocks', 'test', 'motors', 'controls', 'sensors', 'brick']);
   });
 
   it('toolbox drops blocks and emptied categories', async () => {
@@ -152,7 +152,7 @@ describe('Mi Robot Builder', async () => {
 
   it('shows only what the Rover can do', () => {
     const can = (need) => brickHas(BRICKS.mirobot, need);
-    expect(featuresFor(can).map((f) => f.id)).toEqual(['drive', 'blocks', 'test', 'motors', 'sound', 'brick']);
+    expect(featuresFor(can).map((f) => f.id)).toEqual(['drive', 'blocks', 'test', 'motors', 'controls', 'sound', 'brick']);
     expect(robotsFor('mirobot')).toEqual(['mirover', 'mibalance', 'custom']);
     const types = blockTypes(toolbox({ can }));
     expect(types).toContain('nxt_play_sound');

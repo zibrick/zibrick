@@ -19,6 +19,7 @@ Drive and program robot construction kits straight from the browser — no insta
 | LEGO® Education WeDo 1.0 (USB hub 9581) | 🧪 beta: live driving, motors, motion and tilt sensor | USB (WebHID) |
 | Sphero Mini, BOLT, SPRK+ | 🧪 beta: live driving, light color | Bluetooth LE (Web Bluetooth) |
 | ROBOTIS DREAM II (CM-150 / CM-151) | 🧪 beta: live driving, geared motors, touch and ultrasonic sensor | USB cable or BT-210 (Web Serial) |
+| BuWizz 3.0 Pro, BuWizz 2.0 | 🧪 beta: live driving; on 3.0 Powered Up motors with rotation sensors (cars with steering) | Bluetooth LE (Web Bluetooth) |
 
 The LEGO Powered Up remote (88010) can drive any of these robots: connect it on the Drive tab.
 
@@ -32,11 +33,13 @@ Questions, ideas and "it works with my robot" go to [Discussions](https://github
 ## Features
 
 - **Drive** with an on-screen joystick, keyboard, gamepad or by tilting the phone; full-screen remote; macros.
+- **My remote** for your own build: sliders, buttons, switches and positions for any motor, on several hubs at once;
+  keys and gamepad bindings; save a remote to a file.
 - **Program** with blocks (Blockly, Scratch-like): motors, sensors, sound, speech, loops, variables, functions.
   An icon mode for children who can't read yet. Programs run in the browser and highlight the current block.
 - **Test** screen and a **"What goes where?"** wizard: spin each motor, check each sensor, the app learns
   which wheel is which.
-- Motors, sensors (live graphs, CSV), sound (piano, melodies), files and programs on the brick, messages (NXT).
+- Motors, sensors (charts over time, CSV), sound (piano, melodies), files and programs on the brick, messages (NXT).
 - A **simulator** for every kit, so you can try everything without a robot.
 - English, Russian and Lithuanian; phone, tablet and desktop layouts; installs as a PWA and works without internet.
 
