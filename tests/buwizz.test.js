@@ -5,12 +5,14 @@ import { SimTransport } from '../src/lib/simulator.js';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 describe('BuWizz protocol', () => {
-  it('BuWizz 3 motor frame: 0x31, four int32 LE, two int8, two zeros', () => {
+  it('BuWizz 3 motor frame: 0x31, four int32 LE, two int8, brake flags, LUT', () => {
     const b = REQ.bw3Motors([127, -127, 0, 1, -64, 64]);
     expect(b.length).toBe(21);
     expect(Array.from(b.slice(0, 9))).toEqual([0x31, 127, 0, 0, 0, 0x81, 0xff, 0xff, 0xff]);
     expect(b[13]).toBe(1);
-    expect([b[17], b[18], b[19], b[20]]).toEqual([0xc0, 64, 0, 0]);
+    expect([b[17], b[18], b[19], b[20]]).toEqual([0xc0, 64, 0b000100, 0]); // port 3 stopped: brake
+    expect(REQ.bw3Motors([0, 0, 0, 0, 0, 0])[19]).toBe(0b111111);
+    expect(Array.from(REQ.bw3Watchdog(2))).toEqual([0x35, 2]);
     expect(Array.from(REQ.bw3ResetRamps())).toEqual([0x33, ...Array(12).fill(0)]);
     expect(Array.from(REQ.bw3Modes())).toEqual([0x50, 0x10, 0x10, 0x10, 0x10]);
   });
@@ -19,9 +21,9 @@ describe('BuWizz protocol', () => {
     expect([pwm(100), pwm(-100), pwm(50), pwm(0), pwm(300)]).toEqual([127, -127, 64, 0, 127]);
   });
 
-  it('BuWizz 2 frame, halved values, swapped channels', () => {
-    expect(Array.from(REQ.bw2Motors([127, -127, 10, 0]))).toEqual([0x10, 63, 0xc1, 5, 0, 0]);
-    expect(Array.from(REQ.bw2Motors([127, -127, 10, 0], true))).toEqual([0x10, 0xc1, 63, 0, 5, 0]);
+  it('BuWizz 2 frame, full range, brake flags, swapped channels', () => {
+    expect(Array.from(REQ.bw2Motors([127, -127, 10, 0]))).toEqual([0x10, 127, 0x81, 10, 0, 0b1000]);
+    expect(Array.from(REQ.bw2Motors([127, -127, 10, 0], true))).toEqual([0x10, 0x81, 127, 0, 10, 0b0100]);
     expect(Array.from(REQ.bw2Level(2))).toEqual([0x11, 2]);
   });
 
@@ -66,7 +68,7 @@ describe('BuWizz on the simulator', () => {
     const hub = new BuWizz(tr, { version: 2 });
     await hub.connect();
     await hub.setMotor(1, 100);
-    expect(tr.world.motors[1].power).toBe(99); // sent halved: 63 × 2 = 126 of 127
+    expect(tr.world.motors[1].power).toBe(100);
     expect(await hub.getBatteryPct()).toBe(89);
     await expect(hub.setMotor(4, 50)).rejects.toThrow();
     await hub.disconnect();

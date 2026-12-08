@@ -65,6 +65,7 @@ export default {
     "speak": "Kalbėti garsiai",
     "speakHint": "Blokas „sakyti“ ištaria tekstą garsiai",
     "start": "Pradėti",
+    "toBrick": "Įrašyti į bloką",
     "turnRadius": "Posūkio spindulys",
     "wheelAxle": "Tarp ratų",
     "wheelDiameter": "Rato skersmuo",
@@ -474,6 +475,30 @@ export default {
     "sendHint": "Programa bloke skaito pašto dėžutę 1–10 (NXT-G blokas „Bluetooth: gauti“, NXC <code>ReceiveMessage</code>).",
     "sendTitle": "Siųsti į programą"
   },
+  "match": {
+    "addScore": "Pridėti taškus",
+    "addTeam": "Pridėti komandą",
+    "countdown": "Atgalinis skaičiavimas 3-2-1",
+    "keys": "Tarpas — startas / pauzė, R — iš naujo",
+    "lockOutside": "Robotas važiuoja tik raundo metu",
+    "lockOutsideHint": "Prieš startą ir po pabaigos prie šio įrenginio prijungtas robotas stovi",
+    "owner": "varžybų laikmatis",
+    "pause": "Pauzė",
+    "phase_countdown": "Dėmesio",
+    "phase_idle": "Pasiruošę",
+    "phase_over": "Laikas!",
+    "phase_paused": "Pauzė",
+    "phase_running": "Pirmyn!",
+    "points": "taškai",
+    "removeScore": "Pašalinti šiuos taškus",
+    "removeTeam": "Pašalinti komandą",
+    "reset": "Iš naujo",
+    "resume": "Tęsti",
+    "scores": "Taškai",
+    "start": "Startas",
+    "teamName": "Komandos pavadinimas",
+    "title": "Varžybos"
+  },
   "missions": {
     "again": "Dar kartą",
     "around": {
@@ -651,15 +676,23 @@ export default {
   },
   "share": {
     "action": "Dalintis (nuoroda, QR kodas)",
+    "bigScreen": "QR visame ekrane",
     "broken": "Ši programos nuoroda sugadinta",
+    "classTask": "Užduotis klasei",
     "copied": "Nuoroda nukopijuota",
     "copy": "Kopijuoti nuorodą",
+    "forModel": "Programa skirta {model}.",
     "hint": "Nuskenuokite kodą kitu telefonu arba nusiųskite nuorodą. Visa programa yra nuorodoje: ji niekur neįkeliama.",
     "open": "Pridėti",
+    "openTask": "Užduotis",
     "openText": "Pridėti „{name}“ prie jūsų programų?",
     "openTitle": "Programa iš nuorodos",
     "qr": "QR kodas su programos nuoroda",
+    "sameModel": "Skirta {model}",
+    "scan": "Nuskaitykite telefono ar planšetės kamera",
     "send": "Siųsti",
+    "taskHint": "Bus matoma virš programos visiems, kas atvers nuorodą",
+    "taskText": "Užduotis",
     "text": "ZiBrick programa: {name}",
     "title": "Dalintis „{name}“",
     "tooLong": "Programa per didelė QR kodui: nusiųskite nuorodą."
@@ -768,6 +801,19 @@ export default {
       "using": "Pakreipkite, kad važiuotumėte. A — „Veiksmas“, B — stop."
     },
     "swap": "Sukeisti ašis"
+  },
+  "toBrick": {
+    "car": "automobilio su vairu važiavimas",
+    "connect": "Pirmiausia prijunk NXT.",
+    "continue": "Vis tiek įrašyti",
+    "done": "{name} įrašyta į NXT. Ją galima paleisti be telefono: My Files → Software files → {name} → Run.",
+    "recursion": "funkcija, kuri kviečia pati save",
+    "run": "Paleisti dabar",
+    "sensorConflict": "skirtingi jutikliai viename prievade",
+    "textVariable": "tekstas kintamuosiuose",
+    "title": "Programa bloke",
+    "unsupported": "Šie blokai bloke neveikia ir bus praleisti: {list}",
+    "uploading": "Įrašau {name} į bloką…"
   },
   "trackAction": {
     "brake": "Stabdžių garsas",

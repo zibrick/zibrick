@@ -65,6 +65,7 @@ export default {
     "speak": "Speak aloud",
     "speakHint": "The “say” block speaks the text aloud",
     "start": "Start",
+    "toBrick": "Save to the brick",
     "turnRadius": "Turning radius",
     "wheelAxle": "Between the wheels",
     "wheelDiameter": "Wheel diameter",
@@ -474,6 +475,30 @@ export default {
     "sendHint": "The program on the brick reads mailbox 1–10 (NXT-G “Bluetooth: receive” block, NXC <code>ReceiveMessage</code>).",
     "sendTitle": "Send to the program"
   },
+  "match": {
+    "addScore": "Add points",
+    "addTeam": "Add team",
+    "countdown": "Countdown 3-2-1",
+    "keys": "Space: start / pause, R: reset",
+    "lockOutside": "Robot moves only during the round",
+    "lockOutsideHint": "Before the start and after the end the robot connected to this device stays still",
+    "owner": "competition timer",
+    "pause": "Pause",
+    "phase_countdown": "Get ready",
+    "phase_idle": "Ready",
+    "phase_over": "Time!",
+    "phase_paused": "Pause",
+    "phase_running": "Go!",
+    "points": "points",
+    "removeScore": "Remove these points",
+    "removeTeam": "Remove team",
+    "reset": "Reset",
+    "resume": "Resume",
+    "scores": "Scores",
+    "start": "Start",
+    "teamName": "Team name",
+    "title": "Competition"
+  },
   "missions": {
     "again": "Once more",
     "around": {
@@ -651,15 +676,23 @@ export default {
   },
   "share": {
     "action": "Share (link, QR code)",
+    "bigScreen": "QR on the whole screen",
     "broken": "This program link is broken",
+    "classTask": "Task for a class",
     "copied": "Link copied",
     "copy": "Copy link",
+    "forModel": "The program is for {model}.",
     "hint": "Scan the code with another phone or send the link. The whole program is inside the link: it is not uploaded anywhere.",
     "open": "Add",
+    "openTask": "Task",
     "openText": "Add «{name}» to your programs?",
     "openTitle": "Program from a link",
     "qr": "QR code with the program link",
+    "sameModel": "For {model}",
+    "scan": "Scan with the camera of a phone or tablet",
     "send": "Send",
+    "taskHint": "Shown above the program for everyone who opens the link",
+    "taskText": "Task",
     "text": "A ZiBrick program: {name}",
     "title": "Share «{name}»",
     "tooLong": "The program is too big for a QR code: send the link."
@@ -768,6 +801,19 @@ export default {
       "using": "Tilt to drive. A — Action, B — stop."
     },
     "swap": "Swap axes"
+  },
+  "toBrick": {
+    "car": "driving a car with steering",
+    "connect": "Connect the NXT first.",
+    "continue": "Save anyway",
+    "done": "{name} is on the NXT. It runs without the phone: My Files → Software files → {name} → Run.",
+    "recursion": "a function that calls itself",
+    "run": "Start now",
+    "sensorConflict": "different sensors on one port",
+    "textVariable": "text in variables",
+    "title": "Program on the brick",
+    "unsupported": "These blocks don't work on the brick and are left out: {list}",
+    "uploading": "Saving {name} to the brick…"
   },
   "trackAction": {
     "brake": "Brake sound",

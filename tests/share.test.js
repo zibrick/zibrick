@@ -26,3 +26,19 @@ describe('share link', () => {
     await expect(decodeShare('AAAA')).rejects.toThrow();
   });
 });
+
+describe('task links for a class', () => {
+  it('carry the task text and the model; the stored task of a program is not doubled into the program', async () => {
+    const code = await encodeShare('Square', { blocks: { blocks: [] }, task: 'old' }, { task: '  Drive a square  ', model: 'ev3' });
+    const s = await decodeShare(code);
+    expect(s.task).toBe('Drive a square');
+    expect(s.model).toBe('ev3');
+    expect(s.project.task).toBeUndefined();
+    const plain = await decodeShare(await encodeShare('Square', { blocks: { blocks: [] } }));
+    expect(plain.task).toBe(null);
+    expect(plain.model).toBe(null);
+    // a forged model id is dropped
+    const bad = await decodeShare(await encodeShare('x', { blocks: {} }, { model: '../x' }));
+    expect(bad.model).toBe(null);
+  });
+});

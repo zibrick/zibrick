@@ -109,6 +109,14 @@
       </template>
     </q-banner>
 
+    <q-banner v-if="task && !taskHidden" dense class="task-banner q-mb-sm">
+      <template #avatar><q-icon name="assignment" color="primary" /></template>
+      <div class="task-text">{{ task }}</div>
+      <template #action>
+        <q-btn flat round dense icon="close" :aria-label="$t('common.close')" @click="taskHidden = true" />
+      </template>
+    </q-banner>
+
     <div class="row no-wrap col">
       <div v-show="!tilesMode" ref="blocklyDiv" class="col blockly-host" />
       <div v-if="tilesMode" class="col tiles-host">
@@ -187,6 +195,7 @@ import { useProgramStore } from '../../stores/program.js';
 import { useKitStore } from '../../stores/kit.js';
 import { saveBlob } from '../../stores/files.js';
 import { useConnectionStore } from '../../stores/connection.js';
+import { BRICKS } from '@/lib/bricks/index.js';
 import ProgramSide from './ProgramSide.vue';
 import TileEditor from './TileEditor.vue';
 import { projectToTiles, tilesProject, emptyProgram, emptyLoops } from './tiles.js';
@@ -243,9 +252,19 @@ const tilePorts = computed(() => ({
 }));
 // tiles are compiled through a workspace without a screen
 let headless = null;
+// a task from the teacher's link stays with the program (shown above it)
+function keepTask(json) {
+  const old = program.projects[program.current]?.task;
+  if (old) json.task = old;
+  return json;
+}
+const task = computed(() => program.projects[program.current]?.task ?? null);
+const taskHidden = ref(false);
+watch(() => program.current, () => (taskHidden.value = false));
+
 function saveTiles() {
   if (!tileProgram.value) return;
-  const json = tilesProject(structuredClone(toRaw(tileProgram.value)));
+  const json = keepTask(tilesProject(structuredClone(toRaw(tileProgram.value))));
   program.projects[program.current] = json;
   headless ??= new Blockly.Workspace();
   headless.clear();
@@ -290,12 +309,13 @@ const allActions = [
   { id: 'export', icon: 'download', label: 'blocks.export', run: () => exportProject() },
   { id: 'import', icon: 'upload', label: 'blocks.import', run: () => fileInput.value.click() },
   { id: 'llsp3', icon: 'output', label: 'blocks.exportLego', run: () => exportLego(), spike: true },
+  { id: 'toBrick', icon: 'save_alt', label: 'blocks.toBrick', run: () => saveToBrick(), rxe: true },
   { id: 'share', icon: 'qr_code_2', label: 'share.action', run: () => openShare() },
   { id: 'backup', icon: 'inventory_2', label: 'blocks.backup', run: () => exportAll() },
   { id: 'wheels', icon: 'settings_input_component', label: 'blocks.wheels', run: () => (wheelsOpen.value = true), wheels: true },
 ];
 const labelOf = (a) => (typeof a.label === 'function' ? a.label() : a.label);
-const actions = computed(() => allActions.filter((a) => (!a.wheels || onHub.value || conn.can('tacho')) && (!a.spike || conn.brick.family === 'spike')));
+const actions = computed(() => allActions.filter((a) => (!a.wheels || onHub.value || conn.can('tacho')) && (!a.spike || conn.brick.family === 'spike') && (!a.rxe || conn.can('rxePrograms'))));
 
 // wheel ports for hub programs: stored like the wiring wizard's result
 const wheelsOpen = ref(false);
@@ -344,7 +364,7 @@ function saveNow() {
   if (broken) return;
   if (tilesMode.value) return saveTiles();
   if (!ws || loading) return;
-  program.projects[program.current] = Blockly.serialization.workspaces.save(ws);
+  program.projects[program.current] = keepTask(Blockly.serialization.workspaces.save(ws));
   compileFrom(ws);
 }
 
@@ -529,6 +549,52 @@ async function exportLego() {
   });
 }
 
+// ---- NXT: the program on the brick itself (features/blocks/nxtcode.js) ----
+const REASONS = ['sensorConflict', 'car', 'recursion', 'textVariable'];
+async function saveToBrick() {
+  saveNow();
+  const { compileRxe, rxeName } = await import('./nxtcode.js');
+  const ws = new Blockly.Workspace();
+  let res;
+  try {
+    Blockly.serialization.workspaces.load(program.projects[program.current] ?? {}, ws);
+    const r = drive.robot;
+    res = compileRxe(ws, {
+      left: r.left, right: r.right, dirLeft: r.dirLeft ?? 1, dirRight: r.dirRight ?? 1, wheel: r.wheel, axle: r.axle,
+      actionMotor: r.actionMotor ?? null, car: drive.isCar, lightThreshold: kit.lightThreshold,
+    });
+  } catch (e) {
+    $q.notify({ type: 'negative', message: t('program.error', { msg: e.message }) });
+    return;
+  } finally {
+    ws.dispose();
+  }
+  if (!res.starts) return $q.notify({ message: t('program.noStart') });
+  if (!conn.connected) return $q.notify({ type: 'warning', message: t('toBrick.connect') });
+  if (res.unsupported.length) {
+    const list = res.unsupported.map((u) => (REASONS.includes(u) ? t('toBrick.' + u) : u.replace(/^nxt_/, ''))).join(', ');
+    const go = await new Promise((resolve) =>
+      $q.dialog({ title: t('toBrick.title'), message: t('toBrick.unsupported', { list }), cancel: true, ok: { label: t('toBrick.continue'), flat: true, color: 'primary' } })
+        .onOk(() => resolve(true))
+        .onCancel(() => resolve(false))
+        .onDismiss(() => resolve(false)),
+    );
+    if (!go) return;
+  }
+  const name = rxeName(program.current);
+  const wait = $q.notify({ group: false, timeout: 0, spinner: true, message: t('toBrick.uploading', { name }) });
+  try {
+    await program.uploadRxe(name, res.bytes);
+  } catch (e) {
+    wait();
+    $q.notify({ type: 'negative', message: t('program.error', { msg: e.message }) });
+    return;
+  }
+  wait();
+  $q.dialog({ title: t('toBrick.title'), message: t('toBrick.done', { name }), cancel: { label: t('common.ok'), flat: true }, ok: { label: t('toBrick.run'), color: 'primary', unelevated: true } })
+    .onOk(() => Promise.resolve(conn.nxt?.startProgram(name)).catch((e) => $q.notify({ type: 'negative', message: e.message })));
+}
+
 // ---- share by link / QR (lib/share.js) ----
 const shareOpen = ref(false);
 const shareProject = ref(null);
@@ -550,10 +616,17 @@ async function openPendingShare() {
     return;
   }
   if (!shared.project.blocks && shared.project.tiles) shared.project = tilesProject(shared.project.tiles);
-  $q.dialog({ title: t('share.openTitle'), message: t('share.openText', { name: shared.name }), cancel: { label: t('common.cancel'), flat: true }, ok: { label: t('share.open'), color: 'primary' } }).onOk(() => {
+  const brick = shared.model ? BRICKS[shared.model] : null;
+  const message = [t('share.openText', { name: shared.name }), shared.task, brick && brick !== conn.brick ? t('share.forModel', { model: brick.title }) : null]
+    .filter(Boolean)
+    .join('\n\n');
+  $q.dialog({ title: t(shared.task ? 'share.openTask' : 'share.openTitle'), message, style: 'white-space: pre-line', cancel: { label: t('common.cancel'), flat: true }, ok: { label: t('share.open'), color: 'primary' } }).onOk(async () => {
     clearTimeout(saveTimer);
     saveNow();
+    // the program is for another robot: switch to it unless one is connected right now
+    if (brick && brick !== conn.brick && !conn.connected) await conn.setModel(shared.model);
     const name = freeName(shared.name || t('blocks.defaultProject'));
+    if (shared.task) shared.project.task = shared.task;
     program.projects[name] = shared.project;
     program.current = name;
     if (tilesMode.value && !projectToTiles(shared.project)) program.settings.editor = 'blocks';
@@ -748,8 +821,13 @@ onBeforeUnmount(() => {
   height: min(55dvh, 520px);
   padding-bottom: calc(8px + env(safe-area-inset-bottom));
 }
-.backup-banner {
+.backup-banner,
+.task-banner {
   border: 1px solid var(--q-primary);
   background: var(--accent-soft);
+}
+.task-text {
+  white-space: pre-line;
+  font-size: 1.1em;
 }
 </style>

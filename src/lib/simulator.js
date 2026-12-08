@@ -6,6 +6,7 @@
 // sensor), touch bumper, file system, mailboxes, battery.
 import { CMD, REPLY } from './nxt.js';
 import { t } from '../i18n/index.js';
+import { RxeVm, OUT, IN, SYS } from './rxe.js';
 
 const enc = (s, size) => {
   const out = new Uint8Array(size);
@@ -65,6 +66,7 @@ export class SimBrick {
   }
   stop() {
     clearInterval(this._timer);
+    this.endProgram();
   }
 
   // ---------- physics ----------
@@ -207,6 +209,115 @@ export class SimBrick {
     return { raw, normalized: raw, scaled };
   }
 
+  // ---------- programs on the brick ----------
+  /** Start a file: an .rxe made by the block compiler runs in the VM against this simulated brick. */
+  runProgram(name) {
+    this.endProgram();
+    this.program = name;
+    this.screen = [];
+    this.programError = null;
+    let vm;
+    try {
+      vm = new RxeVm(this.files.get(name), this._vmIo());
+    } catch {
+      return; // not a program this VM understands (the demo files): it just "runs" until stopped
+    }
+    this._vmStart = performance.now();
+    this._vmTimer = setInterval(() => {
+      try {
+        if (!vm.run(3000)) this.endProgram();
+      } catch (e) {
+        this.programError = e.message;
+        this.endProgram();
+      }
+    }, 5);
+  }
+
+  /** The program ends: the brick resets its motors, like the firmware does. */
+  endProgram() {
+    if (this._vmTimer) {
+      clearInterval(this._vmTimer);
+      this._vmTimer = null;
+      for (const mo of this.motors) Object.assign(mo, { power: 0, mode: 0, run: 0, limit: 0 });
+    }
+    this.program = null;
+  }
+
+  _vmIo() {
+    const pend = this.motors.map(() => ({}));
+    const NAMES = { [OUT.SPEED]: 'power', [OUT.MODE]: 'mode', [OUT.REG_MODE]: 'reg', [OUT.TURN_RATIO]: 'turn', [OUT.RUN_STATE]: 'run', [OUT.TACH_LIMIT]: 'limit' };
+    return {
+      tick: () => Math.round(performance.now() - this._vmStart),
+      setOut: (port, prop, v) => {
+        const mo = this.motors[port];
+        if (!mo) return;
+        if (prop !== OUT.FLAGS) {
+          if (NAMES[prop]) pend[port][NAMES[prop]] = v;
+          return;
+        }
+        if (v & 0x08) mo.tacho = 0;
+        if (v & 0x20) mo.block = 0;
+        if (v & 0x40) mo.rot = 0;
+        if (v & 0x07) {
+          Object.assign(mo, pend[port]);
+          if (v & 0x04) mo.tacho = 0;
+          mo.run = mo.run === 0x20 && mo.power !== 0 ? 0x20 : 0;
+        }
+        pend[port] = {};
+      },
+      getOut: (port, prop) => {
+        const mo = this.motors[port];
+        if (!mo) return 0;
+        const v = { [OUT.RUN_STATE]: mo.run, [OUT.SPEED]: mo.power, [OUT.ACTUAL_SPEED]: mo.run ? mo.power : 0, [OUT.TACH_COUNT]: mo.tacho,
+          [OUT.TACH_LIMIT]: mo.limit, [OUT.BLOCK_TACH_COUNT]: mo.block, [OUT.ROTATION_COUNT]: mo.rot, [OUT.MODE]: mo.mode }[prop];
+        return Math.round(v ?? 0);
+      },
+      setIn: (port, prop, v) => {
+        const inp = this.inputs[port];
+        if (!inp) return;
+        if (prop === IN.TYPE) Object.assign(inp, { type: v, count: 0 });
+        else if (prop === IN.MODE) Object.assign(inp, { mode: v, count: 0 });
+      },
+      getIn: (port, prop) => {
+        if (!this.inputs[port] || prop === IN.INVALID) return 0;
+        const v = this.readInput(port);
+        if (prop === IN.TYPE) return this.inputs[port].type;
+        if (prop === IN.MODE) return this.inputs[port].mode;
+        return prop === IN.SCALED ? v.scaled : prop === IN.NORMRAW ? v.normalized : v.raw;
+      },
+      syscall: (id, a) => {
+        if (id === SYS.SOUND_PLAY_TONE) {
+          this.tones.push({ hz: a.get(1), ms: a.get(2), t: performance.now() });
+          if (this.tones.length > 50) this.tones.shift();
+          this.onchange?.();
+        } else if (id === SYS.DRAW_TEXT) {
+          if (a.get(3) & 1) this.screen = [];
+          this.screen.push({ y: a.get(1)[1], text: a.text(2) });
+          this.onchange?.();
+        } else if (id === SYS.LS_WRITE) {
+          const port = a.get(1);
+          const lowspeed = this.inputs[port]?.type === 0x0a || this.inputs[port]?.type === 0x0b;
+          if (!lowspeed || port !== this.i2cPort) return a.set(0, -32);
+          const reg = a.bytes(2)[1];
+          this.lsBuf[port] = reg === 0x42 ? [this.wallDistance()].slice(0, a.get(3)) : new Array(a.get(3)).fill(0);
+          a.set(0, 0);
+        } else if (id === SYS.LS_CHECK_STATUS) {
+          a.set(2, this.lsBuf[a.get(1)]?.length ?? 0);
+          a.set(0, 0);
+        } else if (id === SYS.LS_READ) {
+          const port = a.get(1);
+          a.setBytes(2, (this.lsBuf[port] ?? []).slice(0, a.get(3)));
+          this.lsBuf[port] = [];
+          a.set(0, 0);
+        } else if (id === SYS.RANDOM) a.set(0, Math.floor(Math.random() * 65536) - 32768);
+        else if (id === SYS.SOUND_GET_STATE) {
+          a.set(0, 0);
+          a.set(1, 0);
+        }
+      },
+    };
+  }
+
   // ---------- LCP ----------
   /** Handle one telegram; returns reply bytes or null. */
   handle(m) {
@@ -326,12 +437,12 @@ export class SimBrick {
       case CMD.START_PROGRAM: {
         const name = dec(m, 2, 20);
         if (!this.files.has(name)) status = 0x87;
-        else this.program = name;
+        else this.runProgram(name);
         break;
       }
       case CMD.STOP_PROGRAM:
         if (!this.program) status = 0xec;
-        this.program = null;
+        this.endProgram();
         break;
       case CMD.GET_CURRENT_PROGRAM_NAME:
         if (!this.program) status = 0xec;

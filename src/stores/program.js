@@ -362,10 +362,20 @@ export const useProgramStore = defineStore('program', () => {
     }
   }
 
+  /** NXT: put a compiled program on the brick (it runs there without the phone); start it if asked. */
+  async function uploadRxe(name, bytes, { start = false } = {}) {
+    const n = conn.nxt;
+    if (!n) throw new Error(t('toBrick.connect'));
+    await n.stopProgram?.().catch(() => {});
+    await n.deleteFile(name).catch(() => {}); // the brick refuses to overwrite a file
+    await n.uploadFile(name, bytes);
+    if (start) await n.startProgram(name);
+  }
+
   function stop() {
     if (ctx) ctx.aborted = true;
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
 
-  return { running, output, settings, projects, current, run, stop };
+  return { running, output, settings, projects, current, run, stop, uploadRxe };
 });

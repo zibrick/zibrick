@@ -1,19 +1,23 @@
 // BuWizz (Fortronik): a battery and a Bluetooth LE motor controller in one brick.
 //
+//   Checked against Fortronik's own documents "BuWizz 3 API" v3.22 and "BuWizz 2.0 API" v1.3.
 //   BuWizz 3.0 Pro: 4 Powered Up ports (1–4, motors with rotation sensors) + 2 Power Functions
-//   ports (A, B). Protocol published by Fortronik (BuWizz 3.0 API); the bytes below follow it as
-//   read in PVirie/lego_controller (MIT) and BrickController2 (facts only, no code taken).
+//   ports (A, B).
 //     service 500592d1-74fb-4481-88b3-9919b1676e93, characteristic 50052901-… (write + notify)
-//     0x31 + 4 × int32 LE (ports 1–4, −127..127) + int8 A + int8 B + 2 bytes 0  = 21 bytes
-//     0x33 + 12 × 0: reset the ramps; 0x50 + 4 port modes (0x10 = default, PWM)
-//     status (notify): [0] 0x01, [1] flags (bits 3–4 battery level 0..3), [2] battery 9 + v·0.05 V,
-//     [22 + 8i]: port i { type u8, speed s8, absolute u16, position int32 LE }
+//     0x31 + 4 × int32 LE (ports 1–4; −127..127 in the default "PU simple PWM" mode) + int8 A + int8 B
+//       + brake flags (bit per port: slow decay, the motor holds) + LUT flags (0)  = 21 bytes
+//     0x33 + 6 ramp-up + 6 ramp-down rates (0 = no ramp); 0x50 + 4 port modes (0x10 = PU simple PWM)
+//     0x34 n: what a timeout does (0 = stop and brake); 0x35 s: connection watchdog, s seconds,
+//       every 0x35 restarts it; when it runs out the BuWizz drops the link and stops the motors
+//     status (notify, ~20 Hz): [0] 0x01, [1] flags (bits 3–4 battery level 0..3), [2] battery 9 + v·0.05 V,
+//     [22 + 8i]: port i { type u8, speed s8, absolute u16, position 32-bit LE }
 //   BuWizz 2.0: 4 Power Functions ports, no rotation sensors.
 //     service 4e050000-74fb-4481-88b3-9919b1676e93, characteristic 000092d1-0000-1000-8000-00805f9b34fb
-//     0x10 + 4 × int8 (−127..127, sent halved as BrickController2 does) + 0; 0x11 n: power level 1..4
-//     status: [0] 0x00, [2] battery 3 + v·0.01 V; a second hardware revision swaps channels 1↔2, 3↔4
-//     (its advertisement ends with 0x1E instead of 0x1B)
-// Not tried on a real BuWizz: the brake byte, units of speed, and any watchdog are unknown.
+//     0x10 + 4 × int8 (−127..127) + brake flags; 0x11 n: power level (0 off after connecting, 1 slow, 2 normal, 3 fast, 4 LDCRS)
+//     status (~25 Hz): [0] 0x00, [2] battery 3 + v·0.01 V; a second hardware revision swaps channels
+//     1↔2, 3↔4 (BrickController2: its advertisement ends with 0x1E instead of 0x1B)
+//   BrickController2 sends BuWizz 2 values halved; the official document gives the full range.
+// Not tried on a real BuWizz.
 import { t } from '../i18n/index.js';
 import { SimBrick, SimTransport } from './simulator.js';
 import { BleTransport, subscribe, writeFast } from './ble.js';
@@ -30,6 +34,13 @@ const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0'
 /** −100..100 % → −127..127 */
 export const pwm = (power) => clamp((clamp(power, -100, 100) * 127) / 100, -127, 127);
 
+/** Brake flags: a stopped port brakes (slow decay) instead of coasting, as a LEGO hub's stop does. */
+const brakes = (values, n) => {
+  let f = 0;
+  for (let i = 0; i < n; i++) if (!values[i]) f |= 1 << i;
+  return f;
+};
+
 export const REQ = {
   bw3Motors(values) {
     const b = new Uint8Array(21);
@@ -38,14 +49,17 @@ export const REQ = {
     for (let i = 0; i < 4; i++) dv.setInt32(1 + i * 4, values[i] ?? 0, true);
     dv.setInt8(17, values[4] ?? 0);
     dv.setInt8(18, values[5] ?? 0);
+    b[19] = brakes(values, 6);
     return b;
   },
   bw3ResetRamps: () => Uint8Array.of(0x33, ...new Array(12).fill(0)),
   bw3Modes: (mode = 0x10) => Uint8Array.of(0x50, mode, mode, mode, mode),
+  bw3Timeout: (config = 0) => Uint8Array.of(0x34, config),
+  bw3Watchdog: (seconds) => Uint8Array.of(0x35, seconds),
   bw2Motors(values, swapped = false) {
     const v = swapped ? [values[1], values[0], values[3], values[2]] : values;
-    const half = (x) => Math.trunc((x ?? 0) / 2) & 0xff;
-    return Uint8Array.of(0x10, half(v[0]), half(v[1]), half(v[2]), half(v[3]), 0);
+    const b = (x) => (x ?? 0) & 0xff;
+    return Uint8Array.of(0x10, b(v[0]), b(v[1]), b(v[2]), b(v[3]), brakes(v, 4));
   },
   bw2Level: (level) => Uint8Array.of(0x11, clamp(level, 1, 4)),
 };
@@ -70,6 +84,7 @@ export function parseBw2Status(b) {
 
 // ---------------------------------------------------------------- client
 
+const WATCHDOG_S = 2;
 const DEG_PER_SEC_AT_100 = 6 * 160; // a guess for turns by degrees on Power Functions ports (no sensor)
 
 export class BuWizz {
@@ -89,6 +104,7 @@ export class BuWizz {
     this._dirty = false;
     this._pumping = null;
     this._firstStatus = null;
+    this._watchdog = null;
   }
 
   _log(dir, bytes) {
@@ -117,7 +133,10 @@ export class BuWizz {
 
   async connect() {
     this.t.onnotify = (b) => this._onNotify(b);
-    this.t.ondisconnect = () => this.ondisconnect?.();
+    this.t.ondisconnect = () => {
+      clearInterval(this._watchdog);
+      this.ondisconnect?.();
+    };
     const first = new Promise((r) => (this._firstStatus = r));
     await this.t.open();
     await Promise.race([first, sleep(2000)]);
@@ -127,6 +146,10 @@ export class BuWizz {
       await sleep(50);
       await this._write(REQ.bw3Modes(0x10));
       await sleep(50);
+      // a frozen page or a lost phone stops the motors: the BuWizz drops the link 2 s after the last 0x35
+      await this._write(REQ.bw3Timeout(0));
+      await this._write(REQ.bw3Watchdog(WATCHDOG_S));
+      this._watchdog = setInterval(() => this._write(REQ.bw3Watchdog(WATCHDOG_S)).catch(() => {}), 700);
     } else {
       await this._write(REQ.bw2Level(2)); // "normal", as BrickController2 starts
     }
@@ -134,6 +157,7 @@ export class BuWizz {
   }
 
   async disconnect() {
+    clearInterval(this._watchdog);
     try {
       await this.stopAllMotors();
     } catch {}
@@ -246,8 +270,8 @@ export class BuWizzBleTransport extends BleTransport {
   requestOptions() {
     const v3 = this.constructor.version === 3;
     const service = v3 ? BW3_SERVICE : BW2_SERVICE;
-    const filters = [{ services: [service] }, { namePrefix: 'BuWizz' }];
-    if (!v3) filters.push({ manufacturerData: [{ companyIdentifier: FORTRONIK, dataPrefix: Uint8Array.of(0x42, 0x57) }] });
+    // the name can be changed by the owner; the manufacturer data "BW" stays (both API documents)
+    const filters = [{ services: [service] }, { namePrefix: 'BuWizz' }, { manufacturerData: [{ companyIdentifier: FORTRONIK, dataPrefix: Uint8Array.of(0x42, 0x57) }] }];
     return { filters, optionalServices: [service] };
   }
 
@@ -350,7 +374,7 @@ export class BuWizzSimTransport {
       set(5, dv.getInt8(18));
     } else if (bytes[0] === 0x10) {
       const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      for (let i = 0; i < 4; i++) set(i, dv.getInt8(1 + i) * 2);
+      for (let i = 0; i < 4; i++) set(i, dv.getInt8(1 + i));
     }
   }
 

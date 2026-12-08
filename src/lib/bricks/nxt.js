@@ -16,5 +16,5 @@ registerBrick('nxt', {
   programExt: ['rxe', 'nxj', 'rpg', 'rtm'],
   sensors: ['none', 'touch', 'touchCount', 'lightActive', 'lightAmbient', 'soundDb', 'soundDba',
     'colorFull', 'colorRed', 'colorGreen', 'colorBlue', 'colorAmbient', 'temperature', 'raw', 'ultrasonic'],
-  features: ['motors', 'tacho', 'sensors', 'tone', 'battery', 'soundFiles', 'files', 'programs', 'mailbox', 'rename', 'lejos', 'i2cDetect'],
+  features: ['motors', 'tacho', 'sensors', 'tone', 'battery', 'soundFiles', 'files', 'programs', 'mailbox', 'rename', 'lejos', 'i2cDetect', 'rxePrograms'],
 });

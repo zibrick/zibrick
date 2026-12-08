@@ -55,15 +55,25 @@ const fromB64url = (text) => {
   return Uint8Array.from(s, (c) => c.charCodeAt(0));
 };
 
-/** { name, project } → the code that goes into the link */
-export async function encodeShare(name, project) {
+export const TASK_MAX = 600;
+const MODEL_ID = /^[A-Za-z0-9]{1,40}$/;
+
+/**
+ * { name, project } → the code that goes into the link. A task for a class adds
+ * { task: text shown above the program, model: brick model id the program is for }.
+ */
+export async function encodeShare(name, project, { task, model } = {}) {
   // a program of tiles: the tiles are enough, the blocks are made from them again (tilesProject)
-  const p = project.tiles?.rows ? { tiles: project.tiles } : project;
-  const data = new TextEncoder().encode(JSON.stringify({ v: 1, n: name, p: slim(p) }));
+  const { task: _old, ...rest } = project;
+  const p = rest.tiles?.rows ? { tiles: rest.tiles } : rest;
+  const obj = { v: 1, n: name, p: slim(p) };
+  if (task?.trim()) obj.t = task.trim().slice(0, TASK_MAX);
+  if (model && MODEL_ID.test(model)) obj.m = model;
+  const data = new TextEncoder().encode(JSON.stringify(obj));
   return toB64url(await pipe(data, new CompressionStream('deflate-raw')));
 }
 
-/** the link's code → { name, project }; throws on a broken link. A tiles-only project has no `blocks`: build them with tilesProject. */
+/** the link's code → { name, project, task, model }; throws on a broken link. A tiles-only project has no `blocks`: build them with tilesProject. */
 export async function decodeShare(code) {
   const data = await inflate(fromB64url(code), SHARE_MAX);
   const obj = JSON.parse(new TextDecoder().decode(data));
@@ -74,7 +84,9 @@ export async function decodeShare(code) {
     const walk = (tiles) => tiles?.forEach((t) => ((t.id = `s${next++}`), walk(t.body)));
     walk(row);
   }
-  return { name: obj.n.slice(0, 80), project: obj.p };
+  const task = typeof obj.t === 'string' && obj.t.trim() ? obj.t.trim().slice(0, TASK_MAX) : null;
+  const model = typeof obj.m === 'string' && MODEL_ID.test(obj.m) ? obj.m : null;
+  return { name: obj.n.slice(0, 80), project: obj.p, task, model };
 }
 
 /** the full link for this app */

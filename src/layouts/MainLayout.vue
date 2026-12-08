@@ -19,6 +19,7 @@
           <q-tooltip>{{ $t('pwa.offline') }}</q-tooltip>
         </q-icon>
 
+ <q-chip v-if="match.active && !matchOpen" clickable color="primary" text-color="dark" icon="timer" class="text-mono" @click="matchOpen = true">{{ match.phase === 'countdown' ? '…' : clock(match.remaining) }}</q-chip>
         <q-btn flat round icon="emergency" :aria-label="$t('app.stopAll')" :disable="!conn.connected" @click="drive.stopAll()">
           <q-tooltip>{{ $t('app.stopAll') }}</q-tooltip>
         </q-btn>
@@ -51,6 +52,10 @@
               <q-item v-if="install.available" clickable @click="install.prompt()">
                 <q-item-section avatar><q-icon name="install_mobile" /></q-item-section>
                 <q-item-section>{{ $t('app.install') }}</q-item-section>
+              </q-item>
+              <q-item clickable @click="matchOpen = true">
+                <q-item-section avatar><q-icon name="timer" /></q-item-section>
+                <q-item-section>{{ $t('match.title') }}</q-item-section>
               </q-item>
               <q-item clickable @click="wizard.show()">
                 <q-item-section avatar><q-icon name="cable" /></q-item-section>
@@ -137,6 +142,7 @@
     </q-page-container>
 
     <HelpDialog v-model="help" />
+    <MatchDialog v-model="matchOpen" />
     <CookieBanner v-if="!help" />
     <WiringWizard />
   </q-layout>
@@ -164,6 +170,8 @@ import { useInstallPrompt } from '@/composables/useInstallPrompt.js';
 import { useOnline } from '@/composables/useOnline.js';
 import ConnectButton from '@/components/ConnectButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
+import MatchDialog from '@/components/MatchDialog.vue';
+import { useMatchStore, clock } from '@/stores/match.js';
 import CookieBanner from '@/components/CookieBanner.vue';
 import { useConsent } from '@/composables/useConsent.js';
 import WiringWizard from '@/components/WiringWizard.vue';
@@ -205,13 +213,20 @@ watch(
 // zibrick.app/#/drive?sim — links from the site: connect the simulator right away
 // zibrick.app/#/blocks?share=… — a program shared as a link (lib/share.js): kept until the
 // Programs tab opens (it may be hidden for the selected model), which asks to add it
-router.isReady().then(() => {
-  const code = route.query.share;
-  if (typeof code !== 'string' || !code) return;
-  sessionStorage.setItem('webnxt.pendingShare', code);
-  router.replace({ query: {} });
-  window.dispatchEvent(new Event('zibrick-share')); // the Programs tab may be open already
-});
+// (also a link pasted into the address bar while the app is open)
+router.isReady().then(() =>
+  watch(
+    () => route.query.share,
+    async (code) => {
+      if (typeof code !== 'string' || !code) return;
+      sessionStorage.setItem('webnxt.pendingShare', code);
+      // after the address changes: a route change closes open dialogs
+      await router.replace({ query: {} });
+      window.dispatchEvent(new Event('zibrick-share')); // the Programs tab may be open already
+    },
+    { immediate: true },
+  ),
+);
 // zibrick.app/#/drive?sim=ev3 — the same with that model (kit pages of the site)
 router.isReady().then(async () => {
   if (!('sim' in route.query)) return;
@@ -239,6 +254,8 @@ watch(help, (v) => !v && (ui.helpShown = true));
 
 
 const canFullscreen = !!document.documentElement.requestFullscreen;
+const match = useMatchStore();
+const matchOpen = ref(false);
 const toggleFullscreen = () => $q.fullscreen.toggle().catch(() => {});
 
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
