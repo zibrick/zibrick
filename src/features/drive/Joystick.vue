@@ -18,6 +18,7 @@
 
 <script setup>
 import { ref, computed, onBeforeUnmount } from 'vue';
+import { haptic } from '@/lib/haptics.js';
 
 const props = defineProps({
   deadzone: { type: Number, default: 0.15 },
@@ -29,6 +30,7 @@ const emit = defineEmits(['move']);
 
 const pad = ref(null);
 const dragging = ref(false);
+let full = false;
 let pointerId = null; // follow only the first finger; others may press buttons
 const pos = ref({ x: 0, y: 0 }); // -1..1, y up positive
 
@@ -51,6 +53,10 @@ function update(e) {
     x /= m;
     y /= m;
   }
+  // a short buzz when the stick reaches full speed (once, until it comes back a little)
+  if (m >= 0.98 && !full) haptic('edge');
+  if (m >= 0.98) full = true;
+  else if (m < 0.85) full = false;
   pos.value = { x, y };
   emit('move', x, y);
 }
@@ -60,7 +66,8 @@ function onDown(e) {
   pointerId = e.pointerId;
   dragging.value = true;
   pad.value.setPointerCapture(e.pointerId);
-  navigator.vibrate?.(10);
+  haptic('tap');
+  full = false;
   update(e);
 }
 function onMove(e) {

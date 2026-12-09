@@ -66,6 +66,7 @@ import { TILES, CATS, NOTES, TILE_COLORS, makeTile, tilesFor } from './tiles.js'
 import { SPEED_ICONS, DOT_COLORS, NOTE_COLORS } from './tileStyle.js';
 import TileRow from './TileRow.vue';
 import { tag, locOf, locAt, holds, moveTile } from './tileDrag.js';
+import { haptic } from '@/lib/haptics.js';
 
 const props = defineProps({
   program: { type: Object, required: true }, // { rows: [[tile…]…] }, edited in place
@@ -223,7 +224,7 @@ function begin() {
   const d = drag.value;
   if (!d || d.started) return;
   d.started = true;
-  navigator.vibrate?.(12);
+  haptic('press');
   const r = d.el.getBoundingClientRect();
   d.dx = d.x - r.left;
   d.dy = d.y - r.top;

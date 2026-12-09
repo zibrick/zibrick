@@ -17,6 +17,7 @@
 <script setup>
 import { useConnectionStore } from '../../stores/connection.js';
 import { useDriveStore } from '../../stores/drive.js';
+import { haptic } from '@/lib/haptics.js';
 
 defineOptions({ inheritAttrs: false });
 const conn = useConnectionStore();
@@ -28,11 +29,11 @@ let longFired = false;
 
 function start() {
   longFired = false;
-  navigator.vibrate?.(15);
+  haptic('press');
   timer = setTimeout(() => {
     longFired = true;
     timer = null;
-    navigator.vibrate?.([30, 40, 30]);
+    haptic('long');
     drive.action(true);
   }, LONG_MS);
 }

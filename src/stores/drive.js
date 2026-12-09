@@ -14,6 +14,7 @@ import { persistedReactive } from '../composables/persisted.js';
 import { useConnectionStore } from './connection.js';
 import { useLogStore } from './log.js';
 import { t } from '../i18n/index.js';
+import { haptic } from '@/lib/haptics.js';
 
 const TICK_MS = 50;
 const STEER_POWER = 70; // steering motor speed when turning the wheels
@@ -289,9 +290,9 @@ export const useDriveStore = defineStore('drive', () => {
     if (Math.abs(tilt.pitch) > 55 || Math.abs(tilt.roll) > 55) {
       if (!gyro.rollover) {
         gyro.rollover = true;
-        navigator.vibrate?.([80, 60, 80]);
         log.info(t('drive.rollover'));
         stopAll();
+        haptic('warn'); // after Stop's own buzz
       }
       return null;
     }
@@ -339,9 +340,9 @@ export const useDriveStore = defineStore('drive', () => {
     if (now - stuckRef.t < STUCK_MS) return;
     stuckRef = null;
     stuck.value = true;
-    navigator.vibrate?.([60, 40, 60]);
     log.info(t('drive.stuck'));
     stopAll();
+    haptic('warn');
   }
 
   function tick() {
@@ -493,6 +494,7 @@ export const useDriveStore = defineStore('drive', () => {
 
   /** Emergency stop: everything off, all sources released. */
   async function stopAll() {
+    if (conn.connected) haptic('stop');
     releaseAllInputs();
     stopHeld = true;
     calToken = null; // a steering calibration under way stops too

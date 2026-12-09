@@ -23,7 +23,8 @@ export default {
     "menu": "Меню",
     "more": "Ещё",
     "report": "Сообщить о проблеме",
-    "stopAll": "Стоп всё (Esc)"
+    "stopAll": "Стоп всё (Esc)",
+    "vibration": "Вибрация"
   },
   "blocks": {
     "backup": "Скачать все программы (резервная копия)",

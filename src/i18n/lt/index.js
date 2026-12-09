@@ -23,7 +23,8 @@ export default {
     "menu": "Meniu",
     "more": "Daugiau",
     "report": "Pranešti apie problemą",
-    "stopAll": "Stabdyti viską (Esc)"
+    "stopAll": "Stabdyti viską (Esc)",
+    "vibration": "Vibracija"
   },
   "blocks": {
     "backup": "Atsisiųsti visas programas (atsarginė kopija)",

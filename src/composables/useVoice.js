@@ -8,6 +8,7 @@ import { useDriveStore } from '@/stores/drive.js';
 import { useConnectionStore } from '@/stores/connection.js';
 import { beep } from '@/lib/robots.js';
 import { speechLang } from '@/i18n/index.js';
+import { haptic } from '@/lib/haptics.js';
 
 const Recognition = typeof window !== 'undefined' ? window.SpeechRecognition ?? window.webkitSpeechRecognition : null;
 export const voiceSupported = !!Recognition;
@@ -46,7 +47,7 @@ export function useVoice() {
   }
   function run(cmd) {
     command.value = cmd;
-    navigator.vibrate?.(15);
+    haptic('press');
     // a car keeps going: forward / back / left / right change the way, "stop" stops
     const next = drive.isCar ? carVoice(car, cmd) : null;
     if (next) {

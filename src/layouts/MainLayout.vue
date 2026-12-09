@@ -45,6 +45,11 @@
                 <q-item-section avatar><q-icon :name="$q.dark.isActive ? 'light_mode' : 'dark_mode'" /></q-item-section>
                 <q-item-section>{{ $q.dark.isActive ? $t('app.lightTheme') : $t('app.darkTheme') }}</q-item-section>
               </q-item>
+              <q-item v-if="canVibrate" clickable @click="toggleHaptics">
+                <q-item-section avatar><q-icon :name="haptics ? 'vibration' : 'mobile_off'" /></q-item-section>
+                <q-item-section>{{ $t('app.vibration') }}</q-item-section>
+                <q-item-section side><q-toggle :model-value="haptics" dense tabindex="-1" class="no-pointer-events" /></q-item-section>
+              </q-item>
               <q-item v-if="canFullscreen" clickable @click="toggleFullscreen">
                 <q-item-section avatar><q-icon :name="$q.fullscreen.isActive ? 'fullscreen_exit' : 'fullscreen'" /></q-item-section>
                 <q-item-section>{{ $q.fullscreen.isActive ? $t('app.exitFullscreen') : $t('app.fullscreen') }}</q-item-section>
@@ -185,6 +190,8 @@ import WiringWizard from '@/components/WiringWizard.vue';
 import { useWiringWizard } from '@/composables/useWiringWizard.js';
 import { ISSUES_URL, DISCUSSIONS_URL, BLUEFY_URL } from '@/lib/project.js';
 import { ACCENTS } from '@/lib/theme.js';
+import { haptic, hapticsOn, setHaptics, phoneVibrates } from '@/lib/haptics.js';
+import { gamepadName } from '@/composables/useInputSources.js';
 import { useThemeStore } from '@/stores/theme.js';
 
 const $q = useQuasar();
@@ -205,6 +212,14 @@ const consent = useConsent();
 const ui = persistedReactive('ui', { helpShown: false });
 const theme = useThemeStore();
 const toggleDark = theme.toggleDark;
+// vibration: the phone (Android) or a gamepad that can rumble; no switch where nothing can vibrate
+const haptics = ref(hapticsOn());
+const canVibrate = computed(() => phoneVibrates || !!gamepadName.value);
+function toggleHaptics() {
+  haptics.value = !haptics.value;
+  setHaptics(haptics.value);
+  haptic('press');
+}
 const route = useRoute();
 const router = useRouter();
 const tab = computed(() => route.meta.feature);
@@ -272,6 +287,7 @@ const appCommands = computed(() => {
     { id: 'match', title: tr('match.title'), icon: 'timer', group: g, keywords: 'timer таймер', run: () => (matchOpen.value = true) },
     { id: 'help', title: tr('app.howToConnect'), icon: 'help_outline', group: g, run: () => (help.value = true) },
     { id: 'wiring', title: tr('wiring.open'), icon: 'cable', group: g, run: () => wizard.show() },
+    ...(canVibrate.value ? [{ id: 'vibration', title: tr('app.vibration'), icon: 'vibration', group: g, keywords: 'haptic вибро', run: toggleHaptics }] : []),
     { id: 'dark', title: $q.dark.isActive ? tr('app.lightTheme') : tr('app.darkTheme'), icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', group: g, run: toggleDark },
     { id: 'discussions', title: tr('app.discussions'), icon: 'forum', group: g, run: () => window.open(DISCUSSIONS_URL, '_blank') },
     { id: 'report', title: tr('app.report'), icon: 'bug_report', group: g, run: () => window.open(ISSUES_URL, '_blank') },

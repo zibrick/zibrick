@@ -22,6 +22,7 @@ import { persistedReactive } from '../composables/persisted.js';
 import { useLogStore } from './log.js';
 import { t } from '../i18n/index.js';
 import { track } from '../lib/analytics.js';
+import { haptic } from '@/lib/haptics.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LEVELS = [
@@ -83,6 +84,7 @@ export const useConnectionStore = defineStore('connection', () => {
     const transport = new T();
     const n = markRaw(brick.value.create(transport));
     n.ondisconnect = () => {
+      haptic('lost');
       log.error(t('log.connectionLost'));
       teardown();
     };
@@ -108,6 +110,7 @@ export const useConnectionStore = defineStore('connection', () => {
     transportLabel.value = transport.label;
     transportKind.value = kind;
     status.value = 'connected';
+    haptic('connect');
     log.info(t('log.connected', { v: transport.label }));
     // which kits are popular: model, family and the way of connecting ('sim' = the simulator)
     track('brick_connect', { brick_model: brick.value.id, brick_family: brick.value.family, connection: kind });

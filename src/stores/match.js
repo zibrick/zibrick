@@ -10,6 +10,7 @@ import { useDriveStore } from './drive.js';
 import { useProgramStore } from './program.js';
 import { useControlsStore } from './controls.js';
 import { t } from '@/i18n/index.js';
+import { haptic } from '@/lib/haptics.js';
 
 export const DURATIONS = [30, 60, 90, 120, 150, 180];
 const COUNTDOWN = 3;
@@ -42,12 +43,12 @@ export const useMatchStore = defineStore('match', () => {
     const ms = endAt - now.value;
     if (phase.value === 'countdown') {
       const n = Math.ceil(ms / 1000);
-      if (n !== lastBeep && n > 0) beep(660, 150);
+      if (n !== lastBeep && n > 0) (beep(660, 150), haptic('tick'));
       lastBeep = n;
       if (ms <= 0) begin(settings.duration * 1000);
     } else if (phase.value === 'running') {
       const n = Math.ceil(ms / 1000);
-      if (n <= 5 && n > 0 && n !== lastBeep) beep(990, 80); // the last seconds tick
+      if (n <= 5 && n > 0 && n !== lastBeep) (beep(990, 80), haptic('tick')); // the last seconds tick
       lastBeep = n;
       if (ms <= 0) end();
     }
@@ -73,6 +74,7 @@ export const useMatchStore = defineStore('match', () => {
     lastBeep = null;
     lockRobot(false);
     beep(880, 400);
+    haptic('go');
     startTimer();
   }
 
@@ -102,6 +104,7 @@ export const useMatchStore = defineStore('match', () => {
     clearInterval(timer);
     beep(220, 900);
     stopRobot();
+    haptic('over'); // after Stop's own buzz
     lockRobot(true);
   }
 

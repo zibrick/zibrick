@@ -7,6 +7,7 @@ import { MISSIONS, missionById, checkMission, rating } from '@/lib/missions.js';
 import { persistedReactive } from '@/composables/persisted.js';
 import { useConnectionStore } from './connection.js';
 import { useDriveStore } from './drive.js';
+import { haptic } from '@/lib/haptics.js';
 
 export const useMissionsStore = defineStore('missions', () => {
   const conn = useConnectionStore();
@@ -57,7 +58,7 @@ export const useMissionsStore = defineStore('missions', () => {
       drive.stopAll();
       result.value = rating(m, state.elapsed);
       best.stars[m.id] = Math.max(best.stars[m.id] ?? 0, result.value);
-      navigator.vibrate?.([30, 60, 30]);
+      haptic('success');
     }
   }
 

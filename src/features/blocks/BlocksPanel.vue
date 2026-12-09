@@ -200,6 +200,7 @@ import { onBlocksCommand } from '@/lib/commandBus.js';
 import ProgramSide from './ProgramSide.vue';
 import TileEditor from './TileEditor.vue';
 import { projectToTiles, tilesProject, emptyProgram, emptyLoops } from './tiles.js';
+import { haptic } from '@/lib/haptics.js';
 
 const $q = useQuasar();
 const { t, locale } = useI18n();
@@ -649,7 +650,7 @@ function runProgram() {
   saveNow();
   // a "repeat" with nothing inside does nothing (or hangs, if it repeats forever): say so and wait
   if (tilesMode.value && tileProgram.value && emptyLoops(tileProgram.value).length) {
-    navigator.vibrate?.([40, 60, 40]);
+    haptic('warn');
     $q.notify({ type: 'warning', icon: 'repeat', message: t('tiles.emptyLoop'), timeout: 4000 });
     return;
   }

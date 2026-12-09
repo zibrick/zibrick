@@ -89,6 +89,7 @@ import ActionButton from './ActionButton.vue';
 import SimField from '../../components/SimField.vue';
 import MicButton from './MicButton.vue';
 import { useVoice } from '../../composables/useVoice.js';
+import { haptic } from '@/lib/haptics.js';
 
 const model = defineModel({ type: Boolean });
 const $q = useQuasar();
@@ -122,7 +123,7 @@ const btnSize = computed(() => (Math.min($q.screen.width, $q.screen.height) < 42
 const smallBtn = computed(() => (Math.min($q.screen.width, $q.screen.height) < 420 ? '18px' : '22px'));
 
 function horn() {
-  navigator.vibrate?.(15);
+  haptic('press');
   conn.run((n) => beep(n));
 }
 
@@ -132,7 +133,7 @@ function toggleTilt() {
 
 function calibrate() {
   calibrateTilt().catch(() => {});
-  navigator.vibrate?.(20);
+  haptic('press');
 }
 
 async function onShow() {

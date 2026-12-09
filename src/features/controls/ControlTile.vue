@@ -44,6 +44,7 @@ import { computed, ref } from 'vue';
 import { useControlsStore } from '@/stores/controls.js';
 import SpringSlider from './SpringSlider.vue';
 import { CONTROL_COLORS, keyName } from './colors.js';
+import { haptic } from '@/lib/haptics.js';
 
 const props = defineProps({ c: { type: Object, required: true } });
 const controls = useControlsStore();
@@ -59,7 +60,7 @@ const keys = computed(() => {
 
 function down() {
   held.value = true;
-  navigator.vibrate?.(10);
+  haptic('tap');
   controls.press(props.c.id);
 }
 function up() {
