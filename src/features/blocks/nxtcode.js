@@ -29,7 +29,8 @@ const SENSOR = {
 const SENSOR_OF = { nxt_touch: 'touch', nxt_distance: 'ultrasonic', nxt_on_line: 'lightActive', nxt_sound_level: 'soundDb', nxt_color_is: 'colorFull' };
 const sensorOf = (b) => (b.type === 'nxt_light' ? (b.getFieldValue('LED') === 'lightAmbient' ? 'lightAmbient' : 'lightActive') : SENSOR_OF[b.type]);
 
-const MODE_ON_BRAKE = 0x03;
+// MOTORON | BRAKE | REGULATED: without REGULATED the firmware ignores REG_MODE (speed regulation)
+const MODE_ON_BRAKE = 0x07;
 const RUNNING = 0x20;
 const UPDATE = 0x07; // mode | speed | tacho limit
 const RESET_ROTATION = 0x40;
@@ -52,6 +53,32 @@ class Compiler {
   // ---- data helpers
   temp() {
     return this.b.scalar(TC.SLONG);
+  }
+  /** A syscall's parameter cluster, one per clump: parallel start hats must not share them
+   *  (the firmware switches clumps between instructions). */
+  per(name, make) {
+    const cache = (this.w._clusters ??= {});
+    return (cache[name] ??= make());
+  }
+  /** t = x * k / 1000 without the x * k overflow (x, k: items). */
+  mulDiv1000(t, x, k) {
+    const r = this.temp();
+    this.w.op(OP.DIV, [t, x, this.k(1000)]);
+    this.w.op(OP.MOD, [r, x, this.k(1000)]);
+    this.w.op(OP.MUL, [t, t, k]);
+    this.w.op(OP.MUL, [r, r, k]);
+    this.w.op(OP.DIV, [r, r, this.k(1000)]);
+    this.w.op(OP.ADD, [t, t, r]);
+  }
+  /** t = x * 1000 / d without the x * 1000 overflow (x, d: items). */
+  div1000(t, x, d) {
+    const r = this.temp();
+    this.w.op(OP.MOD, [r, x, d]);
+    this.w.op(OP.DIV, [t, x, d]);
+    this.w.op(OP.MUL, [t, t, this.k(1000)]);
+    this.w.op(OP.MUL, [r, r, this.k(1000)]);
+    this.w.op(OP.DIV, [r, r, d]);
+    this.w.op(OP.ADD, [t, t, r]);
   }
   k(v) {
     return this.b.const(v);
@@ -137,10 +164,14 @@ class Compiler {
         if (x.scale === 1) return x;
         const t = this.temp();
         const half = { ROUND: 500, ROUNDUP: 999, ROUNDDOWN: 0 }[f('OP')];
-        // floor division for negatives: shift up, divide, shift back
-        this.w.op(OP.ADD, [t, x.id, this.k(half + 1000000)]);
+        // floor division for any sign: take away the floor remainder ((t % 1000 + 1000) % 1000) first
+        const m = this.temp();
+        this.w.op(OP.ADD, [t, x.id, this.k(half)]);
+        this.w.op(OP.MOD, [m, t, this.k(1000)]);
+        this.w.op(OP.ADD, [m, m, this.k(1000)]);
+        this.w.op(OP.MOD, [m, m, this.k(1000)]);
+        this.w.op(OP.SUB, [t, t, m]);
         this.w.op(OP.DIV, [t, t, this.k(1000)]);
-        this.w.op(OP.SUB, [t, t, this.k(1000)]);
         return this.item(t, 1);
       }
       case 'math_constrain': {
@@ -256,14 +287,12 @@ class Compiler {
           this.w.op(OP.MUL, [t, a.id, this.k(c.v)]);
           return this.item(t, a.scale);
         }
-        this.w.op(OP.MUL, [t, this.at(a, 1000), this.k(Math.round(c.v * 1000))]);
-        this.w.op(OP.DIV, [t, t, this.k(1000)]);
+        this.mulDiv1000(t, this.at(a, 1000), this.k(Math.round(c.v * 1000)));
         return this.item(t, 1000);
       }
-      // both computed: keep the thousandths of one of them
       const t = this.temp();
       if (a.scale === 1000 && c.scale === 1000) {
-        this.w.op(OP.MUL, [t, this.at(a, 1), c.id]);
+        this.mulDiv1000(t, a.id, c.id);
         return this.item(t, 1000);
       }
       this.w.op(OP.MUL, [t, a.id, c.id]);
@@ -274,15 +303,19 @@ class Compiler {
       if (isConst(c)) {
         if (!c.v) return K(0);
         if (Number.isInteger(c.v)) this.w.op(OP.DIV, [t, this.at(a, 1000), this.k(c.v)]);
-        else {
-          this.w.op(OP.MUL, [t, this.at(a, 1000), this.k(1000)]);
-          this.w.op(OP.DIV, [t, t, this.k(Math.round(c.v * 1000))]);
-        }
+        else this.div1000(t, this.at(a, 1000), this.k(Math.round(c.v * 1000)));
         return this.item(t, 1000);
       }
       if (c.scale === 1000) {
-        this.w.op(OP.MUL, [t, this.at(a, 1000), this.k(1000)]);
-        this.w.op(OP.DIV, [t, t, c.id]);
+        // a zero divisor: 0, like the constant case (the firmware's own answer isn't defined here)
+        const ok = this.w.label();
+        const end = this.w.label();
+        this.w.brtst(CC.NE, ok, c.id);
+        this.w.op(OP.MOV, [t, this.k(0)]);
+        this.w.jmp(end);
+        this.w.place(ok);
+        this.div1000(t, this.at(a, 1000), c.id);
+        this.w.place(end);
       } else this.w.op(OP.DIV, [t, this.at(a, 1000), c.id]);
       return this.item(t, 1000);
     }
@@ -372,23 +405,33 @@ class Compiler {
   ultrasonic(b) {
     const port = Number(b.getFieldValue('PORT'));
     if (this.sensors.get(port) !== 'ultrasonic') this.unsupported.add('sensorConflict');
-    this.us ??= {
+    const us = this.per('us', () => ({
       write: this.b.cluster([TC.SBYTE, TC.UBYTE, 'bytes', TC.UBYTE]),
       check: this.b.cluster([TC.SBYTE, TC.UBYTE, TC.UBYTE]),
       read: this.b.cluster([TC.SBYTE, TC.UBYTE, 'bytes', TC.UBYTE]),
       cmd: this.b.bytes([0x02, 0x42]),
-    };
-    const { write, check, read, cmd } = this.us;
+    }));
+    const { write, check, read, cmd } = us;
     const t = this.temp();
     const fail = this.w.label();
     const done = this.w.label();
     const wait = this.w.label();
     const p = this.k(port);
+    // the port may be busy for a moment (another start hat reading it): try again a few times
+    const tries = this.temp();
+    const again = this.w.label();
+    const sent = this.w.label();
+    this.w.op(OP.MOV, [tries, this.k(0)]);
+    this.w.place(again);
     this.w.op(OP.MOV, [write.f[1], p]);
     this.w.op(OP.MOV, [write.f[2], cmd]);
     this.w.op(OP.MOV, [write.f[3], this.k(1)]);
     this.w.op(OP.SYSCALL, [SYS.LS_WRITE, write.id]);
-    this.w.brtst(CC.NE, fail, write.f[0]);
+    this.w.brtst(CC.EQ, sent, write.f[0]);
+    this.w.op(OP.ADD, [tries, tries, this.k(1)]);
+    this.w.brcmp(CC.LT, again, tries, this.k(50));
+    this.w.jmp(fail);
+    this.w.place(sent);
     this.w.op(OP.MOV, [check.f[1], p]);
     this.w.place(wait);
     this.w.op(OP.SYSCALL, [SYS.LS_CHECK_STATUS, check.id]);
@@ -512,8 +555,7 @@ class Compiler {
   }
 
   tone(hzX, msX) {
-    this.toneP ??= this.b.cluster([TC.SBYTE, TC.UWORD, TC.UWORD, TC.UBYTE, TC.UBYTE]);
-    const p = this.toneP;
+    const p = this.per('tone', () => this.b.cluster([TC.SBYTE, TC.UWORD, TC.UWORD, TC.UBYTE, TC.UBYTE]));
     const ms = this.clamp(this.at(msX, 1), 1, 10000);
     this.w.op(OP.MOV, [p.f[1], this.clamp(this.at(hzX, 1), 200, 14000)]);
     this.w.op(OP.MOV, [p.f[2], ms]);
@@ -560,7 +602,9 @@ class Compiler {
     // −0.5: the whole part is 0 and has no sign
     this.w.brtst(CC.NE, pos, whole);
     this.w.brtst(CC.GE, pos, x.id);
-    this.w.op(OP.STRCAT, [ws, this.b.string('-'), ws]);
+    // STRCAT into a fresh string: the firmware resizes the destination before copying the sources
+    this.w.op(OP.STRCAT, [out, this.b.string('-'), ws]);
+    this.w.op(OP.MOV, [ws, out]);
     this.w.place(pos);
     this.w.op(OP.MOV, [out, ws]);
     this.w.brtst(CC.EQ, done, af);
@@ -571,7 +615,9 @@ class Compiler {
     const pad = this.w.label();
     this.w.op(OP.NUMTOSTRING, [fs, af]);
     this.w.brcmp(CC.GE, pad, af, this.k(10));
-    this.w.op(OP.STRCAT, [fs, this.b.string('0'), fs]);
+    const padded = this.b.bytes();
+    this.w.op(OP.STRCAT, [padded, this.b.string('0'), fs]);
+    this.w.op(OP.MOV, [fs, padded]);
     this.w.place(pad);
     this.w.op(OP.STRCAT, [out, ws, this.b.string('.'), fs]);
     this.w.jmp(done);
@@ -583,8 +629,7 @@ class Compiler {
     return out;
   }
   draw(textId, yId, clearId) {
-    this.drawP ??= this.b.cluster([TC.SBYTE, [TC.SWORD, TC.SWORD], 'bytes', TC.ULONG]);
-    const p = this.drawP;
+    const p = this.per('draw', () => this.b.cluster([TC.SBYTE, [TC.SWORD, TC.SWORD], 'bytes', TC.ULONG]));
     const loc = p.f[1]; // the location cluster; its x and y follow it in the table
     this.w.op(OP.MOV, [loc + 1, this.k(0)]);
     this.w.op(OP.MOV, [loc + 2, yId]);
@@ -774,16 +819,16 @@ class Compiler {
         return;
       }
       case 'nxt_sound_file': {
-        this.fileP ??= this.b.cluster([TC.SBYTE, 'bytes', TC.UBYTE, TC.UBYTE]);
-        this.stateP ??= this.b.cluster([TC.UBYTE, TC.UBYTE]);
-        const p = this.fileP;
+        const fileP = this.per('file', () => this.b.cluster([TC.SBYTE, 'bytes', TC.UBYTE, TC.UBYTE]));
+        const stateP = this.per('state', () => this.b.cluster([TC.UBYTE, TC.UBYTE]));
+        const p = fileP;
         this.w.op(OP.MOV, [p.f[1], this.b.string(String(f('FILE')).slice(0, 19))]);
         this.w.op(OP.MOV, [p.f[3], this.k(3)]);
         this.w.op(OP.SYSCALL, [SYS.SOUND_PLAY_FILE, p.id]);
         const loop = this.w.label();
         this.w.place(loop);
-        this.w.op(OP.SYSCALL, [SYS.SOUND_GET_STATE, this.stateP.id]);
-        this.w.brtst(CC.NE, loop, this.stateP.f[1]);
+        this.w.op(OP.SYSCALL, [SYS.SOUND_GET_STATE, stateP.id]);
+        this.w.brtst(CC.NE, loop, stateP.f[1]);
         return;
       }
       case 'nxt_say': {

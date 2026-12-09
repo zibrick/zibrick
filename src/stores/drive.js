@@ -114,7 +114,9 @@ export const useDriveStore = defineStore('drive', () => {
   const inputs = reactive({});
   const out = reactive({ left: 0, right: 0, source: null });
   // Something else (macro, block program) is driving: pause manual input.
+  // several can hold it at once (a program and the competition timer): the newest one is shown
   const lockedBy = ref(null);
+  let locks = [];
   let lastSent = { left: null, right: null };
   let timer = null;
 
@@ -506,10 +508,14 @@ export const useDriveStore = defineStore('drive', () => {
 
   /** Take exclusive control (e.g. macro playback). Returns release(). */
   function lock(owner) {
+    const lockToken = { owner };
+    locks.push(lockToken);
     lockedBy.value = owner;
     return () => {
-      if (lockedBy.value !== owner) return; // a lock of an earlier connection, already gone
-      lockedBy.value = null;
+      if (!locks.includes(lockToken)) return; // a lock of an earlier connection, already gone
+      locks = locks.filter((l) => l !== lockToken);
+      lockedBy.value = locks.at(-1)?.owner ?? null;
+      if (locks.length) return;
       lastSent = { left: null, right: null };
       // a stick pushed or "forward" said while locked (calibrating, a program) must not
       // start the robot by surprise seconds later
@@ -529,6 +535,7 @@ export const useDriveStore = defineStore('drive', () => {
     timer = null;
     releaseAllInputs();
     lockedBy.value = null;
+    locks = [];
     steering.range = null;
     steering.target = null;
     steering.calibrating = false;

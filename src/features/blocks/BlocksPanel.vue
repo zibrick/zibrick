@@ -196,6 +196,7 @@ import { useKitStore } from '../../stores/kit.js';
 import { saveBlob } from '../../stores/files.js';
 import { useConnectionStore } from '../../stores/connection.js';
 import { BRICKS } from '@/lib/bricks/index.js';
+import { onBlocksCommand } from '@/lib/commandBus.js';
 import ProgramSide from './ProgramSide.vue';
 import TileEditor from './TileEditor.vue';
 import { projectToTiles, tilesProject, emptyProgram, emptyLoops } from './tiles.js';
@@ -315,7 +316,7 @@ const allActions = [
   { id: 'wheels', icon: 'settings_input_component', label: 'blocks.wheels', run: () => (wheelsOpen.value = true), wheels: true },
 ];
 const labelOf = (a) => (typeof a.label === 'function' ? a.label() : a.label);
-const actions = computed(() => allActions.filter((a) => (!a.wheels || onHub.value || conn.can('tacho')) && (!a.spike || conn.brick.family === 'spike') && (!a.rxe || conn.can('rxePrograms'))));
+const actions = computed(() => allActions.filter((a) => (!a.wheels || onHub.value || conn.can('tacho')) && (!a.spike || conn.brick.family === 'spike') && (!a.rxe || conn.can('rxePrograms|rbfPrograms'))));
 
 // wheel ports for hub programs: stored like the wiring wizard's result
 const wheelsOpen = ref(false);
@@ -553,13 +554,17 @@ async function exportLego() {
 const REASONS = ['sensorConflict', 'car', 'recursion', 'textVariable'];
 async function saveToBrick() {
   saveNow();
-  const { compileRxe, rxeName } = await import('./nxtcode.js');
+  // NXT: .rxe (nxtcode.js), EV3: .rbf (ev3code.js)
+  const ev3 = conn.can('rbfPrograms');
+  const { compile, fileName } = ev3
+    ? await import('./ev3code.js').then((m) => ({ compile: m.compileRbf, fileName: m.rbfName }))
+    : await import('./nxtcode.js').then((m) => ({ compile: m.compileRxe, fileName: m.rxeName }));
   const ws = new Blockly.Workspace();
   let res;
   try {
     Blockly.serialization.workspaces.load(program.projects[program.current] ?? {}, ws);
     const r = drive.robot;
-    res = compileRxe(ws, {
+    res = compile(ws, {
       left: r.left, right: r.right, dirLeft: r.dirLeft ?? 1, dirRight: r.dirRight ?? 1, wheel: r.wheel, axle: r.axle,
       actionMotor: r.actionMotor ?? null, car: drive.isCar, lightThreshold: kit.lightThreshold,
     });
@@ -581,7 +586,7 @@ async function saveToBrick() {
     );
     if (!go) return;
   }
-  const name = rxeName(program.current);
+  const name = fileName(program.current);
   const wait = $q.notify({ group: false, timeout: 0, spinner: true, message: t('toBrick.uploading', { name }) });
   try {
     await program.uploadRxe(name, res.bytes);
@@ -591,7 +596,7 @@ async function saveToBrick() {
     return;
   }
   wait();
-  $q.dialog({ title: t('toBrick.title'), message: t('toBrick.done', { name }), cancel: { label: t('common.ok'), flat: true }, ok: { label: t('toBrick.run'), color: 'primary', unelevated: true } })
+  $q.dialog({ title: t('toBrick.title'), message: ev3 ? t('toBrick.doneEv3', { name: name.replace(/\.rbf$/, '') }) : t('toBrick.done', { name }), cancel: { label: t('common.ok'), flat: true }, ok: { label: t('toBrick.run'), color: 'primary', unelevated: true } })
     .onOk(() => Promise.resolve(conn.nxt?.startProgram(name)).catch((e) => $q.notify({ type: 'negative', message: e.message })));
 }
 
@@ -693,8 +698,19 @@ onMounted(async () => {
   resizeObs.observe(blocklyDiv.value);
   openPendingShare();
   window.addEventListener('zibrick-share', openPendingShare);
+  // commands from the command palette (lib/commandBus.js)
+  offCommands = onBlocksCommand((action, arg) => {
+    if (action === 'run') runProgram();
+    else if (action === 'open') switchProject(arg);
+    else if (action === 'new') newProject();
+    else allActions.find((a) => a.id === action)?.run();
+  });
 });
-onBeforeUnmount(() => window.removeEventListener('zibrick-share', openPendingShare));
+let offCommands = null;
+onBeforeUnmount(() => {
+  window.removeEventListener('zibrick-share', openPendingShare);
+  offCommands?.();
+});
 
 // another brick model or kit: the toolbox shows only blocks it can run
 watch(
@@ -714,7 +730,7 @@ watch(
     if (program.running) program.stop();
     clearTimeout(saveTimer);
     // keep the last edit of the editor being left (its debounced save may not have run)
-    if (before !== 'tiles' && ws && !loading) program.projects[program.current] = Blockly.serialization.workspaces.save(ws);
+    if (before !== 'tiles' && ws && !loading) program.projects[program.current] = keepTask(Blockly.serialization.workspaces.save(ws));
     if (editor === 'tiles') {
       tileProgram.value = null;
       loadProject(program.current);

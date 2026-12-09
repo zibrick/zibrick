@@ -71,7 +71,8 @@ export const CONTRACT = {
   battery: ['getBatteryMv'],
   batteryPct: ['getBatteryPct'],
   hubPrograms: ['runPython', 'stopHubProgram', 'waitProgramEnd'],
-  rxePrograms: ['uploadFile', 'deleteFile', 'startProgram'], // block programs compiled to .rxe (features/blocks/nxtcode.js)
+  rxePrograms: ['uploadFile', 'deleteFile', 'startProgram'],
+  rbfPrograms: ['uploadFile', 'deleteFile', 'startProgram'], // block programs compiled to .rxe (features/blocks/nxtcode.js)
   soundFiles: ['playSoundFile'],
   files: ['listFiles', 'uploadFile', 'downloadFile', 'deleteFile'],
   programs: ['startProgram', 'stopProgram', 'getCurrentProgramName'],

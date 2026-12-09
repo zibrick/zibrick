@@ -13,6 +13,7 @@ import { useKitStore } from './kit.js';
 import { useMailboxStore } from './mailbox.js';
 import { useFilesStore } from './files.js';
 import { useLogStore } from './log.js';
+import { useMatchStore } from './match.js';
 
 class StopError extends Error {}
 
@@ -294,6 +295,8 @@ export const useProgramStore = defineStore('program', () => {
    */
   async function run(code, highlight = () => {}, { python } = {}) {
     if (running.value) return;
+    // competition: "the robot moves only during the round"
+    if (useMatchStore().blocked) return out(t('match.waitStart'), 'info');
     const n = conn.nxt;
     if (n && python && conn.can('hubPrograms') && !n.runsBlocksLocally) return runOnHub(n, python);
     highlighter = highlight;

@@ -194,7 +194,7 @@ class ClumpWriter {
     const from = this.c.code.length;
     const variable = VARIABLE.has(opcode);
     const size = (args.length + 1 + (variable ? 1 : 0)) * 2;
-    if (!variable && size > 14) throw new Error('instruction too long');
+    if (!variable && size >= 14) throw new Error('instruction too long');
     this.c.code.push(opcode | (((variable ? 0xe : size) << 4) | cc) << 8);
     if (variable) this.c.code.push(size);
     for (const a of args) {
@@ -418,6 +418,8 @@ export class RxeVm {
       }
       case OP.NUMTOSTRING: this._setArr(args[0], [...String(this.get(args[1]))].map((ch) => ch.charCodeAt(0)).concat(0)); break;
       case OP.STRCAT: {
+        // the firmware resizes the destination before copying: it can't be one of the sources
+        if (args.slice(1).includes(args[0])) throw new Error('STRCAT into one of its own sources');
         const out = [];
         for (const id of args.slice(1)) {
           const t = this._arr(id);

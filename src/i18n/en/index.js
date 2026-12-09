@@ -101,6 +101,24 @@ export default {
     "title": "Brick",
     "vibrate": "Vibrate when the NXT asks"
   },
+  "cmd": {
+    "editor": "Editor: {v}",
+    "empty": "Nothing found",
+    "g_app": "App",
+    "g_go": "Go to",
+    "g_model": "Robot kit",
+    "g_program": "Programs",
+    "g_robot": "Robot",
+    "go": "Go to: {v}",
+    "hint": "↑↓ choose · Enter run · Esc close",
+    "model": "Robot kit: {v}",
+    "open": "Open program: {v}",
+    "placeholder": "Type a command or a program name…",
+    "recent": "recent",
+    "run": "Run the program",
+    "stopProgram": "Stop the program",
+    "title": "Commands"
+  },
   "colors": {
     "azure": "light blue",
     "black": "black",
@@ -497,7 +515,8 @@ export default {
     "scores": "Scores",
     "start": "Start",
     "teamName": "Team name",
-    "title": "Competition"
+    "title": "Competition",
+    "waitStart": "The robot waits for the round to start"
   },
   "missions": {
     "again": "Once more",
@@ -807,6 +826,7 @@ export default {
     "connect": "Connect the NXT first.",
     "continue": "Save anyway",
     "done": "{name} is on the NXT. It runs without the phone: My Files → Software files → {name} → Run.",
+    "doneEv3": "{name} is on the EV3. It runs without the phone: File Navigation → Zibrick → {name}.",
     "recursion": "a function that calls itself",
     "run": "Start now",
     "sensorConflict": "different sensors on one port",

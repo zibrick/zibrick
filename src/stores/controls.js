@@ -12,6 +12,7 @@ import { useDriveStore } from './drive.js';
 import { useLogStore } from './log.js';
 import { t, tr } from '../i18n/index.js';
 import { track } from '../lib/analytics.js';
+import { useMatchStore } from './match.js';
 
 const TICK_MS = 50;
 const KEY_SLIDE = 0.08; // a slider driven by keys moves this much per tick
@@ -307,6 +308,8 @@ export const useControlsStore = defineStore('controls', () => {
   let timer = null;
   let releaseDrive = null;
   let batteryTimer = null;
+  let wasBlocked = false;
+  const match = useMatchStore();
   function start() {
     if (active.value) return;
     active.value = true;
@@ -317,6 +320,13 @@ export const useControlsStore = defineStore('controls', () => {
     document.addEventListener('visibilitychange', onHidden);
     window.addEventListener('blur', stopKeys);
     timer = setInterval(() => {
+      // competition: outside the round the motors stay still, whatever the sliders show
+      if (match.blocked) {
+        if (!wasBlocked) stopAll();
+        wasBlocked = true;
+        return;
+      }
+      wasBlocked = false;
       pollPad();
       keySliders();
       runner.tick();

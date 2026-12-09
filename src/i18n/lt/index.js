@@ -101,6 +101,24 @@ export default {
     "title": "Blokas",
     "vibrate": "Vibruoti, kai NXT paprašo"
   },
+  "cmd": {
+    "editor": "Redaktorius: {v}",
+    "empty": "Nieko nerasta",
+    "g_app": "Programėlė",
+    "g_go": "Eiti",
+    "g_model": "Konstruktorius",
+    "g_program": "Programos",
+    "g_robot": "Robotas",
+    "go": "Eiti: {v}",
+    "hint": "↑↓ pasirinkti · Enter vykdyti · Esc uždaryti",
+    "model": "Konstruktorius: {v}",
+    "open": "Atverti programą: {v}",
+    "placeholder": "Komanda arba programos pavadinimas…",
+    "recent": "neseniai",
+    "run": "Paleisti programą",
+    "stopProgram": "Sustabdyti programą",
+    "title": "Komandos"
+  },
   "colors": {
     "azure": "žydra",
     "black": "juoda",
@@ -497,7 +515,8 @@ export default {
     "scores": "Taškai",
     "start": "Startas",
     "teamName": "Komandos pavadinimas",
-    "title": "Varžybos"
+    "title": "Varžybos",
+    "waitStart": "Robotas laukia raundo starto"
   },
   "missions": {
     "again": "Dar kartą",
@@ -807,6 +826,7 @@ export default {
     "connect": "Pirmiausia prijunk NXT.",
     "continue": "Vis tiek įrašyti",
     "done": "{name} įrašyta į NXT. Ją galima paleisti be telefono: My Files → Software files → {name} → Run.",
+    "doneEv3": "{name} įrašyta į EV3. Ją galima paleisti be telefono: File Navigation → Zibrick → {name}.",
     "recursion": "funkcija, kuri kviečia pati save",
     "run": "Paleisti dabar",
     "sensorConflict": "skirtingi jutikliai viename prievade",

@@ -8,6 +8,7 @@ import { persistedReactive } from '@/composables/persisted.js';
 import { playBrowserTone } from '@/lib/webaudio.js';
 import { useDriveStore } from './drive.js';
 import { useProgramStore } from './program.js';
+import { useControlsStore } from './controls.js';
 import { t } from '@/i18n/index.js';
 
 export const DURATIONS = [30, 60, 90, 120, 150, 180];
@@ -23,6 +24,8 @@ export const useMatchStore = defineStore('match', () => {
   let timer = null;
   let lastBeep = null;
   let release = null;
+  // the robot is held still (lockOutside, outside the round): drive, programs and My remote obey it
+  const blocked = ref(false);
 
   const remaining = computed(() => {
     if (phase.value === 'idle') return settings.duration * 1000;
@@ -61,6 +64,7 @@ export const useMatchStore = defineStore('match', () => {
       release();
       release = null;
     }
+    blocked.value = !!release;
   }
 
   function begin(ms) {
@@ -110,6 +114,9 @@ export const useMatchStore = defineStore('match', () => {
   function stopRobot() {
     useProgramStore().stop();
     useDriveStore().stopAll().catch(() => {});
+    // My remote: its sliders would keep the motors (of every hub) going
+    const controls = useControlsStore();
+    if (controls.active) controls.stopAll().catch(() => {});
   }
 
   // the lock follows the setting: turning it off frees the robot at once
@@ -121,9 +128,10 @@ export const useMatchStore = defineStore('match', () => {
     },
   );
 
-  /** Leave competition mode: the robot is free again. */
+  /** The window is closed. A round that has begun goes on (the chip in the header shows it);
+   *  otherwise competition mode is over and the robot is free again. */
   function close() {
-    if (phase.value !== 'running') {
+    if (phase.value === 'idle' || phase.value === 'over') {
       reset();
       lockRobot(false);
     }
@@ -151,7 +159,7 @@ export const useMatchStore = defineStore('match', () => {
       .sort((a, b) => (b.best ?? -Infinity) - (a.best ?? -Infinity)),
   );
 
-  return { settings, phase, remaining, active, ranking, start, pause, reset, close, addTeam, removeTeam, addScore, removeScore };
+  return { settings, phase, remaining, active, blocked, ranking, start, pause, reset, close, addTeam, removeTeam, addScore, removeScore };
 });
 
 /** 150000 → "2:30", 9400 → "0:10" (whole seconds, rounded up: "0:00" only at the very end). */

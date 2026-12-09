@@ -53,6 +53,11 @@
                 <q-item-section avatar><q-icon name="install_mobile" /></q-item-section>
                 <q-item-section>{{ $t('app.install') }}</q-item-section>
               </q-item>
+              <q-item clickable @click="paletteOpen = true">
+                <q-item-section avatar><q-icon name="search" /></q-item-section>
+                <q-item-section>{{ $t('cmd.title') }}</q-item-section>
+                <q-item-section side><kbd class="text-mono">{{ isMac ? '⌘K' : 'Ctrl+K' }}</kbd></q-item-section>
+              </q-item>
               <q-item clickable @click="matchOpen = true">
                 <q-item-section avatar><q-icon name="timer" /></q-item-section>
                 <q-item-section>{{ $t('match.title') }}</q-item-section>
@@ -143,6 +148,7 @@
 
     <HelpDialog v-model="help" />
     <MatchDialog v-model="matchOpen" />
+    <CommandPalette v-model="paletteOpen" :extra="appCommands" />
     <CookieBanner v-if="!help" />
     <WiringWizard />
   </q-layout>
@@ -171,6 +177,7 @@ import { useOnline } from '@/composables/useOnline.js';
 import ConnectButton from '@/components/ConnectButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
 import MatchDialog from '@/components/MatchDialog.vue';
+import CommandPalette from '@/components/CommandPalette.vue';
 import { useMatchStore, clock } from '@/stores/match.js';
 import CookieBanner from '@/components/CookieBanner.vue';
 import { useConsent } from '@/composables/useConsent.js';
@@ -256,6 +263,26 @@ watch(help, (v) => !v && (ui.helpShown = true));
 const canFullscreen = !!document.documentElement.requestFullscreen;
 const match = useMatchStore();
 const matchOpen = ref(false);
+const paletteOpen = ref(false);
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+// the command palette's app commands: the same things as the ⋮ menu
+const appCommands = computed(() => {
+  const g = tr('cmd.g_app');
+  const list = [
+    { id: 'match', title: tr('match.title'), icon: 'timer', group: g, keywords: 'timer таймер', run: () => (matchOpen.value = true) },
+    { id: 'help', title: tr('app.howToConnect'), icon: 'help_outline', group: g, run: () => (help.value = true) },
+    { id: 'wiring', title: tr('wiring.open'), icon: 'cable', group: g, run: () => wizard.show() },
+    { id: 'dark', title: $q.dark.isActive ? tr('app.lightTheme') : tr('app.darkTheme'), icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', group: g, run: toggleDark },
+    { id: 'discussions', title: tr('app.discussions'), icon: 'forum', group: g, run: () => window.open(DISCUSSIONS_URL, '_blank') },
+    { id: 'report', title: tr('app.report'), icon: 'bug_report', group: g, run: () => window.open(ISSUES_URL, '_blank') },
+    { id: 'cookies', title: tr('consent.settings'), icon: 'cookie', group: g, run: () => consent.reopen() },
+  ];
+  if (canFullscreen) list.push({ id: 'fullscreen', title: $q.fullscreen.isActive ? tr('app.exitFullscreen') : tr('app.fullscreen'), icon: 'fullscreen', group: g, run: toggleFullscreen });
+  if (install.available) list.push({ id: 'install', title: tr('app.install'), icon: 'install_mobile', group: g, run: () => install.prompt() });
+  for (const [code, l] of Object.entries(LANGUAGES)) list.push({ id: 'lang:' + code, title: `${tr('app.language')}: ${l.name}`, icon: 'translate', group: g, keywords: 'language язык', run: () => setLanguage(code) });
+  for (const id of theme.accents) list.push({ id: 'accent:' + id, title: `${tr('app.accent')}: ${tr('app.accent_' + id)}`, icon: 'palette', group: g, run: () => theme.setAccent(id) });
+  return list;
+});
 const toggleFullscreen = () => $q.fullscreen.toggle().catch(() => {});
 
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

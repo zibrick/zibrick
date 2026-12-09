@@ -58,7 +58,7 @@ function fakeIo({ touch = 0, distance = 40 } = {}) {
         if (v & 0x07) {
           Object.assign(m, m.pend);
           if (v & 0x04) m.tacho = 0;
-          st.log.push({ t: st.t, port, speed: m.run ? m.speed : 0, limit: m.limit });
+          st.log.push({ t: st.t, port, speed: m.run ? m.speed : 0, limit: m.limit, mode: m.mode });
         }
         m.pend = {};
       } else m.pend[{ [OUT.SPEED]: 'speed', [OUT.MODE]: 'mode', [OUT.RUN_STATE]: 'run', [OUT.TACH_LIMIT]: 'limit' }[prop] ?? `p${prop}`] = v;
@@ -108,20 +108,20 @@ function runVm(bytes, opts, maxMs = 20000) {
   return { st, vm, ended: vm.finished };
 }
 
-describe('blocks → NXT program', () => {
-  const n = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
-  const t = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
-  const build = (blocks, variables) => {
-    const ws = new Blockly.Workspace();
-    Blockly.serialization.workspaces.load({ blocks: { blocks }, variables }, ws);
-    return ws;
-  };
-  const chain = (...list) => {
-    for (let i = list.length - 2; i >= 0; i--) list[i] = { ...list[i], next: { block: list[i + 1] } };
-    return list[0];
-  };
-  const start = (...list) => ({ type: 'nxt_start', inputs: { DO: { block: chain(...list) } } });
+const n = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
+const t = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
+const build = (blocks, variables) => {
+  const ws = new Blockly.Workspace();
+  Blockly.serialization.workspaces.load({ blocks: { blocks }, variables }, ws);
+  return ws;
+};
+const chain = (...list) => {
+  for (let i = list.length - 2; i >= 0; i--) list[i] = { ...list[i], next: { block: list[i + 1] } };
+  return list[0];
+};
+const start = (...list) => ({ type: 'nxt_start', inputs: { DO: { block: chain(...list) } } });
 
+describe('blocks → NXT program', () => {
   it('drives for 0.5 s, then stops', async () => {
     await applyBlocklyLocale('en');
     const ws = build([start({ type: 'nxt_drive_for', fields: { DIR: '1' }, inputs: { SPEED: n(60), SECS: n(0.5) } })]);
@@ -245,5 +245,43 @@ describe('NXT simulator runs uploaded programs', () => {
     expect(await nxt.getCurrentProgramName()).toBe(null);
     await nxt.disconnect();
     SimTransport.brick = null;
+  });
+});
+
+describe('NXT numbers that a real brick would get wrong', () => {
+  it('negative fractions, padding, products and quotients of big numbers, rounding down negatives', () => {
+    const v = (id) => ({ block: { type: 'variables_get', fields: { VAR: { id } } } });
+    const set = (id, value) => ({ type: 'variables_set', fields: { VAR: { id } }, inputs: { VALUE: value } });
+    const ar = (op, a, b) => ({ block: { type: 'math_arithmetic', fields: { OP: op }, inputs: { A: a, B: b } } });
+    const pr = (value) => ({ type: 'nxt_print', inputs: { TEXT: value } });
+    const ws = build(
+      [
+        start(
+          set('a', n(-0.5)),
+          set('b', n(1.05)),
+          set('c', n(3000)),
+          set('d', n(2)),
+          pr(v('a')),
+          pr(v('b')),
+          pr(ar('MULTIPLY', v('a'), v('a'))),
+          pr(ar('MULTIPLY', v('c'), n(1.5))),
+          pr(ar('DIVIDE', v('c'), v('d'))),
+          pr(ar('MULTIPLY', v('b'), v('d'))),
+          pr({ block: { type: 'math_round', fields: { OP: 'ROUNDDOWN' }, inputs: { NUM: ar('MINUS', v('a'), n(1001)) } } }),
+          pr({ block: { type: 'math_round', fields: { OP: 'ROUND' }, inputs: { NUM: v('a') } } }),
+        ),
+      ],
+      ['a', 'b', 'c', 'd'].map((id) => ({ name: id, id })),
+    );
+    const { bytes, unsupported } = compileRxe(ws);
+    expect(unsupported).toEqual([]);
+    const { st } = runVm(bytes);
+    expect(st.screen.map((s) => s.text)).toEqual(['-0.5', '1.05', '0.25', '4500', '1500', '2.1', '-1002', '0']);
+  });
+
+  it('motors are speed-regulated (REGULATED bit with REG_MODE)', () => {
+    const ws = build([start({ type: 'nxt_drive_for', fields: { DIR: '1' }, inputs: { SPEED: n(30), SECS: n(0.1) } })]);
+    const { st } = runVm(compileRxe(ws, { left: 1, right: 2 }).bytes);
+    expect(st.log[0].mode & 0x04).toBe(0x04);
   });
 });

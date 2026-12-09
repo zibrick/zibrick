@@ -7,6 +7,7 @@
 import { t } from '../i18n/index.js';
 import { SimBrick, SimTransport } from './simulator.js';
 import { OP, SUB, SYS, TYPE, DEVICE, PROJECTS } from './ev3.js';
+import { RbfVm } from './rbf.js';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -192,16 +193,78 @@ export class Ev3Sim {
           param();
           param();
           param();
-          this.running = this._loaded;
+          this.runProgram(this._loaded);
           break;
         case OP.PROGRAM_STOP:
           param();
-          this.running = null;
+          this.endProgram();
           break;
         default:
           throw new Error('op ' + op.toString(16));
       }
     }
+  }
+
+  /** A program the compiler wrote runs on the simulated brick; other files just "run". */
+  runProgram(path) {
+    this.endProgram();
+    this.running = path;
+    this.programError = null;
+    let vm;
+    try {
+      vm = new RbfVm(this.files.get(path), this._vmIo());
+    } catch {
+      return; // not a program this VM understands (the demo file)
+    }
+    this._vmStart = performance.now();
+    this._vmTimer = setInterval(() => {
+      try {
+        if (!vm.run(3000)) this.endProgram();
+      } catch (e) {
+        this.programError = e.message;
+        this.endProgram();
+      }
+    }, 5);
+  }
+
+  endProgram() {
+    if (this._vmTimer) {
+      clearInterval(this._vmTimer);
+      this._vmTimer = null;
+      for (const m of this.world.motors) Object.assign(m, { power: 0, run: 0, mode: 0, limit: 0 });
+    }
+    this.running = null;
+  }
+
+  _vmIo() {
+    const motor = (p) => this.world.motors[p];
+    const speed = new Map();
+    return {
+      tick: () => Math.round(performance.now() - this._vmStart),
+      outputSpeed: (p, v) => speed.set(p, v),
+      outputPower: (p, v) => speed.set(p, v),
+      outputStart: (p) => Object.assign(motor(p), { power: speed.get(p) ?? 0, run: 0x20, mode: 1, limit: 0, tacho: 0 }),
+      outputStop: (p) => Object.assign(motor(p), { power: 0, run: 0, mode: 0, limit: 0 }),
+      outputStep: (p, v, steps) => Object.assign(motor(p), { power: v, run: 0x20, mode: 1, tacho: 0, limit: steps }),
+      outputBusy: (p) => !!(motor(p).run && motor(p).power),
+      getCount: (p) => motor(p).rot,
+      clrCount: (p) => (motor(p).rot = 0),
+      readSi: (port, mode) => this._si(port, mode),
+      tone: (hz, ms) => {
+        this.tones.push({ hz, ms, t: performance.now() });
+        if (this.tones.length > 50) this.tones.shift();
+        this.world.onchange?.();
+      },
+      soundBusy: () => false,
+      stopSound: () => {},
+      drawText: (x, y, text) => {
+        (this.world.screen ??= []).push({ y, text });
+        this.world.onchange?.();
+      },
+      fill: () => (this.world.screen = []),
+      update: () => this.world.onchange?.(),
+      battery: () => 7.9,
+    };
   }
 
   _str(g, len, ref, s) {
@@ -322,6 +385,7 @@ export class Ev3SimTransport {
   }
 
   async close() {
+    this.sim?.endProgram();
     for (const m of this.sim?.world.motors ?? []) Object.assign(m, { power: 0, run: 0, mode: 0 });
     this.sim?.world.stop();
   }
