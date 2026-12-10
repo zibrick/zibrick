@@ -96,7 +96,7 @@ export const SENSORS_FOR_TYPE = {
   [DEVICE.NXT_ULTRASONIC]: ['ultrasonic'],
   [DEVICE.ULTRASONIC]: ['ultrasonic'],
   [DEVICE.GYRO]: ['gyro', 'gyroRate'],
-  [DEVICE.INFRARED]: ['infrared'],
+  [DEVICE.INFRARED]: ['infrared', 'irBeacon', 'irRemote'],
 };
 
 /** Parse the LIST_FILES text: "dir/" lines and "<md5> <size hex> <name>" lines. */
@@ -338,8 +338,14 @@ export class Ev3 {
 
   /** Read one value in SI units, keeping the detected sensor type, in the given mode. */
   async readSi(port, mode) {
-    const v = await this.direct([OP.INPUT_DEVICE, lc(SUB.READY_SI), lc(0), lc(port), lc(0), lc(mode), lc(1), gv(0)], 4);
-    return v.getFloat32(0, true);
+    return (await this.readSiValues(port, mode, 1))[0];
+  }
+
+  /** `count` values of a sensor mode in SI units (the IR sensor's seek mode gives 8). */
+  async readSiValues(port, mode, count) {
+    const outs = Array.from({ length: count }, (_, i) => gv(i * 4));
+    const v = await this.direct([OP.INPUT_DEVICE, lc(SUB.READY_SI), lc(0), lc(port), lc(0), lc(mode), lc(count), ...outs], 4 * count);
+    return Array.from({ length: count }, (_, i) => v.getFloat32(i * 4, true));
   }
 
   async getTypeMode(port) {

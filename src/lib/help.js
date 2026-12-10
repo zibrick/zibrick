@@ -14,7 +14,7 @@ const RFCOMM = 'sudo rfcomm bind 0 00:16:53:XX:XX:XX 1\nsudo usermod -aG dialout
 const WAKE = {
   mirobot: 'help.wakeMi',
   spike: 'help.wakeSpike',
-  spikeEssential: 'help.wakeSpike',
+  spikeEssential: 'help.wakeEssential',
   pybricksPrime: 'help.wakePybricks',
   pybricksEssential: 'help.wakePybricks',
   duplotrain: 'help.wakeTrain',

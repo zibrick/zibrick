@@ -2,18 +2,35 @@
 // Decodes the same bytecodes the driver sends, so tests also check the encoding;
 // the robot drives on the shared simulator field (lib/simulator.js).
 //   motors: A medium, B/C large wheels, D empty
-//   sensors: 1 touch, 2 gyro, 3 color, 4 ultrasonic
+//   sensors: what the Sensors tab has (the set the user picked), or 1 touch, 2 gyro, 3 color, 4 ultrasonic
 
 import { t } from '../i18n/index.js';
-import { SimBrick, SimTransport } from './simulator.js';
+import { SimBrick, SimTransport, WORLD } from './simulator.js';
+import { IR_SEEK, IR_REMOTE, IR_CHANNELS, irCodeOf } from './irbeacon.js';
 import { OP, SUB, SYS, TYPE, DEVICE, PROJECTS } from './ev3.js';
 import { RbfVm } from './rbf.js';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
+// our sensor ids → the device the simulated brick reports
+const DEVICE_FOR = {
+  touch: DEVICE.TOUCH,
+  gyro: DEVICE.GYRO,
+  gyroRate: DEVICE.GYRO,
+  colorFull: DEVICE.COLOR,
+  lightActive: DEVICE.COLOR,
+  lightAmbient: DEVICE.COLOR,
+  ultrasonic: DEVICE.ULTRASONIC,
+  infrared: DEVICE.INFRARED,
+  irBeacon: DEVICE.INFRARED,
+  irRemote: DEVICE.INFRARED,
+};
+const DEFAULT_SENSORS = [DEVICE.TOUCH, DEVICE.GYRO, DEVICE.COLOR, DEVICE.ULTRASONIC];
+
 export class Ev3Sim {
-  constructor() {
+  /** sensors: sensor ids per port (the Sensors tab); none chosen → the Robot Educator's sensors. */
+  constructor({ sensors } = {}) {
     // one physics world per page: reuse the field robot, give it four motors
     if (!SimTransport.brick || SimTransport.brick.motors.length < 4) {
       const old = SimTransport.brick;
@@ -22,7 +39,9 @@ export class Ev3Sim {
     }
     this.world = SimTransport.brick;
     this.name = 'EV3 (sim)';
-    this.sensorTypes = [DEVICE.TOUCH, DEVICE.GYRO, DEVICE.COLOR, DEVICE.ULTRASONIC];
+    const chosen = (sensors ?? []).slice(0, 4).map((id) => DEVICE_FOR[id] ?? DEVICE.NONE);
+    this.sensorTypes = chosen.some((d) => d !== DEVICE.NONE) ? [...chosen, DEVICE.NONE, DEVICE.NONE, DEVICE.NONE, DEVICE.NONE].slice(0, 4) : DEFAULT_SENSORS;
+    WORLD.beacon.on = this.sensorTypes.includes(DEVICE.INFRARED);
     this.motorTypes = [DEVICE.MEDIUM_MOTOR, DEVICE.LARGE_MOTOR, DEVICE.LARGE_MOTOR, DEVICE.NONE];
     this.files = new Map([
       [PROJECTS + 'Demo/Demo.rbf', new Uint8Array(800)],
@@ -173,8 +192,9 @@ export class Ev3Sim {
           } else if (cmd === SUB.READY_SI) {
             param(); // type
             const mode = param();
-            param(); // values
-            g.setFloat32(out(param()), this._si(port, mode), true);
+            const n = param();
+            const v = this._siValues(port, mode);
+            for (let k = 0; k < n; k++) g.setFloat32(out(param()), v[k] ?? 0, true);
           } else throw new Error('input');
           break;
         }
@@ -250,6 +270,7 @@ export class Ev3Sim {
       getCount: (p) => motor(p).rot,
       clrCount: (p) => (motor(p).rot = 0),
       readSi: (port, mode) => this._si(port, mode),
+      readSiValues: (port, mode) => this._siValues(port, mode),
       tone: (hz, ms) => {
         this.tones.push({ hz, ms, t: performance.now() });
         if (this.tones.length > 50) this.tones.shift();
@@ -272,6 +293,19 @@ export class Ev3Sim {
     for (let k = 0; k < len; k++) g.setUint8(ref.index + k, b[k] ?? 0);
   }
 
+  /** All values of a mode (the IR sensor's seek and remote modes give several). */
+  _siValues(port, mode) {
+    if (this.sensorTypes[port] !== DEVICE.INFRARED || mode === 0) return [this._si(port, mode)];
+    const b = WORLD.beacon;
+    const ch = b.channel - 1;
+    if (mode === IR_SEEK) {
+      const seen = this.world.beaconSeen();
+      return Array.from({ length: IR_CHANNELS * 2 }, (_, k) => (Math.floor(k / 2) !== ch ? (k % 2 ? -128 : 0) : !seen ? (k % 2 ? -128 : 0) : k % 2 ? seen.distance : seen.heading));
+    }
+    if (mode === IR_REMOTE) return Array.from({ length: IR_CHANNELS }, (_, k) => (k === ch ? irCodeOf(b.buttons) : 0));
+    return [0];
+  }
+
   _si(port, mode) {
     const w = this.world;
     switch (this.sensorTypes[port]) {
@@ -284,6 +318,8 @@ export class Ev3Sim {
         return mode === 1 ? 20 : w.onLine() ? 8 : 62;
       case DEVICE.ULTRASONIC:
         return Math.min(255, w.wallDistance());
+      case DEVICE.INFRARED: // proximity %: about 70 cm = 100
+        return Math.min(100, Math.round((w.wallDistance() * 100) / 70));
       default:
         return 0;
     }
@@ -358,7 +394,9 @@ export class Ev3Sim {
 
 /** Simulator transport for the EV3 model. */
 export class Ev3SimTransport {
-  constructor() {
+  /** options: { sensors } — see Ev3Sim. */
+  constructor(options = {}) {
+    this.options = options;
     this.onmessage = null;
     this.ondisconnect = null;
   }
@@ -372,7 +410,7 @@ export class Ev3SimTransport {
   }
 
   async open() {
-    this.sim = new Ev3Sim();
+    this.sim = new Ev3Sim(this.options);
     this.sim.world.start();
   }
 
@@ -385,6 +423,7 @@ export class Ev3SimTransport {
   }
 
   async close() {
+    WORLD.beacon.on = false;
     this.sim?.endProgram();
     for (const m of this.sim?.world.motors ?? []) Object.assign(m, { power: 0, run: 0, mode: 0 });
     this.sim?.world.stop();

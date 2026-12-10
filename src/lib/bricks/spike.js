@@ -1,7 +1,7 @@
 // LEGO SPIKE hubs with the SPIKE App 3 firmware, Bluetooth LE only. Protocol: lib/spike.js.
 //   'spike'           SPIKE Prime (45678) / MINDSTORMS Robot Inventor (51515): 6 ports A–F,
 //                     5×5 light matrix, speaker
-//   'spikeEssential'  SPIKE Essential (45345, small hub 45609): 2 ports A–B, no matrix, no speaker
+// (SPIKE Essential speaks LWP3 instead: lib/bricks/poweredup.js)
 // Every port takes a motor or a sensor, which the hub recognises.
 //
 // The protocol has telemetry and program upload, but no live motor control, so:
@@ -9,7 +9,7 @@
 // (features/blocks/python.js) and run on the hub ('hubPrograms').
 import { registerBrick } from './registry.js';
 import { Spike, SpikeBleTransport, PORTS, SPIKE_COLORS, SPIKE_TO_NXT_COLOR } from '../spike.js';
-import { SpikeSimTransport, SpikeEssentialSimTransport } from '../spikesim.js';
+import { SpikeSimTransport } from '../spikesim.js';
 import { t } from '../../i18n/index.js';
 
 /** A sensor read from the hub's telemetry (sent a few times a second). */
@@ -69,17 +69,4 @@ registerBrick('spike', {
   // what a program running on the hub can do (blocks only, no live control)
   programFeatures: ['motors', 'tacho', 'tone'],
   hub: { matrix: true, speaker: true }, // for the MicroPython compiler
-});
-
-registerBrick('spikeEssential', {
-  family: 'spike',
-  ...common,
-  title: 'SPIKE Essential',
-  transports: { ble: SpikeBleTransport, sim: SpikeEssentialSimTransport },
-  motorPorts: PORTS.slice(0, 2),
-  sensorPorts: 2,
-  portNames: PORTS.slice(0, 2),
-  usualSensorPorts: { 0: 1, 1: 1, 2: 1, 3: 1 }, // the sensor usually goes on B
-  programFeatures: ['motors', 'tacho'], // no speaker: no tone blocks
-  hub: { matrix: false, speaker: false },
 });

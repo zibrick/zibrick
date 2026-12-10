@@ -9,10 +9,10 @@
 
         <template v-if="conn.connected">
           <span class="hud-tag gt-sm"><span class="hud-dot"></span>{{ conn.device?.name ?? tr(conn.brick.title) }}</span>
-          <span v-if="conn.battery" class="hud-tag hud-battery" :class="'text-' + conn.battery.color">
+          <button v-if="conn.battery" type="button" class="hud-tag hud-battery cursor-pointer" :class="'text-' + conn.battery.color" :aria-label="$t('battery.title') + ': ' + conn.battery.text" @click="batteryOpen = true">
             <q-icon :name="conn.battery.icon" size="16px" />
             {{ conn.battery.short }}
-          </span>
+          </button>
         </template>
         <span v-else class="hud-tag hud-off gt-xs"><q-icon name="link_off" size="16px" />{{ $t('common.notConnected') }}</span>
         <q-icon v-if="!online" name="cloud_off" size="sm" class="q-mx-xs">
@@ -152,6 +152,7 @@
     </q-page-container>
 
     <HelpDialog v-model="help" />
+    <BatteryDialog v-model="batteryOpen" />
     <MatchDialog v-model="matchOpen" />
     <CommandPalette v-model="paletteOpen" :extra="appCommands" />
     <CookieBanner v-if="!help" />
@@ -182,6 +183,7 @@ import { useOnline } from '@/composables/useOnline.js';
 import ConnectButton from '@/components/ConnectButton.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
 import MatchDialog from '@/components/MatchDialog.vue';
+import BatteryDialog from '@/components/BatteryDialog.vue';
 import CommandPalette from '@/components/CommandPalette.vue';
 import { useMatchStore, clock } from '@/stores/match.js';
 import CookieBanner from '@/components/CookieBanner.vue';
@@ -212,6 +214,7 @@ const consent = useConsent();
 const ui = persistedReactive('ui', { helpShown: false });
 const theme = useThemeStore();
 const toggleDark = theme.toggleDark;
+const batteryOpen = ref(false);
 // vibration: the phone (Android) or a gamepad that can rumble; no switch where nothing can vibrate
 const haptics = ref(hapticsOn());
 const canVibrate = computed(() => phoneVibrates || !!gamepadName.value);

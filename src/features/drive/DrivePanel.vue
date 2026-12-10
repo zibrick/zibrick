@@ -189,6 +189,12 @@
             </template>
             <div v-else class="text-caption text-grey">{{ $t('legoRemote.hint') }}</div>
           </div>
+          <div v-if="irRemote.available">
+            <q-toggle v-model="irRemote.settings.on" :label="$t('ir.remote')" />
+            <div class="text-caption q-pl-xl" :class="irRemote.settings.on && irRemote.port < 0 ? 'text-negative' : 'text-grey'">
+              {{ irRemote.settings.on && irRemote.port < 0 ? $t('ir.noSensor') : $t('ir.remoteHint') }}
+            </div>
+          </div>
           <template v-if="legoRemote.supported">
             <TiltControllerRow kind="mario" />
             <TiltControllerRow kind="microbit" />
@@ -219,6 +225,7 @@ import { useWiringWizard } from '@/composables/useWiringWizard.js';
 import { useDriveStore } from '../../stores/drive.js';
 import { useConnectionStore } from '../../stores/connection.js';
 import { useLegoRemoteStore } from '../../stores/legoRemote.js';
+import { useIrRemoteStore } from '../../stores/irRemote.js';
 import { ROBOTS, robotsFor, beep } from '../../lib/robots.js';
 import { gamepadName, tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
 import Joystick from './Joystick.vue';
@@ -241,6 +248,7 @@ const $q = useQuasar();
 const drive = useDriveStore();
 const conn = useConnectionStore();
 const legoRemote = useLegoRemoteStore();
+const irRemote = useIrRemoteStore();
 
 const { locale, t } = useI18n();
 const wizard = useWiringWizard();

@@ -26,6 +26,20 @@ export default {
     "stopAll": "Stabdyti viską (Esc)",
     "vibration": "Vibracija"
   },
+  "battery": {
+    "chart": "Baterija nuo prisijungimo",
+    "drop": "Sunaudota",
+    "hintPct": "Jungtis praneša įkrovą procentais, ji keičiasi lėtai.",
+    "hintVolts": "Esant apkrovai įtampa krenta ir grįžta, kai varikliai stovi. Jei važiuojant ji nukrenta žemai, baterijos beveik išsikrovusios.",
+    "min": "Mažiausiai",
+    "min_": "{v} min",
+    "now": "dabar",
+    "sec": "{v} s",
+    "since": "prieš {v}",
+    "start": "Pradžioje",
+    "title": "Baterija",
+    "wait": "Grafikas auga, kol robotas prijungtas. Pavažinėkite, kad pamatytumėte įtampos kritimą esant apkrovai."
+  },
   "blocks": {
     "backup": "Atsisiųsti visas programas (atsarginė kopija)",
     "backupLater": "Vėliau",
@@ -370,6 +384,7 @@ export default {
     "titleFor": "Kaip prijungti: {name}",
     "usb": "Prijunkite laidą, tada meniu „Prisijungti“ pasirinkite „USB laidas“. Linux sistemai reikia udev taisyklės:",
     "wakeBuwizz": "Įjunkite BuWizz mygtuku: lemputė mirksi, kol laukia prisijungimo. Jei nešviečia — įkraukite per USB.",
+    "wakeEssential": "Paspauskite mygtuką ant jungties: lemputė pradės mirksėti.",
     "wakeHub": "Įjunkite {name} jungties mygtuku: lemputė pradės mirksėti.",
     "wakeMi": "Įjunkite robotą. Uždarykite Mi programėlę kituose telefonuose: robotas vienu metu bendrauja tik su vienu įrenginiu.",
     "wakePybricks": "Vieną kartą įdiekite Pybricks programinę įrangą svetainėje <a href=\"https://code.pybricks.com\" target=\"_blank\" rel=\"noopener\">code.pybricks.com</a>, tada įjunkite jungtį mygtuku.",
@@ -378,6 +393,16 @@ export default {
     "wakeTrain": "Įjunkite traukinį mygtuku: lemputė pradės mirksėti.",
     "wedo1usb": "Įkiškite WeDo jungtį į kompiuterio USB prievadą (iš jo maitinami ir varikliai) ir meniu „Prisijungti“ pasirinkite „USB laidas“. Linux sistemai reikia udev taisyklės:",
     "windows": "Windows sistemoje WebUSB įrenginiui reikia WinUSB tvarkyklės (pvz., per Zadig) vietoj LEGO Fantom tvarkyklės."
+  },
+  "ir": {
+    "beacon": "švyturio mygtukas",
+    "blueDown": "mėlynas žemyn",
+    "blueUp": "mėlynas aukštyn",
+    "noSensor": "Nėra IR jutiklio: prijunkite jį, skirtukas „Jutikliai“ jį ras.",
+    "redDown": "raudonas žemyn",
+    "redUp": "raudonas aukštyn",
+    "remote": "IR švyturys kaip pultas",
+    "remoteHint": "Raudoni mygtukai – kairė pusė, mėlyni – dešinė, didysis mygtukas – stop. Bet kuris kanalas."
   },
   "kits": {
     "applied": "Rinkinys: {kit}. Jutiklių prievadai ir roboto modelis nustatyti",
@@ -460,6 +485,7 @@ export default {
       "boost": "BOOST Move Hub",
       "cityhub": "City Hub",
       "duplotrain": "DUPLO traukinys",
+      "essential": "SPIKE Essential jungtis",
       "mario": "LEGO Mario",
       "remote": "Powered Up pultelis",
       "technichub": "Technic Hub",
@@ -639,9 +665,6 @@ export default {
     "wedobase": "WeDo 2.0: varikliai prievaduose A (kairysis) ir B (dešinysis)"
   },
   "sensorTypes": {
-    "boostColor": "Spalvų ir atstumo jutiklis: spalva",
-    "boostDistance": "Spalvų ir atstumo jutiklis: atstumas",
-    "boostLight": "Spalvų ir atstumo jutiklis: atspindėta šviesa",
     "colorAmbient": "Spalva: aplinkos šviesa",
     "colorBlue": "Spalva: mėlyna lemputė",
     "colorFull": "Spalva (NXT 2.0)",
@@ -653,9 +676,15 @@ export default {
     "gyro": "Giroskopas: kampas (°)",
     "gyroRate": "Giroskopas: sukimosi greitis (°/s)",
     "infrared": "Infraraudonasis: artumas (%)",
+    "irBeacon": "IR jutiklis: švyturys",
+    "irRemote": "IR jutiklis: švyturio mygtukai",
     "lightActive": "Šviesa (su lempute)",
     "lightAmbient": "Šviesa (aplinkos)",
     "motorAngle": "Variklis (kampas)",
+    "puAmbient": "Spalvų jutiklis: aplinkos šviesa",
+    "puColor": "Spalvų jutiklis: spalva",
+    "puDistance": "Atstumo jutiklis",
+    "puLight": "Spalvų jutiklis: atspindėta šviesa",
     "raw": "Raw (bet koks analoginis jutiklis)",
     "robotisTouch": "ROBOTIS lietimo jutiklis",
     "robotisUltrasonic": "ROBOTIS ultragarso jutiklis",
@@ -673,7 +702,9 @@ export default {
     "wedoTilt": "WeDo pakreipimo jutiklis"
   },
   "sensorValues": {
+    "beacon": "k{ch}: kryptis {h}, atstumas {d}",
     "cm": "{v} cm",
+    "noBeacon": "švyturio nesimato",
     "outOfRange": "— (už ribų)",
     "pressed": "PASPAUSTA",
     "presses": "{n} paspaudimas | {n} paspaudimai | {n} paspaudimų",
@@ -718,6 +749,8 @@ export default {
     "tooLong": "Programa per didelė QR kodui: nusiųskite nuorodą."
   },
   "sim": {
+    "beacon": "Švyturys",
+    "beaconHint": "1 kanalas, galima tempti lauke",
     "clearTrail": "Ištrinti pėdsaką",
     "reset": "Į pradžią",
     "status": "Atstumas: {dist} cm · linija: {line}"

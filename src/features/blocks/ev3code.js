@@ -9,14 +9,17 @@
 import * as Blockly from 'blockly/core';
 import { noteToHz } from '@/lib/music.js';
 import { brickName } from '@/lib/names.js'; // also makes screen text ASCII: the EV3 font has no other letters
-import { RbfBuilder, OP, MATH, STRINGS, SOUND, DRAW, UI_READ, lc, lcf, lcs, gv } from '@/lib/rbf.js';
+import { RbfBuilder, OP, MATH, STRINGS, SOUND, DRAW, UI_READ, INPUT_DEVICE, lc, lcf, lcs, gv } from '@/lib/rbf.js';
+import { IR_SEEK, IR_REMOTE, IR_CHANNELS, irCodesWith } from '@/lib/irbeacon.js';
 import './blocks.js'; // block definitions
 
 const DEFAULTS = { left: 1, right: 2, dirLeft: 1, dirRight: 1, wheel: 5.6, axle: 11.5, actionMotor: null, lightThreshold: 50, car: false };
 
 // sensor mode per kind (the sensor type is the one the EV3 detected)
-const MODE = { touch: 0, lightActive: 0, lightAmbient: 1, colorFull: 2, ultrasonic: 0, soundDb: 0, gyro: 0, infrared: 0 };
-const SENSOR_OF = { nxt_touch: 'touch', nxt_distance: 'ultrasonic', nxt_on_line: 'lightActive', nxt_sound_level: 'soundDb', nxt_color_is: 'colorFull', nxt_gyro: 'gyro', nxt_infrared: 'infrared' };
+const MODE = { touch: 0, lightActive: 0, lightAmbient: 1, colorFull: 2, ultrasonic: 0, soundDb: 0, gyro: 0, infrared: 0, irBeacon: IR_SEEK, irRemote: IR_REMOTE };
+const SENSOR_OF = { nxt_touch: 'touch', nxt_distance: 'ultrasonic', nxt_on_line: 'lightActive', nxt_sound_level: 'soundDb', nxt_color_is: 'colorFull', nxt_gyro: 'gyro', nxt_infrared: 'infrared', nxt_beacon: 'irBeacon', nxt_beacon_seen: 'irBeacon', nxt_ir_button: 'irRemote' };
+// one physical sensor per port; its modes may mix in one program (each read names its mode)
+const DEVICE_OF = { touch: 'touch', lightActive: 'color', lightAmbient: 'color', colorFull: 'color', ultrasonic: 'ultrasonic', soundDb: 'sound', gyro: 'gyro', infrared: 'ir', irBeacon: 'ir', irRemote: 'ir' };
 const sensorOf = (b) => (b.type === 'nxt_light' ? (b.getFieldValue('LED') === 'lightAmbient' ? 'lightAmbient' : 'lightActive') : SENSOR_OF[b.type]);
 
 // jump when (a OP b) / its opposite
@@ -219,6 +222,38 @@ class Compiler {
       case 'nxt_touch': case 'nxt_light': case 'nxt_sound_level': case 'nxt_distance': case 'nxt_gyro': case 'nxt_infrared':
         return this.readSensor(b);
       case 'nxt_on_line': return this.flag(OP.CP_LTF, this.readSensor(b), K(this.ctx.lightThreshold));
+      case 'nxt_beacon':
+      case 'nxt_beacon_seen': {
+        const ch = Number(f('CH')) - 1;
+        const v = this.irValues(b, IR_CHANNELS * 2);
+        const heading = { g: v[ch * 2] };
+        const dist = { g: v[ch * 2 + 1] };
+        // −128: this channel's beacon isn't seen
+        if (b.type === 'nxt_beacon_seen') return this.flag(OP.CP_GTEQF, dist, K(0));
+        const t = this.tempF();
+        const unseen = this.w.label();
+        const done = this.w.label();
+        this.w.op(OP.JR_LTF, gv(dist.g), lcf(0), unseen);
+        this.w.op(OP.MOVEF_F, gv((f('WHAT') === 'heading' ? heading : dist).g), gv(t));
+        this.w.op(OP.JR, done);
+        this.w.place(unseen);
+        this.w.op(OP.MOVEF_F, lcf(f('WHAT') === 'heading' ? 0 : 100), gv(t));
+        this.w.place(done);
+        return { g: t };
+      }
+      case 'nxt_ir_button': {
+        const code = this.irValues(b, IR_CHANNELS)[Number(f('CH')) - 1];
+        const t = this.tempF();
+        const yes = this.w.label();
+        const done = this.w.label();
+        for (const c of irCodesWith(f('BUTTON'))) this.w.op(OP.JR_EQF, gv(code), lcf(c), yes);
+        this.w.op(OP.MOVEF_F, lcf(0), gv(t));
+        this.w.op(OP.JR, done);
+        this.w.place(yes);
+        this.w.op(OP.MOVEF_F, lcf(1), gv(t));
+        this.w.place(done);
+        return { g: t };
+      }
       case 'nxt_color_is': return this.flag(OP.CP_EQF, this.readSensor(b), K(Number(f('COLOR')) || 0));
       case 'nxt_motor_degrees': {
         const c = this.b.int32();
@@ -317,10 +352,25 @@ class Compiler {
   readSensor(b) {
     const port = Number(b.getFieldValue('PORT'));
     const kind = sensorOf(b);
-    if (this.sensors.get(port) !== kind) this.unsupported.add('sensorConflict');
+    this.checkPort(port, kind);
     const t = this.tempF();
     this.w.op(OP.INPUT_READSI, lc(0), lc(port), lc(0), lc(MODE[kind]), gv(t));
     return { g: t };
+  }
+
+  /** Two different sensors wanted on one port: the program can't be right. */
+  checkPort(port, kind) {
+    if (DEVICE_OF[this.sensors.get(port)] !== DEVICE_OF[kind]) this.unsupported.add('sensorConflict');
+  }
+
+  /** All values of the IR sensor's mode for this block (seek: 8, remote: 4), as float variables. */
+  irValues(b, n) {
+    const port = Number(b.getFieldValue('PORT'));
+    const kind = sensorOf(b);
+    this.checkPort(port, kind);
+    const out = Array.from({ length: n }, () => this.tempF());
+    this.w.op(OP.INPUT_DEVICE, lc(INPUT_DEVICE.READY_SI), lc(0), lc(port), lc(0), lc(MODE[kind]), lc(n), ...out.map((g) => gv(g)));
+    return out;
   }
 
   // ---- motors (ports A–D = 0–3; speed-regulated, like the NXT programs)

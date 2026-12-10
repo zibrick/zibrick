@@ -233,6 +233,38 @@ const BLOCKS = [
     output: 'Number', colour: COLORS.sensor,
     tooltip: '%{BKY_NXT_INFRARED_TOOLTIP}',
   },
+  // the EV3 IR sensor with the beacon (45508): direction / distance, seen, its buttons
+  {
+    type: 'nxt_beacon',
+    message0: '%{BKY_NXT_BEACON}',
+    args0: [
+      { type: 'field_dropdown', name: 'WHAT', options: [['%{BKY_NXT_BEACON_HEADING}', 'heading'], ['%{BKY_NXT_BEACON_DISTANCE}', 'distance']] },
+      { type: 'field_dropdown', name: 'CH', options: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']] },
+      { type: 'field_dropdown', name: 'PORT', options: sensorOpts(3) },
+    ],
+    output: 'Number', colour: COLORS.sensor,
+    tooltip: '%{BKY_NXT_BEACON_TOOLTIP}',
+  },
+  {
+    type: 'nxt_beacon_seen',
+    message0: '%{BKY_NXT_BEACON_SEEN}',
+    args0: [
+      { type: 'field_dropdown', name: 'CH', options: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']] },
+      { type: 'field_dropdown', name: 'PORT', options: sensorOpts(3) },
+    ],
+    output: 'Boolean', colour: COLORS.sensor,
+  },
+  {
+    type: 'nxt_ir_button',
+    message0: '%{BKY_NXT_IR_BUTTON}',
+    args0: [
+      { type: 'field_dropdown', name: 'BUTTON', options: [['%{BKY_NXT_IR_RED_UP}', 'redUp'], ['%{BKY_NXT_IR_RED_DOWN}', 'redDown'], ['%{BKY_NXT_IR_BLUE_UP}', 'blueUp'], ['%{BKY_NXT_IR_BLUE_DOWN}', 'blueDown'], ['%{BKY_NXT_IR_BEACON}', 'beacon']] },
+      { type: 'field_dropdown', name: 'CH', options: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']] },
+      { type: 'field_dropdown', name: 'PORT', options: sensorOpts(3) },
+    ],
+    output: 'Boolean', colour: COLORS.sensor,
+    tooltip: '%{BKY_NXT_IR_BUTTON_TOOLTIP}',
+  },
   {
     type: 'nxt_light',
     message0: '%{BKY_NXT_LIGHT}',
@@ -389,6 +421,9 @@ const GENERATORS = {
   nxt_distance: (b) => [`(await api.distance(${f(b, 'PORT')}))`, Order.AWAIT],
   nxt_gyro: (b) => [`(await api.gyro(${f(b, 'PORT')}))`, Order.AWAIT],
   nxt_infrared: (b) => [`(await api.infrared(${f(b, 'PORT')}))`, Order.AWAIT],
+  nxt_beacon: (b) => [`(await api.beacon(${f(b, 'PORT')}, ${Number(f(b, 'CH'))}, ${str(f(b, 'WHAT'))}))`, Order.AWAIT],
+  nxt_beacon_seen: (b) => [`(await api.beaconSeen(${f(b, 'PORT')}, ${Number(f(b, 'CH'))}))`, Order.AWAIT],
+  nxt_ir_button: (b) => [`(await api.irButton(${f(b, 'PORT')}, ${Number(f(b, 'CH'))}, ${str(f(b, 'BUTTON'))}))`, Order.AWAIT],
   nxt_on_line: (b) => [`(await api.onLine(${f(b, 'PORT')}))`, Order.AWAIT],
   nxt_light: (b) => [`(await api.light(${f(b, 'PORT')}, ${str(f(b, 'LED'))}))`, Order.AWAIT],
   nxt_sound_level: (b) => [`(await api.soundLevel(${f(b, 'PORT')}))`, Order.AWAIT],

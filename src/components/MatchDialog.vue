@@ -73,7 +73,9 @@ import { useMatchStore, clock, DURATIONS } from '@/stores/match.js';
 const model = defineModel({ type: Boolean });
 const match = useMatchStore();
 const canFullscreen = !!document.documentElement.requestFullscreen;
-const durations = DURATIONS.map((s) => ({ label: clock(s * 1000), value: s }));
+// rounds of the big competitions: FIRST LEGO League 2:30, WRO RoboMission 2:00
+const LEAGUE = { 120: 'WRO', 150: 'FLL' };
+const durations = DURATIONS.map((s) => ({ label: LEAGUE[s] ? `${clock(s * 1000)} · ${LEAGUE[s]}` : clock(s * 1000), value: s }));
 const progress = computed(() => match.remaining / (match.settings.duration * 1000));
 // the countdown shows 3, 2, 1 (remaining here counts down to the start)
 const countdown = computed(() => Math.max(1, Math.ceil(match.remaining / 1000)));

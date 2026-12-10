@@ -7,6 +7,7 @@ import { Ev3SimTransport } from '../ev3sim.js';
 import { SerialTransport } from '../transport.js';
 import { t } from '../../i18n/index.js';
 import { COLOR_NAMES } from '../sensors.js';
+import { IR_SEEK, IR_REMOTE, IR_CHANNELS, parseSeek, irButtonsOf } from '../irbeacon.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const round1 = (v) => Math.round(v * 10) / 10;
@@ -43,6 +44,35 @@ const SENSOR_DRIVERS = {
   gyro: si('sensorTypes.gyro', 0, (v) => ({ value: Math.round(v), display: `${Math.round(v)}°` })),
   gyroRate: si('sensorTypes.gyroRate', 1, (v) => ({ value: Math.round(v), display: `${Math.round(v)} °/s` })),
   infrared: si('sensorTypes.infrared', 0, pct),
+  // the IR sensor finding the beacon: value = distance to the nearest beacon (100 = none seen)
+  irBeacon: {
+    label: 'sensorTypes.irBeacon',
+    configure: (ev3, port) => si('', IR_SEEK, () => null).configure(ev3, port),
+    async read(ev3, port) {
+      const channels = parseSeek(await ev3.readSiValues(port, IR_SEEK, IR_CHANNELS * 2));
+      const seen = channels.map((c, i) => ({ ...c, ch: i + 1 })).filter((c) => c.seen);
+      const near = seen.reduce((a, c) => (!a || c.distance < a.distance ? c : a), null);
+      return {
+        value: near ? near.distance : 100,
+        display: seen.length ? seen.map((c) => t('sensorValues.beacon', { ch: c.ch, h: c.heading, d: c.distance })).join(' · ') : t('sensorValues.noBeacon'),
+        channels,
+      };
+    },
+  },
+  // the IR sensor reading the beacon's buttons: value = the first channel's code that isn't 0
+  irRemote: {
+    label: 'sensorTypes.irRemote',
+    configure: (ev3, port) => si('', IR_REMOTE, () => null).configure(ev3, port),
+    async read(ev3, port) {
+      const codes = (await ev3.readSiValues(port, IR_REMOTE, IR_CHANNELS)).map((v) => Math.round(v));
+      const held = codes.map((code, i) => ({ ch: i + 1, b: irButtonsOf(code) })).filter((x) => x.b.length);
+      return {
+        value: codes.find(Boolean) ?? 0,
+        display: held.length ? held.map((x) => `${x.ch}: ${x.b.map((b) => t('ir.' + b)).join(' + ')}`).join(' · ') : t('sensorValues.released'),
+        codes,
+      };
+    },
+  },
 };
 
 registerBrick('ev3', {

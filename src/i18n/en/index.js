@@ -26,6 +26,20 @@ export default {
     "stopAll": "Stop everything (Esc)",
     "vibration": "Vibration"
   },
+  "battery": {
+    "chart": "Battery since connecting",
+    "drop": "Used",
+    "hintPct": "The hub reports the charge in percent; it changes slowly.",
+    "hintVolts": "Under load the voltage sags and comes back when the motors stop. If it drops low while driving, the batteries are nearly empty.",
+    "min": "Lowest",
+    "min_": "{v} min",
+    "now": "now",
+    "sec": "{v} s",
+    "since": "{v} ago",
+    "start": "At start",
+    "title": "Battery",
+    "wait": "The chart grows while the robot is connected. Drive a little to see the sag under load."
+  },
   "blocks": {
     "backup": "Download all programs (backup)",
     "backupLater": "Later",
@@ -370,6 +384,7 @@ export default {
     "titleFor": "How to connect: {name}",
     "usb": "Plug in the cable, then choose “USB cable” in the Connect menu. Linux needs a udev rule:",
     "wakeBuwizz": "Switch the BuWizz on with its button: the light blinks while it waits for a connection. Charge it by USB if it stays dark.",
+    "wakeEssential": "Press the button on the hub: the light starts blinking.",
     "wakeHub": "Switch on {name} with its button: the light starts blinking.",
     "wakeMi": "Switch the robot on. Close the Mi app on other phones: the robot talks to one device at a time.",
     "wakePybricks": "Install the Pybricks firmware once at <a href=\"https://code.pybricks.com\" target=\"_blank\" rel=\"noopener\">code.pybricks.com</a>, then switch the hub on with its button.",
@@ -378,6 +393,16 @@ export default {
     "wakeTrain": "Switch the train on with its button: the light starts blinking.",
     "wedo1usb": "Plug the WeDo hub into a USB port of the computer (it powers the motors too) and choose “USB cable” in the Connect menu. Linux needs a udev rule:",
     "windows": "On Windows, WebUSB needs the WinUSB driver for the device (e.g. via Zadig) instead of the LEGO Fantom driver."
+  },
+  "ir": {
+    "beacon": "beacon button",
+    "blueDown": "blue down",
+    "blueUp": "blue up",
+    "noSensor": "No IR sensor: plug it in, the Sensors tab finds it.",
+    "redDown": "red down",
+    "redUp": "red up",
+    "remote": "IR beacon as a remote",
+    "remoteHint": "Red buttons: left side, blue: right side, the big button: stop. Any channel."
   },
   "kits": {
     "applied": "Set: {kit}. Sensor ports and robot model configured",
@@ -460,6 +485,7 @@ export default {
       "boost": "BOOST Move Hub",
       "cityhub": "City Hub",
       "duplotrain": "a DUPLO train",
+      "essential": "SPIKE Essential hub",
       "mario": "LEGO Mario",
       "remote": "Powered Up remote",
       "technichub": "Technic Hub",
@@ -639,9 +665,6 @@ export default {
     "wedobase": "WeDo 2.0: motors on A (left) and B (right)"
   },
   "sensorTypes": {
-    "boostColor": "Color & Distance sensor: color",
-    "boostDistance": "Color & Distance sensor: distance",
-    "boostLight": "Color & Distance sensor: reflected light",
     "colorAmbient": "Color: ambient light",
     "colorBlue": "Color: blue lamp",
     "colorFull": "Color (NXT 2.0)",
@@ -653,9 +676,15 @@ export default {
     "gyro": "Gyro: angle (°)",
     "gyroRate": "Gyro: turn rate (°/s)",
     "infrared": "Infrared: proximity (%)",
+    "irBeacon": "IR sensor: beacon",
+    "irRemote": "IR sensor: beacon buttons",
     "lightActive": "Light (lamp on)",
     "lightAmbient": "Light (ambient)",
     "motorAngle": "Motor (angle)",
+    "puAmbient": "Color sensor: ambient light",
+    "puColor": "Color sensor: color",
+    "puDistance": "Distance sensor",
+    "puLight": "Color sensor: reflected light",
     "raw": "Raw (any analog sensor)",
     "robotisTouch": "ROBOTIS touch sensor",
     "robotisUltrasonic": "ROBOTIS ultrasonic sensor",
@@ -673,7 +702,9 @@ export default {
     "wedoTilt": "WeDo tilt sensor"
   },
   "sensorValues": {
+    "beacon": "ch {ch}: direction {h}, distance {d}",
     "cm": "{v} cm",
+    "noBeacon": "no beacon",
     "outOfRange": "— (out of range)",
     "pressed": "PRESSED",
     "presses": "{n} press | {n} presses",
@@ -718,6 +749,8 @@ export default {
     "tooLong": "The program is too big for a QR code: send the link."
   },
   "sim": {
+    "beacon": "Beacon",
+    "beaconHint": "channel 1, drag it on the field",
     "clearTrail": "Clear trail",
     "reset": "Reset",
     "status": "US: {dist} cm · line: {line}"

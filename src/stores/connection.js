@@ -20,6 +20,7 @@ import { BRICKS, brickIds, brickHas, brickCanProgram } from '../lib/bricks/index
 import { Emitter } from '../lib/emitter.js';
 import { persistedReactive } from '../composables/persisted.js';
 import { useLogStore } from './log.js';
+import { useSensorsStore } from './sensors.js';
 import { t } from '../i18n/index.js';
 import { track } from '../lib/analytics.js';
 import { haptic } from '@/lib/haptics.js';
@@ -62,11 +63,21 @@ export const useConnectionStore = defineStore('connection', () => {
   const firmware = ref(null);
   const batteryMv = ref(null);
   const batteryPct = ref(null);
-  // one battery readout for every model: volts (NXT 6×AA ≈ 9 V full, < 6.5 V low) or percent
+  // every reading since connecting, for the battery chart: [{ t: ms since connect, v: mV or % }]
+  const batteryLog = shallowRef([]);
+  const BATTERY_LOG_MAX = 3000; // 12 h at the slow rate
+  let connectedAt = 0;
+  let batteryWatchers = 0; // the battery window is open: read often
+  const watchBattery = () => {
+    batteryWatchers++;
+    return () => batteryWatchers--;
+  };
+  // one battery readout for every model: volts (levels per model: NXT 6×AA ≈ 9 V full, < 6.5 V low) or percent
   const battery = computed(() => {
     if (batteryMv.value) {
       const mv = batteryMv.value;
-      const level = mv < 6500 ? 0 : mv < 7300 ? 1 : 2;
+      const { low, ok } = brick.value.batteryLevels;
+      const level = mv < low ? 0 : mv < ok ? 1 : 2;
       const v = (mv / 1000).toFixed(1);
       return { text: t('common.volts', { v: (mv / 1000).toFixed(2) }), short: t('common.volts', { v }), ...LEVELS[level] };
     }
@@ -81,7 +92,8 @@ export const useConnectionStore = defineStore('connection', () => {
     if (status.value !== 'disconnected') return;
     const T = brick.value.transports[kind];
     if (!T) throw new Error(`${brick.value.id}: no transport "${kind}"`);
-    const transport = new T();
+    // the simulated brick gets the sensors set up on the Sensors tab (the EV3 simulator uses them)
+    const transport = kind === 'sim' ? new T({ sensors: [...useSensorsStore().settings.ports] }) : new T();
     const n = markRaw(brick.value.create(transport));
     n.ondisconnect = () => {
       haptic('lost');
@@ -110,6 +122,8 @@ export const useConnectionStore = defineStore('connection', () => {
     transportLabel.value = transport.label;
     transportKind.value = kind;
     status.value = 'connected';
+    connectedAt = performance.now();
+    batteryLog.value = [];
     haptic('connect');
     log.info(t('log.connected', { v: transport.label }));
     // which kits are popular: model, family and the way of connecting ('sim' = the simulator)
@@ -140,6 +154,8 @@ export const useConnectionStore = defineStore('connection', () => {
   async function readBattery(n) {
     if (can('battery')) batteryMv.value = await n.getBatteryMv();
     if (can('batteryPct')) batteryPct.value = await n.getBatteryPct();
+    const v = can('battery') ? batteryMv.value : batteryPct.value;
+    if (v != null && v > 0) batteryLog.value = [...batteryLog.value.slice(-(BATTERY_LOG_MAX - 1)), { t: performance.now() - connectedAt, v }];
   }
 
   async function setModel(id) {
@@ -223,14 +239,15 @@ export const useConnectionStore = defineStore('connection', () => {
 
   addPoller({
     id: 'battery',
-    interval: () => (can('batteryPct') ? 5000 : 15000), // percent comes with telemetry: cheap
+    // percent comes with telemetry: cheap; the open battery chart wants the sag under load
+    interval: () => (batteryWatchers > 0 ? 1000 : can('batteryPct') ? 5000 : 15000),
     enabled: () => can('battery|batteryPct'),
     run: readBattery,
   });
 
   return {
     settings, brick, models, can, canProgram, setModel,
-    nxt, status, connected, transportLabel, transportKind, isSim, support, device, firmware, batteryMv, batteryPct, battery,
+    nxt, status, connected, transportLabel, transportKind, isSim, support, device, firmware, batteryMv, batteryPct, battery, batteryLog, watchBattery,
     connect, disconnect, refreshInfo, run, addPoller,
     onConnected: (fn) => events.on('connected', fn),
     onDisconnected: (fn) => events.on('disconnected', fn),

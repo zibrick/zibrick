@@ -13,6 +13,10 @@
 //   PID       55 03 00 03 [angleP] [angleD]   balancing gains (0 = no balancing: Rover)
 //             55 03 00 05 [speedP] [speedI]
 //             55 03 00 07                     save gains to flash (we don't: set per session)
+// From the controller (seen in a packet log of a real one, 2026-12-09):
+//   55 01 02 00 00 …                 every ~0.2 s, while connected
+//   55 02 06 00 c8 00 00 00 [mV hi] [mV lo] …   every ~8 s: 0x31ce = 12750 mV, falling slowly
+//                                    while the motors run — the battery voltage (11.1 V pack)
 // Driving is a stream: the robot expects the current wheel values to be
 // repeated (a few times a second), so a lost packet doesn't leave it running.
 
@@ -44,6 +48,13 @@ export function miPacket(head) {
 }
 
 export const isValidPacket = (p) => p.length === 20 && p[0] === 0x55 && p[19] === 0xaa && p.slice(0, 18).reduce((x, b) => x ^ b, 0) === p[18];
+
+/** mV from a status packet of the controller, or null for other packets. */
+export function parseBatteryMv(m) {
+  if (!m || !isValidPacket(m) || m[1] !== 0x02 || m[2] !== 0x06 || m[3] !== 0x00) return null;
+  const mv = (m[8] << 8) | m[9];
+  return mv > 3000 && mv < 20000 ? mv : null;
+}
 
 /** Motor power -100..100 → wheel byte 0..255 (128 = stop). */
 export const powerToByte = (power) => clamp(128 + (clamp(power, -100, 100) / 100) * 127, 0, 255);
@@ -106,8 +117,15 @@ export class MiSimTransport {
     if (!SimTransport.brick) SimTransport.brick = new SimBrick();
     this.brick = SimTransport.brick;
     this.brick.start();
-    // like the real controller: a status packet now and then (battery byte)
-    this._status = setInterval(() => this.onmessage?.(miPacket([0x55, 0x01, 0x02, 0x00, 87])), 3000);
+    // like the real controller: "connected" packets and the battery voltage now and then
+    this._mv = 12400;
+    const battery = () => this.onmessage?.(miPacket([0x55, 0x02, 0x06, 0x00, 0xc8, 0, 0, 0, this._mv >> 8, this._mv & 0xff]));
+    this._first = setTimeout(battery, 300);
+    this._status = setInterval(() => {
+      this.onmessage?.(miPacket([0x55, 0x01, 0x02, 0x00, 0x00]));
+      if (++this._ticks % 8 === 0) battery();
+    }, 1000);
+    this._ticks = 0;
   }
 
   async send(p) {
@@ -128,6 +146,7 @@ export class MiSimTransport {
 
   async close() {
     clearInterval(this._status);
+    clearTimeout(this._first);
     for (const m of this.brick?.motors ?? []) Object.assign(m, { power: 0, run: 0, mode: 0 });
     this.brick?.stop();
   }
@@ -147,11 +166,23 @@ export class MiRobot {
     this._lastDrive = 0;
     this._drivePending = null;
     this._timer = null;
-    transport.onmessage = (m) => this._log('rx', m);
+    this.batteryMv = null;
+    transport.onmessage = (m) => this._receive(m);
     transport.ondisconnect = () => {
       this._cleanup();
       this.ondisconnect?.();
     };
+  }
+
+  _receive(m) {
+    this._log('rx', m);
+    const mv = parseBatteryMv(m);
+    if (mv != null) this.batteryMv = mv;
+  }
+
+  /** The last voltage the controller reported (it sends one every ~8 s), or null before the first. */
+  async getBatteryMv() {
+    return this.batteryMv;
   }
 
   _log(dir, bytes) {

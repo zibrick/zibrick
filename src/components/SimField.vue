@@ -1,6 +1,24 @@
 <template>
   <div class="sim-field">
-    <canvas ref="canvas" />
+    <canvas ref="canvas" @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp" />
+    <!-- the EV3 IR beacon's buttons (the beacon is shown while a simulated IR sensor is plugged in) -->
+    <div v-if="beaconOn" class="row items-center q-gutter-xs q-mt-xs beacon-row">
+      <span class="text-caption text-grey">{{ $t('sim.beacon') }}</span>
+      <q-btn
+        v-for="b in IR_BUTTONS"
+        :key="b"
+        dense
+        unelevated
+        size="sm"
+        :color="b.startsWith('red') ? 'negative' : b.startsWith('blue') ? 'info' : 'grey-7'"
+        :icon="b.endsWith('Up') ? 'arrow_upward' : b.endsWith('Down') ? 'arrow_downward' : 'radio_button_checked'"
+        :aria-label="$t('ir.' + b)"
+        @pointerdown="hold(b, true)"
+        @pointerup="hold(b, false)"
+        @pointerleave="hold(b, false)"
+      />
+      <span class="text-caption text-grey">{{ $t('sim.beaconHint') }}</span>
+    </div>
     <div class="row items-center q-gutter-xs q-mt-xs">
       <q-btn dense flat size="sm" icon="restart_alt" :label="$t('sim.reset')" @click="brick?.reset()" />
       <q-btn dense flat size="sm" icon="cleaning_services" :label="$t('sim.clearTrail')" @click="clearTrail" />
@@ -13,6 +31,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { SimTransport, FIELD, WORLD } from '../lib/simulator.js';
+import { IR_BUTTONS } from '../lib/irbeacon.js';
 import { useMissionsStore } from '../stores/missions.js';
 import { STAR_R } from '../lib/missions.js';
 import { useDriveStore } from '../stores/drive.js';
@@ -50,6 +69,34 @@ function syncDrive() {
   };
 }
 watch(() => drive.robot, syncDrive, { immediate: true, deep: true });
+
+// the beacon: drag it on the field, hold its buttons below
+const beaconOn = ref(false);
+let dragging = false;
+function fieldPoint(e) {
+  const rect = canvas.value.getBoundingClientRect();
+  return { x: ((e.clientX - rect.left) / rect.width) * FIELD.w, y: ((e.clientY - rect.top) / rect.height) * FIELD.h };
+}
+function onDown(e) {
+  if (!WORLD.beacon.on) return;
+  const p = fieldPoint(e);
+  if (Math.hypot(p.x - WORLD.beacon.x, p.y - WORLD.beacon.y) > 14) return;
+  dragging = true;
+  canvas.value.setPointerCapture(e.pointerId);
+}
+function onMove(e) {
+  if (!dragging) return;
+  const p = fieldPoint(e);
+  WORLD.beacon.x = Math.max(8, Math.min(FIELD.w - 8, p.x));
+  WORLD.beacon.y = Math.max(8, Math.min(FIELD.h - 8, p.y));
+}
+function onUp() {
+  dragging = false;
+}
+function hold(button, on) {
+  const list = WORLD.beacon.buttons.filter((b) => b !== button);
+  WORLD.beacon.buttons = on ? [...list, button] : list;
+}
 
 function clearTrail() {
   if (brick) brick.robot.trail = [];
@@ -147,6 +194,33 @@ function draw() {
     g.restore();
   });
 
+  // the IR beacon: a grey box with the red window, a dashed line while the sensor sees it
+  beaconOn.value = WORLD.beacon.on;
+  if (WORLD.beacon.on) {
+    const b = WORLD.beacon;
+    if (brick.beaconSeen()) {
+      g.strokeStyle = 'rgba(255,59,92,0.45)';
+      g.setLineDash([2, 3]);
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(brick.robot.x, brick.robot.y);
+      g.lineTo(b.x, b.y);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    g.fillStyle = theme.dark ? '#555' : '#888';
+    g.strokeStyle = col.body;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.roundRect(b.x - 7, b.y - 7, 14, 14, 3);
+    g.fill();
+    g.stroke();
+    g.fillStyle = b.buttons.length ? '#ff3b5c' : '#b3002a';
+    g.beginPath();
+    g.arc(b.x, b.y, 3.5, 0, Math.PI * 2);
+    g.fill();
+  }
+
   // trail
   const r = brick.robot;
   g.strokeStyle = withAlpha(accent, 0.7);
@@ -211,7 +285,10 @@ function draw() {
 }
 
 onMounted(() => (raf = requestAnimationFrame(draw)));
-onBeforeUnmount(() => cancelAnimationFrame(raf));
+onBeforeUnmount(() => {
+  cancelAnimationFrame(raf);
+  WORLD.beacon.buttons = [];
+});
 </script>
 
 <style scoped>

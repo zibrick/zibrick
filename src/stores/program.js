@@ -14,6 +14,7 @@ import { useMailboxStore } from './mailbox.js';
 import { useFilesStore } from './files.js';
 import { useLogStore } from './log.js';
 import { useMatchStore } from './match.js';
+import { irButtonsOf } from '@/lib/irbeacon.js';
 
 class StopError extends Error {}
 
@@ -67,7 +68,8 @@ export const useProgramStore = defineStore('program', () => {
       }
       check();
     };
-    async function ensureSensor(port, id) {
+    /** The whole reading of a sensor in the mode of driver `id` (switching the port to it). */
+    async function readSensor(port, id) {
       if (sensors.settings.ports[port] !== id) {
         await sensors.configure(port, id);
         await sleep(id === 'ultrasonic' ? 300 : 120);
@@ -75,8 +77,9 @@ export const useProgramStore = defineStore('program', () => {
       check();
       const v = await sensors.read(port).catch(() => null);
       check();
-      return v?.value ?? null;
+      return v;
     }
+    const ensureSensor = async (port, id) => (await readSensor(port, id))?.value ?? null;
     let steps = 0;
 
     /** Wait until a motor has finished turning by degrees (or `ms` passed). */
@@ -228,6 +231,14 @@ export const useProgramStore = defineStore('program', () => {
       onLine: async (port) => ((await ensureSensor(port, 'lightActive')) ?? 100) < kit.lightThreshold,
       gyro: async (port) => (await ensureSensor(port, 'gyro')) ?? 0,
       infrared: async (port) => (await ensureSensor(port, 'infrared')) ?? 100,
+      // the EV3 IR beacon: direction −25..25 / distance 0..100 on a channel (not seen: 0 / 100)
+      async beacon(port, ch, what) {
+        const c = (await readSensor(port, 'irBeacon'))?.channels?.[ch - 1];
+        if (!c?.seen) return what === 'heading' ? 0 : 100;
+        return what === 'heading' ? c.heading : c.distance;
+      },
+      beaconSeen: async (port, ch) => !!(await readSensor(port, 'irBeacon'))?.channels?.[ch - 1]?.seen,
+      irButton: async (port, ch, button) => irButtonsOf((await readSensor(port, 'irRemote'))?.codes?.[ch - 1] ?? 0).includes(button),
       soundLevel: async (port) => (await ensureSensor(port, 'soundDb')) ?? 0,
       color: async (port) => (await ensureSensor(port, 'colorFull')) ?? 0,
       async battery() {

@@ -34,7 +34,7 @@ export const MSG = {
 };
 export const PROP = { NAME: 0x01, BUTTON: 0x02, BATTERY: 0x06, SYSTEM_TYPE: 0x0b };
 export const PROP_OP = { SET: 0x01, ENABLE: 0x02, DISABLE: 0x03, REQUEST: 0x05, UPDATE: 0x06 };
-export const SYSTEM_TYPE = { 0x20: 'duplotrain', 0x40: 'boost', 0x41: 'cityhub', 0x42: 'remote', 0x43: 'mario', 0x44: 'mario', 0x45: 'mario', 0x80: 'technichub', 0x84: 'technicmove' };
+export const SYSTEM_TYPE = { 0x20: 'duplotrain', 0x40: 'boost', 0x41: 'cityhub', 0x42: 'remote', 0x43: 'mario', 0x44: 'mario', 0x45: 'mario', 0x80: 'technichub', 0x83: 'essential', 0x84: 'technicmove' };
 export const END_STATE = { FLOAT: 0, HOLD: 126, BRAKE: 127 };
 export const NAME_MAX = 14;
 
@@ -55,6 +55,10 @@ export const IO = {
   SPIKE_S: 0x41,
   TECHNIC_M_GREY: 0x4b,
   TECHNIC_L_GREY: 0x4c,
+  // SPIKE sensors (Technic Hub, SPIKE Essential hub): as in node-poweredup (MIT)
+  SPIKE_COLOR: 0x3d, // modes 0 color (LEGO color number, 255 none), 1 reflected %, 2 ambient %
+  SPIKE_DISTANCE: 0x3e, // mode 0 distance in mm (UInt16; 40–2500, beyond: no echo)
+  SPIKE_FORCE: 0x3f, // mode 0 force (0.1 N), 1 touched (0/1)
   REMOTE_BUTTON: 0x37, // Powered Up remote (88010): the + / red / − buttons of one side
   // DUPLO train base (10874, 10875, 10427, 10428): ports 0 motor, 1 speaker, 0x11 light,
   // 0x12 color sensor (under the train), 0x13 speedometer — as in node-poweredup (MIT)
@@ -76,6 +80,31 @@ export const hasTacho = (io) => TACHO_MOTORS.has(io);
 
 /** Color & Distance sensor modes. */
 export const CD_MODE = { COLOR: 0, DISTANCE: 1, REFLECT: 3 };
+
+const u16 = (r) => (r.length >= 2 ? r[0] | (r[1] << 8) : null);
+const spikeCm = (r) => {
+  const mm = u16(r);
+  return mm == null || mm === 0xffff || mm === 0 ? 255 : Math.round(mm / 10);
+};
+/**
+ * Which mode of which device gives a sensor kind, and how its value reads: [mode, (raw bytes) → value].
+ * Values are the same for every device: colorFull — a LEGO color number (255 = none),
+ * ultrasonic — cm (255 = nothing), lightActive / lightAmbient — %, touch — 0/1.
+ */
+export const SENSOR_MODES = {
+  [IO.COLOR_DISTANCE]: {
+    colorFull: [CD_MODE.COLOR, (r) => r[0]],
+    ultrasonic: [CD_MODE.DISTANCE, (r) => cdDistanceCm(r[0])],
+    lightActive: [CD_MODE.REFLECT, (r) => r[0]],
+  },
+  [IO.SPIKE_COLOR]: {
+    colorFull: [0, (r) => (r[0] > 10 ? 255 : r[0])],
+    lightActive: [1, (r) => r[0]],
+    lightAmbient: [2, (r) => r[0]],
+  },
+  [IO.SPIKE_DISTANCE]: { ultrasonic: [0, spikeCm] },
+  [IO.SPIKE_FORCE]: { touch: [1, (r) => (r[0] ? 1 : 0)] },
+};
 /** Tacho motor: mode 2 = position in degrees (Int32). */
 export const MOTOR_POS_MODE = 2;
 // Color & Distance sensor colors (0–10, 255 = none) → NXT color numbers of the blocks
@@ -306,20 +335,21 @@ export class PoweredUpHub {
     this._ready = true;
   }
 
-  /** The hub's own tilt sensor: { yaw, pitch, roll } in degrees, or null (only the Technic Hub has one). */
-  /** A train's color sensor (Color & Distance sensor, LEGO color numbers); undefined without one. */
+  /** A train's color sensor (any color sensor on the hub, LEGO color numbers); undefined without one. */
   get trackColor() {
     for (const [port, d] of this.devices) {
-      if (d.io !== IO.COLOR_DISTANCE) continue;
-      if (d.mode !== CD_MODE.COLOR) {
-        this._subscribe(port, CD_MODE.COLOR).catch(() => {});
+      const how = SENSOR_MODES[d.io]?.colorFull;
+      if (!how) continue;
+      if (d.mode !== how[0]) {
+        this._subscribe(port, how[0]).catch(() => {});
         return null;
       }
-      return d.value ?? null;
+      return d.raw ? how[1](d.raw) : null;
     }
     return undefined;
   }
 
+  /** The hub's own tilt sensor: { yaw, pitch, roll } in degrees, or null (Technic Hub, SPIKE Essential). */
   get tilt() {
     for (const d of this.devices.values()) if (d.io === IO.TECHNIC_HUB_TILT) return d.tilt ?? null;
     return null;
@@ -330,6 +360,7 @@ export class PoweredUpHub {
     if (!d || d.mode === mode) return;
     d.mode = mode;
     d.value = null;
+    d.raw = null;
     try {
       await this._write(REQ.subscribe(port, mode));
     } catch (e) {
@@ -417,21 +448,24 @@ export class PoweredUpHub {
     return this.devices.get(this.sensorPortIds[port]) ?? null;
   }
 
-  async readSensor(port, mode) {
+  /** A sensor kind (colorFull, ultrasonic, lightActive, lightAmbient, touch) from whatever device is on the port. */
+  async readSensor(port, kind) {
     const id = this.sensorPortIds[port];
     const d = this.devices.get(id);
-    if (d?.io !== IO.COLOR_DISTANCE) return null;
+    const how = d && SENSOR_MODES[d.io]?.[kind];
+    if (!how) return null;
+    const [mode, read] = how;
     if (d.mode !== mode) {
       await this._subscribe(id, mode);
-      await this._until(() => d.value != null, 400);
+      await this._until(() => d.raw != null, 400);
     }
-    return d.value;
+    return d.raw ? read(d.raw) : null;
   }
 
   async detectSensor(port) {
     const d = this.sensorDevice(port);
-    if (d?.io === IO.COLOR_DISTANCE) return ['colorFull', 'ultrasonic', 'lightActive'];
-    return d ? [] : ['none'];
+    if (!d) return ['none'];
+    return Object.keys(SENSOR_MODES[d.io] ?? {});
   }
 
   // ---- hub
@@ -579,7 +613,13 @@ export class Lwp3Sim {
         new DataView(b.buffer).setInt16(0, -yaw, true); // the driver turns the sign back
         out.push(message(MSG.PORT_VALUE, [port, ...b]));
       } else if (io === IO.DUPLO_COLOR) out.push(message(MSG.PORT_VALUE, [port, this.world.onLine() ? 9 : 255])); // the line = a red brick, elsewhere no color
-      else if (io === IO.COLOR_DISTANCE) {
+      else if (io === IO.SPIKE_COLOR) {
+        const on = this.world.onLine();
+        out.push(message(MSG.PORT_VALUE, [port, mode === 0 ? (on ? 0 : 10) : on ? 8 : 70]));
+      } else if (io === IO.SPIKE_DISTANCE) {
+        const mm = Math.min(2500, Math.round(this.world.wallDistance() * 10));
+        out.push(message(MSG.PORT_VALUE, [port, mm & 0xff, mm >> 8]));
+      } else if (io === IO.COLOR_DISTANCE) {
         const w = this.world;
         let v = 0;
         if (mode === CD_MODE.COLOR) v = w.onLine() ? 0 : 10;
@@ -598,6 +638,8 @@ const SIM_HUBS = {
   technichub: { systemType: 0x80, name: 'Technic Hub (sim)', devices: [[0, IO.TECHNIC_L], [1, IO.TECHNIC_L], [2, IO.COLOR_DISTANCE], [3, IO.TECHNIC_L], [0x32, IO.RGB_LIGHT], [0x63, IO.TECHNIC_HUB_TILT]] },
   remote: { systemType: 0x42, name: 'Handset (sim)', devices: [[0, IO.REMOTE_BUTTON], [1, IO.REMOTE_BUTTON], [0x34, IO.RGB_LIGHT]] },
   duplotrain: { systemType: 0x20, name: 'DUPLO Train (sim)', devices: [[0, IO.DUPLO_MOTOR], [1, IO.DUPLO_SPEAKER], [0x11, IO.RGB_LIGHT], [0x12, IO.DUPLO_COLOR], [0x13, IO.DUPLO_SPEEDOMETER]] },
+  // SPIKE Essential: two small motors drive, the hub's light and tilt sensor
+  essential: { systemType: 0x83, name: 'SPIKE Essential (sim)', devices: [[0, IO.SPIKE_S], [1, IO.SPIKE_S], [0x31, IO.RGB_LIGHT], [0x63, IO.TECHNIC_HUB_TILT]] },
   cityhub: { systemType: 0x41, name: 'City Hub (sim)', devices: [[0, IO.TRAIN_MOTOR], [1, IO.TRAIN_MOTOR], [0x32, IO.RGB_LIGHT]] },
 };
 
@@ -653,6 +695,9 @@ export class BoostSimTransport extends Lwp3SimTransport {
 }
 export class TechnicSimTransport extends Lwp3SimTransport {
   static hub = 'technichub';
+}
+export class EssentialSimTransport extends Lwp3SimTransport {
+  static hub = 'essential';
 }
 export class CitySimTransport extends Lwp3SimTransport {
   static hub = 'cityhub';

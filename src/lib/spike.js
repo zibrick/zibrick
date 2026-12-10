@@ -1,5 +1,5 @@
-// LEGO SPIKE Prime / SPIKE Essential / MINDSTORMS Robot Inventor hubs with the
-// SPIKE App 3 firmware, over Bluetooth LE.
+// LEGO SPIKE Prime / MINDSTORMS Robot Inventor hubs with the SPIKE App 3 firmware,
+// over Bluetooth LE. (SPIKE Essential speaks LWP3: lib/lwp3.js.)
 //
 // Written from LEGO's published protocol, "SPIKE Prime protocol 1.0"
 // (https://lego.github.io/spike-prime-docs/, examples Apache-2.0). Not yet

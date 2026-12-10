@@ -26,7 +26,9 @@ const AXLE = 11.5; // cm, Tribot-like
 // Obstacles on the field (crates, cm rectangles { x, y, w, h }), shared by every simulated
 // brick: missions (lib/missions.js) put them here. The robot can't drive through them and the
 // ultrasonic sensor sees them.
-export const WORLD = { obstacles: [] };
+// obstacles: crates of a mission; beacon: the EV3 IR beacon (shown while a simulated IR sensor is
+// plugged in), on a channel, with the buttons held on it (the simulator's own remote)
+export const WORLD = { obstacles: [], beacon: { x: 255, y: 45, channel: 1, on: false, buttons: [] } };
 const ROBOT_R = 9; // the robot as a circle, cm
 const hitsObstacle = (x, y) =>
   WORLD.obstacles.some((o) => Math.hypot(x - Math.max(o.x, Math.min(o.x + o.w, x)), y - Math.max(o.y, Math.min(o.y + o.h, y))) < ROBOT_R);
@@ -170,6 +172,22 @@ export class SimBrick {
     }
     const d = Math.min(...ts) - 6;
     return d > 250 ? 255 : Math.max(3, Math.round(d));
+  }
+
+  /**
+   * What an EV3 IR sensor on the robot's nose sees of the beacon: { heading −25..25, distance 0..100 }
+   * or null (behind, too far). Scales are approximations: ±25 ≈ ±50°, 100 ≈ 2 m.
+   */
+  beaconSeen() {
+    const b = WORLD.beacon;
+    if (!b.on) return null;
+    const { x, y, heading } = this.robot;
+    let a = Math.atan2(b.y - y, b.x - x) - heading;
+    a = Math.atan2(Math.sin(a), Math.cos(a)); // −π..π, positive = to the right (y points down)
+    const deg = (a * 180) / Math.PI;
+    const cm = Math.hypot(b.x - x, b.y - y);
+    if (Math.abs(deg) > 75 || cm > 200) return null;
+    return { heading: Math.max(-25, Math.min(25, Math.round(deg / 2))), distance: Math.min(100, Math.round(cm / 2)) };
   }
 
   /** The field has a dark oval line; light sensor sits 6 cm in front. */

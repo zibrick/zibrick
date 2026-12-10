@@ -143,6 +143,15 @@ body {
   white-space: nowrap;
   color: #ecebf5;
 }
+button.hud-tag {
+  /* the battery tag opens its chart */
+  background: transparent;
+}
+button.hud-tag:hover,
+button.hud-tag:focus-visible {
+  border-color: currentColor;
+  outline: none;
+}
 .hud-tag.hud-off {
   color: #9a96b0;
 }

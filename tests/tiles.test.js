@@ -75,7 +75,7 @@ describe('tiles', () => {
     expect(tilesFor(can('nxt'))).not.toContain('sound');
     expect(tilesFor(can('mirobot'))).toEqual(expect.arrayContaining(['forward', 'sound', 'repeat']));
     expect(tilesFor(can('mirobot'))).not.toContain('motor');
-    expect(tilesFor(can('spikeEssential'))).not.toContain('note');
+    expect(tilesFor(can('cityhub'))).not.toContain('motor'); // train motors: no degrees
     expect(tilesFor(can('spike'))).toEqual(expect.arrayContaining(['forward', 'motor', 'note', 'touch', 'near', 'color']));
     // a tile's needs agree with the blocks it makes
     for (const [id, def] of Object.entries(TILES)) {

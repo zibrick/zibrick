@@ -17,6 +17,7 @@
 //   beta?: true,                         // not yet tested on real hardware: marked in the UI
 //   family: 'spike',                     // group in the model menu, see FAMILIES
 //   nameMax?: 15,                        // longest brick name for 'rename'
+//   batteryLevels?: { low, ok },         // 'battery': mV below which it is empty / getting low (default 6×AA)
 //   portNames?: ['A', …],                // names of the sensor ports (default 1, 2, 3…)
 //   programFeatures?: ['motors', …],     // hubPrograms: what a program on the brick can do
 //                                        // beyond `features` (decides which blocks appear)
@@ -104,7 +105,7 @@ export const FAMILIES = {
 };
 
 export function registerBrick(id, def) {
-  BRICKS[id] = { id, family: 'other', motorPorts: [], sensorPorts: 0, sensors: [], features: [], ...def };
+  BRICKS[id] = { id, family: 'other', motorPorts: [], sensorPorts: 0, sensors: [], features: [], batteryLevels: { low: 6500, ok: 7300 }, ...def };
   // 'turn': a robot with motors can turn (two drive sides or steering) — except trains (straightOnly)
   const turn = (list) => (!def.straightOnly && list.includes('motors') ? [...list, 'turn'] : list);
   BRICKS[id].features = new Set(turn([...BRICKS[id].features]));

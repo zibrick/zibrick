@@ -2,7 +2,6 @@
 // protocol as the real hub (lib/spike.js), so the tests also check the encoding,
 // and drives the robot on the shared simulator field (lib/simulator.js):
 //   Prime:     A left wheel, B right wheel (motors), C distance sensor, D color sensor, E force sensor
-//   Essential: A left wheel, B right wheel (its two ports)
 //
 // The simulated hub cannot run MicroPython. It accepts the upload (checking the
 // CRCs like the real hub) and then lets the block program run in the browser,
@@ -13,7 +12,6 @@ import { SimBrick, SimTransport } from './simulator.js';
 import { MSG, DEVICE, FrameReader, pack, crc32 } from './spike.js';
 
 const PRIME_PORTS = { 0: 'motor', 1: 'motor', 2: 'distance', 3: 'color', 4: 'force' };
-const ESSENTIAL_PORTS = { 0: 'motor', 1: 'motor' };
 
 export class SpikeSim {
   constructor({ ports = PRIME_PORTS, name = 'SPIKE (sim)' } = {}) {
@@ -226,7 +224,3 @@ export class SpikeSimTransport {
   }
 }
 
-/** Simulated SPIKE Essential hub: two ports, the wheels. */
-export class SpikeEssentialSimTransport extends SpikeSimTransport {
-  static options = { ports: ESSENTIAL_PORTS, name: 'SPIKE Essential (sim)' };
-}

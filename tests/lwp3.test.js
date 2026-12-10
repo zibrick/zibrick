@@ -61,8 +61,9 @@ describe('Powered Up hub client on the simulated Move Hub', () => {
   });
 
   it('reads the color sensor (white floor, no line under it at the start)', async () => {
-    expect(await hub.readSensor(0, 0)).toBe(10);
-    expect(await hub.readSensor(1, 0)).toBeNull(); // nothing on D but a motor
+    expect(await hub.readSensor(0, 'colorFull')).toBe(10);
+    expect(await hub.readSensor(0, 'touch')).toBeNull(); // the Color & Distance sensor has no touch
+    expect(await hub.readSensor(1, 'colorFull')).toBeNull(); // nothing on D but a motor
     await hub.disconnect();
   });
 

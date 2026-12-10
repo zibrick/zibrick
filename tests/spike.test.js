@@ -225,23 +225,26 @@ describe('blocks → MicroPython', () => {
 });
 
 describe('SPIKE Essential', () => {
-  it('two ports, no tone blocks, and Python without the matrix and speaker', async () => {
-    const { brickCanProgram } = await import('../src/lib/bricks/index.js');
+  it('speaks LWP3: live motors, the tilt sensor, SPIKE sensors read by kind', async () => {
+    const { PoweredUpHub, EssentialSimTransport, Lwp3Sim, IO, SENSOR_MODES } = await import('../src/lib/lwp3.js');
     const ess = BRICKS.spikeEssential;
     expect(ess.motorPorts).toEqual(['A', 'B']);
-    expect(brickCanProgram(ess, 'tone')).toBe(false);
-    expect(brickCanProgram(ess, 'motors')).toBe(true);
-    await applyBlocklyLocale('en');
-    setBlockPorts(ess);
-    const ws = new Blockly.Workspace();
-    Blockly.serialization.workspaces.load(
-      { blocks: { blocks: [{ type: 'nxt_start', inputs: { DO: { block: { type: 'nxt_say', inputs: { TEXT: { shadow: { type: 'text', fields: { TEXT: 'hi' } } } } } } } }] } },
-      ws,
-    );
-    const { code } = compilePython(ws, ess.hub);
-    expect(code.startsWith('from hub import port\n')).toBe(true);
-    expect(code).toContain("print('hi')");
-    expect(code).not.toContain('sound.');
-    expect(code).not.toContain('light_matrix');
+    expect([...ess.features]).toEqual(expect.arrayContaining(['motors', 'tacho', 'imu', 'sensors']));
+    expect([...ess.features]).not.toContain('hubPrograms');
+    const hub = ess.create(new EssentialSimTransport());
+    expect(hub).toBeInstanceOf(PoweredUpHub);
+    await hub.connect();
+    expect(hub.systemType).toBe(0x83);
+    await hub.setMotor(0, 50);
+    await hub.stopAllMotors();
+    expect(hub.tilt).not.toBeUndefined();
+    await hub.disconnect();
+    // values of the SPIKE sensors: color numbers, cm from mm, no echo = 255, touch
+    expect(SENSOR_MODES[IO.SPIKE_COLOR].colorFull[1]([9])).toBe(9);
+    expect(SENSOR_MODES[IO.SPIKE_COLOR].colorFull[1]([255])).toBe(255);
+    expect(SENSOR_MODES[IO.SPIKE_DISTANCE].ultrasonic[1]([0xf4, 0x01])).toBe(50);
+    expect(SENSOR_MODES[IO.SPIKE_DISTANCE].ultrasonic[1]([0xff, 0xff])).toBe(255);
+    expect(SENSOR_MODES[IO.SPIKE_FORCE].touch[1]([1])).toBe(1);
+    expect(Lwp3Sim).toBeTypeOf('function');
   });
 });

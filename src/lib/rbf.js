@@ -19,7 +19,7 @@ export const OP = {
   JR: 0x40, JR_LTF: 0x67, JR_GTF: 0x6b, JR_EQ8: 0x6c, JR_EQF: 0x6f, JR_NEQ8: 0x70, JR_NEQF: 0x73, JR_LTEQF: 0x77, JR_GTEQF: 0x7b,
   CP_LTF: 0x47, CP_GTF: 0x4b, CP_EQF: 0x4f, CP_NEQF: 0x53, CP_LTEQF: 0x57, CP_GTEQF: 0x5b,
   STRINGS: 0x7d, UI_READ: 0x81, UI_DRAW: 0x84, TIMER_WAIT: 0x85, TIMER_READY: 0x86, TIMER_READ: 0x87,
-  MATH: 0x8d, RANDOM: 0x8e, SOUND: 0x94, SOUND_READY: 0x96, INPUT_READY: 0x9c, INPUT_READSI: 0x9d,
+  MATH: 0x8d, RANDOM: 0x8e, SOUND: 0x94, SOUND_READY: 0x96, INPUT_DEVICE: 0x99, INPUT_READY: 0x9c, INPUT_READSI: 0x9d,
   OUTPUT_STOP: 0xa3, OUTPUT_POWER: 0xa4, OUTPUT_SPEED: 0xa5, OUTPUT_START: 0xa6, OUTPUT_TEST: 0xa9,
   OUTPUT_STEP_SPEED: 0xae, OUTPUT_CLR_COUNT: 0xb2, OUTPUT_GET_COUNT: 0xb3, OUTPUT_PRG_STOP: 0xb4,
 };
@@ -28,6 +28,8 @@ export const STRINGS = { ADD: 0x02, DUPLICATE: 0x05, VALUE_FORMATTED: 0x0b };
 export const SOUND = { BREAK: 0x00, TONE: 0x01 };
 export const DRAW = { UPDATE: 0x00, TEXT: 0x05, FILLWINDOW: 0x13 };
 export const UI_READ = { GET_VBATT: 0x01 };
+// opINPUT_DEVICE READY_SI: layer, port, type, mode, VALUES, then VALUES float outputs (the IR sensor's seek mode: 8)
+export const INPUT_DEVICE = { READY_SI: 0x1d };
 export const VERSION = 104; // byte code version 1.04, as the LEGO software writes it
 
 const enc = new TextEncoder();
@@ -205,6 +207,7 @@ const SUB_SIG = {
   [OP.SOUND]: { [SOUND.BREAK]: [], [SOUND.TONE]: ['i8', 'i16', 'i16'] },
   [OP.UI_DRAW]: { [DRAW.UPDATE]: [], [DRAW.TEXT]: ['i8', 'i16', 'i16', 's'], [DRAW.FILLWINDOW]: ['i8', 'i16', 'i16'] },
   [OP.UI_READ]: { [UI_READ.GET_VBATT]: ['of'] },
+  [OP.INPUT_DEVICE]: { [INPUT_DEVICE.READY_SI]: ['i8', 'i8', 'i8', 'i8', 'i8'] }, // + VALUES outputs, read below
 };
 
 /** printf-like formatting for VALUE_FORMATTED: only %.<n>f, as the compiler writes it */
@@ -217,7 +220,7 @@ function formatValue(fmt, v) {
 /**
  * Runs an .rbf file. io: { tick() ms, outputPower/outputSpeed(port, v), outputStart(port),
  * outputStop(port, brake), outputStep(port, speed, steps, brake), outputBusy(port),
- * getCount(port), clrCount(port), readSi(port, mode), tone(hz, ms), soundBusy(), stopSound(),
+ * getCount(port), clrCount(port), readSi(port, mode), readSiValues?(port, mode, n), tone(hz, ms), soundBusy(), stopSound(),
  * drawText(x, y, text), fill(y0, y1), update(), battery() }.
  */
 export class RbfVm {
@@ -417,6 +420,11 @@ export class RbfVm {
       case OP.UI_READ: this._out(a[0], 'of', io.battery()); break;
       case OP.INPUT_READY: break;
       case OP.INPUT_READSI: this._out(a[4], 'of', f32(io.readSi(a[1], a[3]))); break;
+      case OP.INPUT_DEVICE: {
+        const values = io.readSiValues ? io.readSiValues(a[1], a[3], a[4]) : [io.readSi(a[1], a[3])];
+        for (let k = 0; k < a[4]; k++) this._out(this._param(o, 'of'), 'of', f32(values[k] ?? 0));
+        break;
+      }
       case OP.OUTPUT_POWER: for (const p of ports(a[1])) io.outputPower(p, a[2]); break;
       case OP.OUTPUT_SPEED: for (const p of ports(a[1])) io.outputSpeed(p, a[2]); break;
       case OP.OUTPUT_START: for (const p of ports(a[1])) io.outputStart(p); break;

@@ -242,3 +242,24 @@ describe('EV3 simulator runs uploaded programs', () => {
     SimTransport.brick = null;
   });
 });
+
+describe('beacon blocks on the EV3', () => {
+  it('direction, distance, seen and a button, from one read of all channels', () => {
+    const beacon = (what) => ({ block: { type: 'nxt_beacon', fields: { WHAT: what, CH: '2', PORT: '3' } } });
+    const ws = build([
+      start(
+        pr(beacon('heading')),
+        pr(beacon('distance')),
+        pr({ block: { type: 'nxt_beacon_seen', fields: { CH: '1', PORT: '3' } } }),
+        pr({ block: { type: 'nxt_ir_button', fields: { BUTTON: 'redUp', CH: '2', PORT: '3' } } }),
+      ),
+    ]);
+    const { bytes, unsupported } = compileRbf(ws);
+    expect(unsupported).toEqual([]);
+    const { st, io } = fakeIo();
+    io.readSiValues = (port, mode, n) => (mode === 1 ? [0, -128, -7, 33, 0, -128, 0, -128] : [0, 6, 0, 0]).slice(0, n);
+    const vm = new RbfVm(bytes, io);
+    while (st.t < 20000 && vm.run(20)) st.t += 1;
+    expect(st.screen.filter((s) => s.text != null).map((s) => s.text)).toEqual(['-7', '33', '0', '1']);
+  });
+});
