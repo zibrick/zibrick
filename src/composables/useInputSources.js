@@ -1,7 +1,9 @@
-// Keyboard, gamepad and device-tilt input sources feeding the drive store.
+// Keyboard, gamepad and device-tilt input sources feeding the robots (stores/fleet.js): the
+// target robots, or in per-player mode WASD → the first robot, arrows → the second, gamepad i →
+// robot i. Whether each source is on is the Drive tab's setting (robot 1's drive settings).
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useDriveStore } from '../stores/drive.js';
-import { useConnectionStore } from '../stores/connection.js';
+import { useFleetStore } from '../stores/fleet.js';
 import { useLogStore } from '../stores/log.js';
 import { useControlsStore } from '../stores/controls.js';
 
@@ -26,7 +28,7 @@ export async function calibrateTilt() {
 /** Install global keyboard / gamepad / tilt listeners. Call once, in App. */
 export function useInputSources() {
   const store = useDriveStore();
-  const conn = useConnectionStore();
+  const fleet = useFleetStore();
   const log = useLogStore();
   // "My remote" on the screen has its own keys and gamepad bindings
   const controls = useControlsStore();
@@ -34,16 +36,31 @@ export function useInputSources() {
   // ---------- keyboard ----------
   const keys = new Set();
   let actionKeyDownAt = 0;
-  function keyVector() {
-    const up = keys.has('KeyW') || keys.has('ArrowUp');
-    const down = keys.has('KeyS') || keys.has('ArrowDown');
-    const left = keys.has('KeyA') || keys.has('ArrowLeft');
-    const right = keys.has('KeyD') || keys.has('ArrowRight');
+  // set: 'wasd', 'arrows', or null for both
+  function keyVector(set = null) {
+    const w = set !== 'arrows';
+    const a = set !== 'wasd';
+    const up = (w && keys.has('KeyW')) || (a && keys.has('ArrowUp'));
+    const down = (w && keys.has('KeyS')) || (a && keys.has('ArrowDown'));
+    const left = (w && keys.has('KeyA')) || (a && keys.has('ArrowLeft'));
+    const right = (w && keys.has('KeyD')) || (a && keys.has('ArrowRight'));
     const slow = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 0.5 : 1;
     const y = (up ? 1 : 0) - (down ? 1 : 0);
     const x = (right ? 1 : 0) - (left ? 1 : 0);
     // when only turning, use a gentler spin
     return { x: x * (y ? 1 : 0.7) * slow, y: y * slow };
+  }
+  function sendKeys() {
+    if (fleet.settings.perPlayer) {
+      const [p1, p2] = [fleet.playerSlot(0), fleet.playerSlot(1)];
+      const v1 = keyVector('wasd');
+      const v2 = keyVector('arrows');
+      if (p1) fleet.inputTo(p1, 'keyboard', v1.x, v1.y);
+      if (p2) fleet.inputTo(p2, 'keyboard', v2.x, v2.y);
+    } else {
+      const v = keyVector();
+      fleet.input('keyboard', v.x, v.y);
+    }
   }
   function isTyping(e) {
     const t = e.target;
@@ -57,60 +74,66 @@ export function useInputSources() {
       return;
     }
     if (e.code === 'Escape' || e.code === 'KeyX') {
-      store.stopAll();
+      fleet.stopAll();
       return;
     }
     if (/^(Key[WASD]|Arrow|Shift)/.test(e.code)) {
       if (e.code.startsWith('Arrow')) e.preventDefault();
       keys.add(e.code);
-      const v = keyVector();
-      store.setInput('keyboard', v.x, v.y);
+      sendKeys();
     }
   }
   function onKeyUp(e) {
     if (e.code === 'Space' && actionKeyDownAt && store.settings.keyboard && !isTyping(e)) {
       const long = performance.now() - actionKeyDownAt > 500;
       actionKeyDownAt = 0;
-      store.action(long);
+      fleet.action(long, fleet.settings.perPlayer ? fleet.playerSlot(0) : null);
       return;
     }
     keys.delete(e.code);
-    const v = keyVector();
-    store.setInput('keyboard', v.x, v.y);
+    sendKeys();
   }
   function onBlur() {
     // safety: never keep driving when the tab loses focus
     keys.clear();
-    store.setInput('keyboard', 0, 0);
-    store.setInput('joystick', 0, 0);
-    store.setInput('gamepad', 0, 0);
-    store.setInput('twinStick', 0, 0);
+    for (const src of ['keyboard', 'joystick', 'gamepad', 'twinStick']) fleet.release(src);
   }
   function onVisibility() {
     if (!document.hidden) return;
     onBlur();
-    store.setInput('tilt', 0, 0);
-    // a locked phone or another app: the robot stops, also when driven by voice
+    fleet.release('tilt');
+    // a locked phone or another app: the robots stop, also when driven by voice
     // (speech recognition doesn't hear "stop" in the background); a program keeps running
-    if (!store.lockedBy && (store.out.left || store.out.right || Object.values(store.inputs).some((v) => v.x || v.y))) store.stopAll();
+    for (const slot of fleet.settings.robots) {
+      const d = fleet.drive(slot);
+      if (!d.lockedBy && (d.out.left || d.out.right || Object.values(d.inputs).some((v) => v.x || v.y))) d.stopAll();
+    }
   }
 
   // ---------- gamepad ----------
   let raf = 0;
-  const prevButtons = [];
+  const prevButtons = {}; // gamepad index → buttons pressed last time
   function pollGamepad() {
     raf = requestAnimationFrame(pollGamepad);
     if (!store.settings.gamepad || controls.active) return;
-    const pads = navigator.getGamepads?.() ?? [];
-    const gp = [...pads].find((p) => p && p.connected);
-    if (!gp) {
+    const pads = [...(navigator.getGamepads?.() ?? [])].filter((p) => p && p.connected);
+    if (!pads.length) {
       if (gamepadName.value) {
         gamepadName.value = null;
-        store.setInput('gamepad', 0, 0);
+        fleet.release('gamepad');
       }
       return;
     }
-    gamepadName.value = gp.id;
+    gamepadName.value = pads[0].id;
+    // one gamepad drives the target robots; per player, gamepad i drives robot i
+    if (!fleet.settings.perPlayer) return readPad(pads[0], null);
+    pads.forEach((gp, i) => {
+      const slot = fleet.playerSlot(i);
+      if (slot) readPad(gp, slot);
+    });
+  }
+  function readPad(gp, slot) {
+    const send = (x, y) => (slot ? fleet.inputTo(slot, 'gamepad', x, y) : fleet.input('gamepad', x, y));
     // left stick, or triggers (RT forward / LT back) + left stick X for car-style driving
     let x = gp.axes[0] ?? 0;
     let y = -(gp.axes[1] ?? 0);
@@ -122,15 +145,16 @@ export function useInputSources() {
     if (gp.buttons[13]?.pressed) y = -1;
     if (gp.buttons[14]?.pressed) x = -1;
     if (gp.buttons[15]?.pressed) x = 1;
-    store.setInput('gamepad', Math.abs(x) < 0.08 ? 0 : x, Math.abs(y) < 0.08 ? 0 : y);
+    send(Math.abs(x) < 0.08 ? 0 : x, Math.abs(y) < 0.08 ? 0 : y);
 
     const pressed = gp.buttons.map((b) => b.pressed);
-    const edge = (i) => pressed[i] && !prevButtons[i];
-    if (edge(0)) store.action(false); // A / Cross
-    if (edge(1)) store.action(true); // B / Circle
-    if (edge(3)) store.stopAll(); // Y / Triangle
-    if (edge(2)) conn.run((n) => n.playTone(880, 150)); // X / Square: horn
-    pressed.forEach((p, i) => (prevButtons[i] = p));
+    const prev = prevButtons[gp.index] ?? [];
+    const edge = (i) => pressed[i] && !prev[i];
+    if (edge(0)) fleet.action(false, slot); // A / Cross
+    if (edge(1)) fleet.action(true, slot); // B / Circle
+    if (edge(3)) (slot ? fleet.drive(slot).stopAll() : fleet.stopAll()); // Y / Triangle
+    if (edge(2)) fleet.runOnTargets((n) => n.playTone(880, 150), slot); // X / Square: horn
+    prevButtons[gp.index] = pressed;
   }
 
   // ---------- device tilt: steer by tilting the phone ----------
@@ -149,24 +173,30 @@ export function useInputSources() {
       roll = -roll;
     }
     const k = store.settings.tiltSensitivity / FULL_TILT_DEG;
-    store.setInput('tilt', roll * k, pitch * k);
+    fleet.input('tilt', roll * k, pitch * k);
   }
 
   watch(
     () => store.settings.tilt,
     (on) => {
       if (on) calibrateTilt().catch((e) => log.error(e.message));
-      else store.setInput('tilt', 0, 0);
+      else fleet.release('tilt');
     },
   );
   watch(
     () => store.settings.keyboard,
-    (on) => !on && store.setInput('keyboard', 0, 0),
+    (on) => !on && fleet.release('keyboard'),
   );
   watch(
     () => store.settings.gamepad,
-    (on) => !on && store.setInput('gamepad', 0, 0),
+    (on) => !on && fleet.release('gamepad'),
   );
+  // switching per player on or off: what the keys and pads held goes
+  watch(() => fleet.settings.perPlayer, () => {
+    keys.clear();
+    fleet.release('keyboard');
+    fleet.release('gamepad');
+  });
 
   onMounted(() => {
     window.addEventListener('keydown', onKeyDown);

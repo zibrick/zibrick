@@ -31,13 +31,11 @@
 <script setup>
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useDriveStore } from '../../stores/drive.js';
-import { useConnectionStore } from '../../stores/connection.js';
+import { useRobot } from './useRobot.js';
 import { portName } from '@/lib/bricks/index.js';
 import { COLOR_NAMES, COLOR_CSS, actionsFor, colorsFor } from '../../lib/trackActions.js';
 
-const drive = useDriveStore();
-const conn = useConnectionStore();
+const { drive, conn } = useRobot();
 const { t } = useI18n();
 const duplo = computed(() => conn.settings.model === 'duplotrain');
 const train = computed(() => !!drive.robot.train);

@@ -3,7 +3,7 @@
 // and a stop that holds while a stick is still pushed.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
-import { SimBrick, SimTransport } from '../src/lib/simulator.js';
+import { SimBrick, FIELD_ROBOTS, clearField } from '../src/lib/simulator.js';
 import { useConnectionStore } from '../src/stores/connection.js';
 import { useDriveStore } from '../src/stores/drive.js';
 import { useProgramStore } from '../src/stores/program.js';
@@ -28,8 +28,7 @@ describe('switching models', () => {
   });
   afterEach(async () => {
     await conn.disconnect();
-    SimTransport.brick?.stop?.();
-    SimTransport.brick = null;
+        clearField();
   });
 
   it('DUPLO → Audi: the car drives by stick and by voice right after calibration', async () => {
@@ -44,9 +43,8 @@ describe('switching models', () => {
     drive.setInput('test', 0, 0);
     await sleep(200);
 
-    SimTransport.brick?.stop?.();
-    SimTransport.brick = new SimBrick({ motors: 6 });
-    SimTransport.brick.drive = { left: 0, right: 1, dirLeft: 1, dirRight: 1, steer: 3, dirSteer: 1, turnRadius: 45, wheel: 8 };
+        FIELD_ROBOTS.set(1, new SimBrick({ motors: 6 }));
+    FIELD_ROBOTS.get(1).drive = { left: 0, right: 1, dirLeft: 1, dirRight: 1, steer: 3, dirSteer: 1, turnRadius: 45, wheel: 8 };
     await conn.setModel('technichub');
     expect(drive.settings.robot).toBe('audi42160');
     await conn.connect('sim');
@@ -56,7 +54,7 @@ describe('switching models', () => {
     await sleep(1500); // longer than the stuck check
     expect(drive.stuck).toBe(false);
     expect(drive.out.left).toBeGreaterThan(0);
-    expect(Math.abs(SimTransport.brick.motors[0].angle)).toBeGreaterThan(90);
+    expect(Math.abs(FIELD_ROBOTS.get(1).motors[0].angle)).toBeGreaterThan(90);
   }, 30000);
 
   it('a stop holds until every input is let go once', async () => {

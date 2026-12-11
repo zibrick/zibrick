@@ -1,6 +1,6 @@
 <template>
   <div class="column no-wrap program-side">
-    <SimField v-if="conn.isSim" class="q-mb-sm" />
+    <SimField v-if="fleet.anySim" class="q-mb-sm" />
     <div v-if="!sheet" class="text-subtitle2">{{ $t('blocks.output') }}</div>
     <div ref="outputEl" class="output col">
       <div v-for="(o, i) in program.output" :key="i" :class="['line', o.kind]">
@@ -18,13 +18,13 @@
 <script setup>
 import { ref, watch, nextTick, onMounted } from 'vue';
 import { useProgramStore } from '../../stores/program.js';
-import { useConnectionStore } from '../../stores/connection.js';
+import { useFleetStore } from '../../stores/fleet.js';
 import SimField from '../../components/SimField.vue';
 
 // sheet: shown inside the bottom sheet, which has its own title bar
 defineProps({ code: { type: String, default: '' }, sheet: Boolean });
 const program = useProgramStore();
-const conn = useConnectionStore();
+const fleet = useFleetStore();
 const outputEl = ref(null);
 
 async function scrollDown() {

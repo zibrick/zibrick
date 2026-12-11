@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll } from 'vitest';
-import { Blockly, compile, applyBlocklyLocale } from '../src/features/blocks/blocks.js';
+import { Blockly, compile, applyBlocklyLocale, setRemoteParams } from '../src/features/blocks/blocks.js';
 import { toolbox } from '../src/features/blocks/toolbox.js';
 import { EXAMPLES } from '../src/features/blocks/examples.js';
 
@@ -18,6 +18,20 @@ describe('block programs', () => {
       ws.dispose();
     });
   }
+
+  it('"remote value" keeps a name the remote no longer has', () => {
+    setRemoteParams(() => ['speed']);
+    const ws = new Blockly.Workspace();
+    Blockly.serialization.workspaces.load({ blocks: { languageVersion: 0, blocks: [{ type: 'nxt_start', inputs: { DO: { block: { type: 'nxt_say', inputs: { TEXT: { block: { type: 'nxt_remote_value', fields: { NAME: 'gone' } } } } } } } }] } }, ws);
+    const b = ws.getAllBlocks().find((x) => x.type === 'nxt_remote_value');
+    expect(b.getFieldValue('NAME')).toBe('gone');
+    expect(b.getField('NAME').getText()).toBe('gone');
+    const js = compile(ws);
+    expect(js, js).toContain("api.remote('gone')");
+    b.setFieldValue('speed', 'NAME');
+    expect(b.getFieldValue('NAME')).toBe('speed');
+    ws.dispose();
+  });
 
   it('makes user functions async', () => {
     const ws = new Blockly.Workspace();

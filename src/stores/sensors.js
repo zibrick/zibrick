@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia';
+import { slotStore, slotKey } from './robotSlot.js';
 import { reactive, ref, watch as vueWatch } from 'vue';
 import { sensorDriver } from '../lib/sensors.js';
 import { persistedReactive } from '../composables/persisted.js';
@@ -8,12 +8,13 @@ import { useLogStore } from './log.js';
 const HISTORY = 120;
 const TIMELINE_MS = 120000; // the chart keeps the last 2 minutes
 
-export const useSensorsStore = defineStore('sensors', () => {
-  const conn = useConnectionStore();
+// one per robot (stores/robotSlot.js)
+export const useSensorsStore = slotStore('sensors', (slot) => () => {
+  const conn = useConnectionStore(slot);
   const log = useLogStore();
 
   // ports: drivers of the selected brick model; byModel: what each other model had
-  const settings = persistedReactive('sensors', { ports: ['none', 'none', 'none', 'none'], pollMs: 250, byModel: {} });
+  const settings = persistedReactive(slotKey('sensors', slot), { ports: ['none', 'none', 'none', 'none'], pollMs: 250, byModel: {} });
   settings.byModel ??= {};
   const values = reactive([]);
   const history = reactive([]);

@@ -1,12 +1,12 @@
 // Competition mode: a round timer for events (robot games, a class challenge) and a score table.
 // The timer is wall-clock based (endAt), so a hidden tab or a slow phone doesn't make it drift.
 // At the end of a round the robot stops; with `lockOutside` it also can't move before the start
-// or after the end (no false starts), through the same lock programs use (drive.lock).
+// or after the end (no false starts), through the same lock programs use (drive.lock, on every robot).
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
 import { persistedReactive } from '@/composables/persisted.js';
 import { playBrowserTone } from '@/lib/webaudio.js';
-import { useDriveStore } from './drive.js';
+import { useFleetStore } from './fleet.js';
 import { useProgramStore } from './program.js';
 import { useControlsStore } from './controls.js';
 import { t } from '@/i18n/index.js';
@@ -59,8 +59,8 @@ export const useMatchStore = defineStore('match', () => {
   }
 
   function lockRobot(on) {
-    const drive = useDriveStore();
-    if (on && settings.lockOutside && !release) release = drive.lock(t('match.owner'));
+    // every robot: several can play at once
+    if (on && settings.lockOutside && !release) release = useFleetStore().lockAll(t('match.owner'));
     if (!on && release) {
       release();
       release = null;
@@ -116,7 +116,7 @@ export const useMatchStore = defineStore('match', () => {
 
   function stopRobot() {
     useProgramStore().stop();
-    useDriveStore().stopAll().catch(() => {});
+    useFleetStore().stopAll().catch(() => {});
     // My remote: its sliders would keep the motors (of every hub) going
     const controls = useControlsStore();
     if (controls.active) controls.stopAll().catch(() => {});

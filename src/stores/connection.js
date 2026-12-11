@@ -14,7 +14,7 @@
 //   conn.addPoller({ id, interval, enabled, run })
 //                                  periodic work sharing one request loop, so
 //                                  a slow Bluetooth link never gets flooded
-import { defineStore } from 'pinia';
+import { slotStore, slotKey } from './robotSlot.js';
 import { ref, shallowRef, computed, markRaw } from 'vue';
 import { BRICKS, brickIds, brickHas, brickCanProgram } from '../lib/bricks/index.js';
 import { Emitter } from '../lib/emitter.js';
@@ -32,12 +32,13 @@ const LEVELS = [
   { color: 'positive', icon: 'battery_full', low: false },
 ];
 
-export const useConnectionStore = defineStore('connection', () => {
+// one per robot (stores/robotSlot.js): useConnectionStore(slot)
+export const useConnectionStore = slotStore('connection', (slot) => () => {
   const log = useLogStore();
   const events = markRaw(new Emitter());
 
   // ---- brick model ----
-  const settings = persistedReactive('connection', { model: 'nxt' });
+  const settings = persistedReactive(slotKey('connection', slot), { model: 'nxt' });
   const brick = computed(() => BRICKS[settings.model] ?? BRICKS[brickIds()[0]]);
   const models = computed(() => brickIds().map((id) => BRICKS[id]));
   const can = (need) => brickHas(brick.value, need);
@@ -90,11 +91,13 @@ export const useConnectionStore = defineStore('connection', () => {
 
   async function connect(kind = Object.keys(brick.value.transports)[0]) {
     if (status.value !== 'disconnected') return;
+    let transport, n;
     const T = brick.value.transports[kind];
     if (!T) throw new Error(`${brick.value.id}: no transport "${kind}"`);
-    // the simulated brick gets the sensors set up on the Sensors tab (the EV3 simulator uses them)
-    const transport = kind === 'sim' ? new T({ sensors: [...useSensorsStore().settings.ports] }) : new T();
-    const n = markRaw(brick.value.create(transport));
+    // the simulated brick: this robot's body on the field, with the sensors set up on the Sensors
+    // tab (the EV3 simulator uses them)
+    transport = kind === 'sim' ? new T({ robot: slot, sensors: [...useSensorsStore(slot).settings.ports] }) : new T();
+    n = markRaw(brick.value.create(transport));
     n.ondisconnect = () => {
       haptic('lost');
       log.error(t('log.connectionLost'));
@@ -127,7 +130,7 @@ export const useConnectionStore = defineStore('connection', () => {
     haptic('connect');
     log.info(t('log.connected', { v: transport.label }));
     // which kits are popular: model, family and the way of connecting ('sim' = the simulator)
-    track('brick_connect', { brick_model: brick.value.id, brick_family: brick.value.family, connection: kind });
+    track('brick_connect', { brick_model: brick.value.id, brick_family: brick.value.family, connection: slot === 1 ? kind : `${kind}-extra` });
     await refreshInfo();
     if (nxt.value !== n) return; // the link dropped while asking
     events.emit('connected', n);
@@ -246,7 +249,7 @@ export const useConnectionStore = defineStore('connection', () => {
   });
 
   return {
-    settings, brick, models, can, canProgram, setModel,
+    slot, settings, brick, models, can, canProgram, setModel,
     nxt, status, connected, transportLabel, transportKind, isSim, support, device, firmware, batteryMv, batteryPct, battery, batteryLog, watchBattery,
     connect, disconnect, refreshInfo, run, addPoller,
     onConnected: (fn) => events.on('connected', fn),

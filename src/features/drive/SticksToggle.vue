@@ -27,19 +27,19 @@
 </template>
 
 <script setup>
-import { useDriveStore } from '../../stores/drive.js';
+import { useRobot } from './useRobot.js';
 
 defineProps({
   dense: { type: Boolean, default: false },
   // the fullscreen remote in landscape: one stick can swap sides with the buttons too
   swapOne: { type: Boolean, default: false },
 });
-const drive = useDriveStore();
+const { drive, input } = useRobot();
 
 // the stick that goes away must not keep driving
 function release() {
-  drive.setInput('joystick', 0, 0);
-  drive.setInput('twinStick', 0, 0);
+  input('joystick', 0, 0);
+  input('twinStick', 0, 0);
 }
 function swap() {
   drive.settings.sticksSwap = !drive.settings.sticksSwap;

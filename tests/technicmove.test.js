@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TechnicMoveHub, MoveSimTransport, MOVE_REQ, MOVE_LIGHTS } from '../src/lib/technicmove.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { clearField } from '../src/lib/simulator.js';
 import { BRICKS, brickHas } from '../src/lib/bricks/index.js';
 import { ROBOTS } from '../src/lib/robots.js';
 
@@ -17,7 +17,7 @@ describe('Technic Move Hub messages (as Pybricks and BrickController2 send them)
 });
 
 describe('Technic Move Hub on the simulator', () => {
-  beforeEach(() => (SimTransport.brick = null));
+  beforeEach(() => clearField());
 
   it('connects, calibrates, drives the car, drives a motor by degrees', async () => {
     const tr = new MoveSimTransport();
@@ -57,7 +57,7 @@ describe('Technic Move Hub through the app', () => {
     const conn = useConnectionStore();
     const drive = useDriveStore();
     useProgramStore();
-    SimTransport.brick = null;
+    clearField();
     await conn.setModel('technicmove');
     expect(drive.settings.robot).toBe('porsche42176');
     await conn.connect('sim');
@@ -72,7 +72,6 @@ describe('Technic Move Hub through the app', () => {
     await sleep(200);
     expect(hub._car.speed).toBe(0);
     await conn.disconnect();
-    SimTransport.brick?.stop?.();
-    SimTransport.brick = null;
+        clearField();
   }, 20000);
 });

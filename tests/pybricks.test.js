@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { PybricksHub, PybricksSimTransport, PybricksEssentialSimTransport, parseCapabilities, HELPER, CAP_REPL } from '../src/lib/pybricks.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { clearField } from '../src/lib/simulator.js';
 import { BRICKS, brickHas } from '../src/lib/bricks/index.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,7 +25,7 @@ describe('Pybricks protocol', () => {
 describe('Pybricks hub client on the simulated REPL', () => {
   let hub;
   beforeEach(async () => {
-    SimTransport.brick = null;
+    clearField();
     hub = new PybricksHub(new PybricksSimTransport());
     await hub.connect();
   });
@@ -65,7 +65,7 @@ describe('Pybricks hub client on the simulated REPL', () => {
 
 describe('Pybricks models', () => {
   it('refuses an Essential hub as Prime', async () => {
-    SimTransport.brick = null;
+    clearField();
     await expect(new PybricksHub(new PybricksEssentialSimTransport()).connect()).rejects.toThrow();
   });
 

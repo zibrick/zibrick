@@ -35,11 +35,11 @@
       <div v-if="twin && landscape" class="body twin-body">
         <TwinSticks split :size="twinSize">
           <div class="buttons-area">
-            <SimField v-if="conn.isSim && $q.screen.height >= 560" class="sim" />
+            <SimField v-if="conn.isSim && $q.screen.height >= 560" class="sim" :robot="slot" />
             <div class="motor-readout text-caption text-grey">{{ readout }}</div>
             <ActionButton color="primary" round :size="btnSize" icon="bolt" />
             <div class="row q-gutter-md justify-center">
-              <q-btn :aria-label="$t('common.stop')" round :size="smallBtn" color="negative" icon="stop" @click="drive.stopAll()" />
+              <q-btn :aria-label="$t('common.stop')" round :size="smallBtn" color="negative" icon="stop" @click="stop()" />
               <q-btn :aria-label="$t('drive.horn')" v-if="conn.can('tone|sounds')" round :size="smallBtn" outline icon="campaign" :disable="!conn.connected" @click="horn" />
               <MicButton :size="smallBtn" />
             </div>
@@ -51,7 +51,7 @@
       <div v-else class="body" :class="{ swap: landscape && drive.settings.sticksSwap }">
         <div class="stick-area">
           <TwinSticks v-if="twin" :size="twinSize" />
-          <Joystick v-else :axis="drive.robot.train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="stickSize" @move="(x, y) => drive.setInput('joystick', x, y)" />
+          <Joystick v-else :axis="drive.robot.train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="stickSize" @move="(x, y) => input('joystick', x, y)" />
           <div v-if="drive.settings.tilt" class="text-caption text-grey q-mt-sm text-center">
             {{ $t('drive.tiltHint') }}
           </div>
@@ -59,11 +59,11 @@
 
         <div class="buttons-area">
           <!-- the field only fits on tall screens; on phones the buttons matter more -->
-          <SimField v-if="conn.isSim && landscape && $q.screen.height >= 560" class="sim" />
+          <SimField v-if="conn.isSim && landscape && $q.screen.height >= 560" class="sim" :robot="slot" />
           <div class="motor-readout text-caption text-grey">{{ readout }}</div>
           <ActionButton color="primary" round :size="btnSize" icon="bolt" />
           <div class="row q-gutter-md justify-center">
-            <q-btn :aria-label="$t('common.stop')" round :size="smallBtn" color="negative" icon="stop" @click="drive.stopAll()" />
+            <q-btn :aria-label="$t('common.stop')" round :size="smallBtn" color="negative" icon="stop" @click="stop()" />
             <q-btn :aria-label="$t('drive.horn')" v-if="conn.can('tone|sounds')" round :size="smallBtn" outline icon="campaign" :disable="!conn.connected" @click="horn" />
             <MicButton :size="smallBtn" />
           </div>
@@ -78,9 +78,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
-import { useDriveStore } from '../../stores/drive.js';
-import { useConnectionStore } from '../../stores/connection.js';
-import { beep } from '../../lib/robots.js';
+import { useRobot } from './useRobot.js';
 import { tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
 import Joystick from './Joystick.vue';
 import TwinSticks from './TwinSticks.vue';
@@ -93,8 +91,7 @@ import { haptic } from '@/lib/haptics.js';
 
 const model = defineModel({ type: Boolean });
 const $q = useQuasar();
-const drive = useDriveStore();
-const conn = useConnectionStore();
+const { slot, drive, conn, input, stop, horn: sound } = useRobot();
 const voice = useVoice();
 
 const landscape = computed(() => $q.screen.width > $q.screen.height);
@@ -124,7 +121,7 @@ const smallBtn = computed(() => (Math.min($q.screen.width, $q.screen.height) < 4
 
 function horn() {
   haptic('press');
-  conn.run((n) => beep(n));
+  sound();
 }
 
 function toggleTilt() {
@@ -149,8 +146,8 @@ async function onShow() {
 }
 
 function onHide() {
-  drive.setInput('joystick', 0, 0);
-  drive.setInput('twinStick', 0, 0);
+  input('joystick', 0, 0);
+  input('twinStick', 0, 0);
   try {
     screen.orientation?.unlock?.();
   } catch {}

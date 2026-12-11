@@ -23,6 +23,9 @@ const WAKE = {
   spheroSprk: 'help.wakeSphero',
   buwizz3: 'help.wakeBuwizz',
   buwizz2: 'help.wakeBuwizz',
+  robomaker: 'help.wakeRobomaker',
+  evolutionRobot: 'help.wakeRobomaker',
+  cyberRobot: 'help.wakeRobomaker',
 };
 
 const SERIAL = {

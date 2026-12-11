@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { REQ, PoweredUpHub, TechnicSimTransport, DuploSimTransport, IO } from '../src/lib/lwp3.js';
 import { DuploTrain, duploPower, DUPLO_MIN_POWER } from '../src/lib/duplotrain.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { FIELD_ROBOTS, clearField } from '../src/lib/simulator.js';
 import { BRICKS, brickHas, brickCanProgram } from '../src/lib/bricks/index.js';
 
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
@@ -12,17 +12,17 @@ describe('DUPLO train', () => {
     expect(hex(REQ.direct(1, 1, [9]))).toBe('08 00 81 01 11 51 01 09'); // horn
   });
   it('drives straight on the field, plays sounds, sees colors', async () => {
-    SimTransport.brick = null;
+    clearField();
     const tr = new DuploSimTransport();
     const train = new DuploTrain(tr);
     await train.connect();
     expect(train.devices.get(0x12).io).toBe(IO.DUPLO_COLOR);
     expect(await train.detectSensor(0)).toEqual(['colorFull']);
-    const start = { ...SimTransport.brick.robot };
+    const start = { ...FIELD_ROBOTS.get(1).robot };
     await train.setMotor(0, 80);
     await sleep(400);
     await train.setMotor(0, 0);
-    const r = SimTransport.brick.robot;
+    const r = FIELD_ROBOTS.get(1).robot;
     expect(r.x).toBeGreaterThan(start.x + 3);
     expect(r.heading).toBeCloseTo(start.heading);
     await train.playSound(4);
@@ -42,10 +42,10 @@ describe('DUPLO train', () => {
 
 describe('Technic Hub tilt sensor', () => {
   it('reports the heading from the simulated field', async () => {
-    SimTransport.brick = null;
+    clearField();
     const hub = new PoweredUpHub(new TechnicSimTransport(), { kind: 'technichub', motorPortIds: [0, 1, 2, 3], sensorPortIds: [0, 1, 2, 3] });
     await hub.connect();
-    SimTransport.brick.robot.heading = Math.PI / 2;
+    FIELD_ROBOTS.get(1).robot.heading = Math.PI / 2;
     await sleep(150);
     expect(hub.tilt.yaw).toBe(90);
     expect(hub.tilt.roll).toBe(0);

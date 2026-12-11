@@ -1,27 +1,20 @@
 import { reactive, ref, watch } from 'vue';
+import { loadValue, saveValue } from '@/lib/storage.js';
 
-// The project used to be called WebNXT; the prefix stays so saved programs and settings survive.
-const PREFIX = 'webnxt.';
+// Where values go (the current profile or app-wide) is decided in lib/storage.js by the key.
 
-function load(key, fallback) {
-  try {
-    const raw = localStorage.getItem(PREFIX + key);
-    return raw == null ? fallback : JSON.parse(raw);
-  } catch {
-    return fallback;
-  }
-}
-
-/** Reactive object saved to localStorage. New default keys are merged in. */
+/** Reactive object that is saved. New default keys are merged in. */
 export function persistedReactive(key, defaults) {
-  const state = reactive({ ...defaults, ...load(key, {}) });
-  watch(state, (v) => localStorage.setItem(PREFIX + key, JSON.stringify(v)), { deep: true });
+  const saved = loadValue(key);
+  const state = reactive({ ...defaults, ...(saved && typeof saved === 'object' ? structuredClone(saved) : {}) });
+  watch(state, (v) => saveValue(key, v), { deep: true });
   return state;
 }
 
-/** Ref saved to localStorage. */
+/** Ref that is saved. */
 export function persistedRef(key, initial) {
-  const r = ref(load(key, initial));
-  watch(r, (v) => localStorage.setItem(PREFIX + key, JSON.stringify(v)), { deep: true });
+  const saved = loadValue(key);
+  const r = ref(saved === undefined ? initial : structuredClone(saved));
+  watch(r, (v) => saveValue(key, v), { deep: true });
   return r;
 }

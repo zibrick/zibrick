@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Sphero, SpheroSimTransport, SpheroV1SimTransport, encodeV2, encodeV1, V2Reader, V1Reader, rawMotor, batteryPctOf } from '../src/lib/sphero.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { clearField } from '../src/lib/simulator.js';
 import { BRICKS, brickHas } from '../src/lib/bricks/index.js';
 
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
@@ -35,7 +35,7 @@ describe('Sphero packets', () => {
 });
 
 describe('Sphero on the simulator', () => {
-  beforeEach(() => (SimTransport.brick = null));
+  beforeEach(() => clearField());
 
   for (const [kind, T] of [['mini', SpheroSimTransport], ['bolt', SpheroSimTransport], ['sprk', SpheroV1SimTransport]]) {
     it(`${kind}: drives both wheels, lights up, reads the battery`, async () => {

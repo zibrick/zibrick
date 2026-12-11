@@ -10,7 +10,7 @@
 //   reliable, so it is only read on an idle port.
 // No speaker: tones are played by the browser.
 import { t } from '../i18n/index.js';
-import { SimBrick, SimTransport } from './simulator.js';
+import { fieldBrick } from './simulator.js';
 import { playBrowserTone, stopBrowserTone } from './webaudio.js';
 
 export const WEDO1_USB = { vendorId: 0x0694, productId: 0x0003 };
@@ -235,7 +235,8 @@ export class Wedo1Hub {
 export class Wedo1SimTransport {
   static types = [238, 238]; // motor, motor; 180 = motion sensor, 40 = tilt (tests)
 
-  constructor() {
+  constructor({ robot = 1 } = {}) {
+    this.robot = robot; // which robot on the field (stores/fleet.js)
     this.onreport = null;
     this.ondisconnect = null;
     this.types = [...this.constructor.types];
@@ -251,8 +252,7 @@ export class Wedo1SimTransport {
   }
 
   async open() {
-    if (!SimTransport.brick) SimTransport.brick = new SimBrick({ motors: 3 });
-    this.world = SimTransport.brick;
+    this.world = fieldBrick(this.robot, 3);
     this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
     this.world.start();
     const report = () => {

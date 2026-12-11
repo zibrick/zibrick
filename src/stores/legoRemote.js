@@ -1,16 +1,16 @@
 // The LEGO Powered Up remote (lib/legoremote.js), connected next to the robot:
-// its buttons feed the drive store like the joystick or a gamepad.
+// its buttons feed the robots (stores/fleet.js) like the joystick or a gamepad.
 import { defineStore } from 'pinia';
 import { reactive, ref, markRaw } from 'vue';
 import { LegoRemote, remoteToStick, LEGO_COLOR } from '../lib/legoremote.js';
 import { Lwp3BleTransport } from '../lib/lwp3.js';
 import { persistedReactive } from '../composables/persisted.js';
-import { useDriveStore } from './drive.js';
+import { useFleetStore } from './fleet.js';
 import { useLogStore } from './log.js';
 import { track } from '../lib/analytics.js';
 
 export const useLegoRemoteStore = defineStore('legoRemote', () => {
-  const drive = useDriveStore();
+  const fleet = useFleetStore(); // drives the robots the Drive tab drives (one, or all)
   const log = useLogStore();
   const settings = persistedReactive('legoRemote', { mode: 'tank' });
   const state = reactive({ connected: false, connecting: false, error: null, name: null, battery: null, buttons: { left: 0, right: 0, red: false, green: false } });
@@ -24,17 +24,17 @@ export const useLegoRemoteStore = defineStore('legoRemote', () => {
     const was = state.buttons;
     state.buttons = b;
     state.battery = r.battery;
-    if (b.red && !was.red) drive.stopAll();
-    if (b.green && !was.green) drive.action(false);
+    if (b.red && !was.red) fleet.stopAll();
+    if (b.green && !was.green) fleet.action(false);
     // a red button held: stopped, whatever the other side does
     const v = b.red ? { x: 0, y: 0 } : remoteToStick(b, settings.mode);
-    drive.setInput('legoRemote', v.x, v.y);
+    fleet.input('legoRemote', v.x, v.y);
   }
 
   function gone() {
     remote.value = null;
     state.connected = false;
-    drive.setInput('legoRemote', 0, 0);
+    fleet.input('legoRemote', 0, 0);
   }
 
   /** `transport`: for tests (the simulated remote); Bluetooth otherwise. */

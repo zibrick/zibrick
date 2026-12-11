@@ -2,7 +2,7 @@
 // DUPLO train: the colored action bricks on the track (stop, reverse, horn, refill, lights).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
-import { SimTransport } from '../src/lib/simulator.js';
+import { clearField } from '../src/lib/simulator.js';
 import { useConnectionStore } from '../src/stores/connection.js';
 import { useDriveStore } from '../src/stores/drive.js';
 import { useProgramStore } from '../src/stores/program.js';
@@ -24,8 +24,7 @@ describe('DUPLO action bricks', () => {
   });
   afterEach(async () => {
     await conn.disconnect();
-    SimTransport.brick?.stop?.();
-    SimTransport.brick = null;
+        clearField();
   });
 
   // put a brick under the engine (the simulated floor would report "no color" again at once)
@@ -129,8 +128,7 @@ describe('floor colors for any robot with a color sensor', () => {
   });
   afterEach(async () => {
     await conn.disconnect();
-    SimTransport.brick?.stop?.();
-    SimTransport.brick = null;
+        clearField();
   });
 
   it('an NXT robot stops on red and slows down on blue, only when the user chose it', async () => {

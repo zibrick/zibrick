@@ -11,6 +11,7 @@
       <q-card-section class="q-gutter-md">
         <q-btn-toggle
           v-model="c.type"
+          class="types"
           spread
           no-caps
           unelevated
@@ -36,6 +37,32 @@
           <q-toggle v-model="c.spring" :label="$t('controls.spring')" />
           <q-toggle v-model="c.horizontal" :label="$t('controls.horizontal')" />
         </div>
+        <div v-if="c.type === 'slider'" class="row items-start q-gutter-sm">
+          <q-input :model-value="c.min" type="number" dense outlined :label="$t('controls.min')" style="width: 110px" @change="(e) => setRange('min', e.target.value)" />
+          <q-input :model-value="c.max" type="number" dense outlined :label="$t('controls.max')" style="width: 110px" @change="(e) => setRange('max', e.target.value)" />
+          <div class="text-caption text-grey col-grow" style="min-width: 160px">{{ $t('controls.rangeHint') }}</div>
+        </div>
+        <q-input
+          v-if="c.type !== 'program' && conn.can('remote')"
+          v-model="c.param"
+          dense
+          outlined
+          maxlength="30"
+          :label="$t('controls.param')"
+          :hint="paramClash ? $t('controls.paramClash') : $t('controls.paramHint')"
+          :error="paramClash"
+        />
+        <template v-if="c.type === 'program'">
+          <q-select
+            v-model="c.program"
+            :options="programNames"
+            dense
+            outlined
+            :label="$t('controls.program')"
+            :hint="$t('controls.programHint')"
+          />
+          <div v-if="!programNames.length" class="text-caption text-warning">{{ $t('controls.noPrograms') }}</div>
+        </template>
         <q-input
           v-if="c.type === 'cycle'"
           :model-value="c.positions.join(', ')"
@@ -63,8 +90,8 @@
         </div>
       </q-card-section>
 
-      <q-separator />
-      <q-card-section>
+      <q-separator v-if="c.type !== 'program'" />
+      <q-card-section v-if="c.type !== 'program'">
         <div class="text-subtitle1 q-mb-sm">{{ $t('controls.outputs') }}</div>
         <div v-if="!c.outputs.length" class="text-caption text-grey q-mb-sm">{{ $t('controls.noOutputs') }}</div>
         <div v-for="(o, i) in c.outputs" :key="i" class="out q-mb-md">
@@ -103,6 +130,8 @@ import { computed } from 'vue';
 import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { useControlsStore } from '@/stores/controls.js';
+import { useProgramStore } from '@/stores/program.js';
+import { useConnectionStore } from '@/stores/connection.js';
 import { CONTROL_TYPES, TACHO_MODES, output } from '@/lib/controls.js';
 import BindButton from './BindButton.vue';
 import { CONTROL_COLORS, keyName } from './colors.js';
@@ -112,7 +141,18 @@ const model = defineModel({ type: Boolean });
 const $q = useQuasar();
 const { t } = useI18n();
 const controls = useControlsStore();
-const TYPE_ICONS = { slider: 'height', button: 'radio_button_checked', toggle: 'toggle_on', cycle: 'settings_backup_restore' };
+const program = useProgramStore();
+const conn = useConnectionStore();
+const paramClash = computed(() => !!c.value?.param && controls.scheme.controls.some((k) => k !== c.value && k.param === c.value.param));
+// a new min or max; a range turned upside down is not taken
+function setRange(which, text) {
+  const v = Number(text);
+  if (!Number.isFinite(v) || text === '') return;
+  const next = { min: c.value.min, max: c.value.max, [which]: Math.max(-100000, Math.min(100000, v)) };
+  if (next.min < next.max) Object.assign(c.value, next);
+}
+const TYPE_ICONS = { slider: 'height', button: 'radio_button_checked', toggle: 'toggle_on', cycle: 'settings_backup_restore', program: 'play_circle' };
+const programNames = computed(() => Object.keys(program.projects).sort((a, b) => a.localeCompare(b)));
 const RAMPS = [0, 0.5, 1, 2, 3];
 
 const c = computed(() => controls.scheme?.controls.find((k) => k.id === props.id) ?? null);
@@ -122,7 +162,7 @@ const padName = computed(() => {
   if (!p) return '';
   return p.axis != null ? t('controls.padAxis', { n: p.axis }) : t('controls.padButton', { n: p.button });
 });
-const hubOptions = computed(() => ['main', ...(controls.scheme?.hubs.map((h) => h.key) ?? [])].map((value) => ({ value, label: controls.hubLabel(value) })));
+const hubOptions = computed(() => controls.hubSlots.map((value) => ({ value, label: controls.hubLabel(value) })));
 const portOptions = (hub) => controls.portsOf(hub).map((label, value) => ({ value, label }));
 function modeOptions(o) {
   return ['speed', 'angle', 'step']
@@ -135,9 +175,9 @@ function fixOutput(o) {
   if (!modeOptions(o).some((m) => m.value === o.mode)) o.mode = 'speed';
 }
 function addOutput() {
-  const used = new Set(c.value.outputs.filter((o) => o.hub === 'main').map((o) => o.port));
-  const port = Math.max(0, controls.portsOf('main').findIndex((_, i) => !used.has(i)));
-  c.value.outputs.push(output({ port, mode: c.value.type === 'cycle' && controls.canTacho('main') ? 'angle' : 'speed' }));
+  const used = new Set(c.value.outputs.filter((o) => o.hub === 1).map((o) => o.port));
+  const port = Math.max(0, controls.portsOf(1).findIndex((_, i) => !used.has(i)));
+  c.value.outputs.push(output({ port, mode: c.value.type === 'cycle' && controls.canTacho(1) ? 'angle' : 'speed' }));
 }
 function setPositions(text) {
   const list = text.split(/[,;\s]+/).map(Number).filter((n) => Number.isFinite(n)).map((n) => Math.max(-100, Math.min(100, Math.round(n))));
@@ -164,6 +204,10 @@ function removeIt() {
 .swatch.on {
   border-color: var(--q-dark-page, #fff);
   outline: 2px solid currentColor;
+}
+.types :deep(.q-btn) {
+  padding: 4px 2px;
+  font-size: 12px;
 }
 .out {
   border-left: 3px solid var(--line-strong);

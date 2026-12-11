@@ -24,7 +24,7 @@ export const useMissionsStore = defineStore('missions', () => {
   const total = computed(() => Object.values(best.stars).reduce((a, b) => a + b, 0));
 
   function place() {
-    const b = SimTransport.brick;
+    const b = FIELD_ROBOTS.get(1); // missions are for robot 1
     const m = current.value;
     if (!b || !m) return;
     Object.assign(b.robot, { ...m.start, trail: [] });
@@ -45,7 +45,7 @@ export const useMissionsStore = defineStore('missions', () => {
   }
 
   function tick() {
-    const b = SimTransport.brick;
+    const b = FIELD_ROBOTS.get(1); // missions are for robot 1
     const m = current.value;
     if (!b || !m || status.value !== 'play') return;
     state.elapsed = (Date.now() - state.started) / 1000;

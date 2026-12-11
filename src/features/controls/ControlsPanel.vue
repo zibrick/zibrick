@@ -40,37 +40,13 @@
     </div>
 
     <template v-else>
-      <!-- hubs: the main brick and the extra ones this scheme drives -->
+      <!-- the robots this remote can drive (robot 1 and those added with "+" in the header) -->
       <div class="hubs row items-center q-gutter-sm q-mb-md">
-        <q-chip :color="conn.connected ? 'primary' : undefined" :text-color="conn.connected ? 'black' : undefined" icon="memory" outline>
-          {{ controls.hubLabel('main') }}
-          <span v-if="!conn.connected" class="q-ml-xs text-caption">({{ $t('common.notConnected') }})</span>
+        <q-chip v-for="slot in controls.hubSlots" :key="slot" outline :style="{ color: ROBOT_COLORS[slot] }" icon="smart_toy">
+          {{ controls.hubLabel(slot) }}
+          <span v-if="!controls.hubConnected(slot)" class="q-ml-xs text-caption">({{ $t('common.notConnected') }})</span>
         </q-chip>
-        <q-chip v-for="h in controls.scheme.hubs" :key="h.key" outline :icon="controls.hubs[h.key]?.virtual ? 'science' : 'hub'" :color="controls.hubConnected(h.key) ? 'primary' : undefined">
-          {{ controls.hubLabel(h.key) }}
-          <span v-if="controls.hubs[h.key]?.battery" class="q-ml-xs text-caption">· {{ controls.hubs[h.key].battery }}</span>
-          <q-spinner v-if="controls.hubs[h.key]?.status === 'connecting'" size="14px" class="q-ml-xs" />
-          <q-btn v-else-if="!controls.hubConnected(h.key)" dense flat no-caps size="sm" icon="link" class="q-ml-xs" :label="$t('connect.connect')">
-            <q-menu>
-              <q-list dense>
-                <q-item v-for="k in controls.kindsFor(h.model)" :key="k" v-close-popup clickable @click="controls.connectHub(h.key, k)">
-                  <q-item-section>{{ k === 'virtual' ? $t('controls.virtualHub') : $t('controls.kinds.' + k) }}</q-item-section>
-                </q-item>
-              </q-list>
-            </q-menu>
-          </q-btn>
-          <q-btn v-else dense flat round size="sm" icon="link_off" class="q-ml-xs" :aria-label="$t('connect.disconnect')" @click="controls.disconnectHub(h.key)" />
-          <q-btn v-if="editing" dense flat round size="sm" icon="close" :aria-label="$t('controls.removeHub')" @click="controls.removeHub(h.key)" />
-        </q-chip>
-        <q-btn v-if="editing" outline dense no-caps icon="add" :label="$t('controls.addHub')">
-          <q-menu>
-            <q-list dense style="min-width: 220px">
-              <q-item v-for="b in controls.hubModels" :key="b.id" v-close-popup clickable @click="controls.addHub(b.id)">
-                <q-item-section>{{ tr(b.title) }}</q-item-section>
-              </q-item>
-            </q-list>
-          </q-menu>
-        </q-btn>
+        <span v-if="editing" class="text-caption text-grey">{{ $t('controls.moreRobotsHint') }}</span>
       </div>
 
       <div v-if="editing" class="row items-center q-gutter-sm q-mb-md">
@@ -109,6 +85,7 @@ import { tr } from '@/i18n/index.js';
 import { CONTROL_TYPES } from '@/lib/controls.js';
 import { safeName } from '@/lib/names.js';
 import { useControlsStore } from '@/stores/controls.js';
+import { ROBOT_COLORS } from '@/stores/fleet.js';
 import { useConnectionStore } from '@/stores/connection.js';
 import { saveBlob } from '@/stores/files.js';
 import { useWhileMounted } from '@/composables/useWhileMounted.js';
@@ -123,7 +100,7 @@ const editing = ref(false);
 const editorOpen = ref(false);
 const editorId = ref(null);
 const fileInput = ref(null);
-const TYPE_ICONS = { slider: 'height', button: 'radio_button_checked', toggle: 'toggle_on', cycle: 'settings_backup_restore' };
+const TYPE_ICONS = { slider: 'height', button: 'radio_button_checked', toggle: 'toggle_on', cycle: 'settings_backup_restore', program: 'play_circle' };
 
 function open(id) {
   editorId.value = id;

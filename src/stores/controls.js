@@ -1,26 +1,24 @@
 // "My remote" (lib/controls.js): schemes of on-screen controls for one's own build, and the extra
 // hubs they drive next to the main brick. While the remote is on the screen it owns the motors:
-// the Drive tab's inputs (joystick, keyboard, gamepad) are paused (drive.lock).
+// the Drive tab's inputs (joystick, keyboard, gamepad) of every robot are paused (fleet.lockAll).
 import { defineStore } from 'pinia';
 import { reactive, ref, computed, markRaw, watch } from 'vue';
-import { BRICKS, brickIds, brickHas } from '../lib/bricks/index.js';
-import { ControlsRunner, newScheme, cleanScheme, nextHubKey, control as makeControl, shape } from '../lib/controls.js';
-import { VirtualHub } from '../lib/virtualhub.js';
+import { ControlsRunner, newScheme, cleanScheme, legacyHubs, planHubSlots, control as makeControl, shape, restPos, stickToPos } from '../lib/controls.js';
+import { useFleetStore } from './fleet.js';
 import { persistedReactive } from '../composables/persisted.js';
 import { useConnectionStore } from './connection.js';
-import { useDriveStore } from './drive.js';
 import { useLogStore } from './log.js';
 import { t, tr } from '../i18n/index.js';
-import { track } from '../lib/analytics.js';
 import { useMatchStore } from './match.js';
+import { useProgramStore } from './program.js';
 
 const TICK_MS = 50;
 const KEY_SLIDE = 0.08; // a slider driven by keys moves this much per tick
 
 export const useControlsStore = defineStore('controls', () => {
   const conn = useConnectionStore();
-  const drive = useDriveStore();
   const log = useLogStore();
+  const program = useProgramStore();
 
   const settings = persistedReactive('controls', { schemes: [], current: null, deadzone: 0.1, curve: 'linear' });
   settings.schemes = settings.schemes.flatMap((s) => {
@@ -32,19 +30,15 @@ export const useControlsStore = defineStore('controls', () => {
   });
   const scheme = computed(() => settings.schemes.find((s) => s.id === settings.current) ?? settings.schemes[0] ?? null);
 
-  // ---- extra hubs: key → { model, status, client, name, battery, virtual }
-  const hubs = reactive({});
-  const hubModels = computed(() => brickIds().map((id) => BRICKS[id]).filter((b) => brickHas(b, 'motors')));
-  const modelOf = (key) => (key === 'main' ? conn.brick : BRICKS[scheme.value?.hubs.find((h) => h.key === key)?.model]);
-  const clientOf = (key) => (key === 'main' ? conn.nxt : hubs[key]?.client ?? null);
-  const canTacho = (key) => (key === 'main' ? conn.can('tacho') : !!hubs[key]?.virtual || brickHas(modelOf(key), 'tacho'));
-  const portsOf = (key) => modelOf(key)?.motorPorts ?? [];
-  const hubConnected = (key) => (key === 'main' ? conn.connected : hubs[key]?.status === 'connected');
-  /** Ways to connect an extra hub of this model: its real transports (not the shared simulator) + 'virtual'. */
-  const kindsFor = (model) => {
-    const T = BRICKS[model]?.transports ?? {};
-    return [...Object.keys(T).filter((k) => k !== 'sim' && (T[k].isSupported?.() ?? true)), 'virtual'];
-  };
+  // ---- the robots a scheme drives: robot 1 and the others of the fleet (stores/fleet.js)
+  const fleet = useFleetStore();
+  const modelOf = (slot) => fleet.conn(slot).brick;
+  const clientOf = (slot) => fleet.conn(slot).nxt;
+  const canTacho = (slot) => fleet.conn(slot).can('tacho');
+  const portsOf = (slot) => modelOf(slot)?.motorPorts ?? [];
+  const hubConnected = (slot) => fleet.conn(slot).connected;
+  /** The robots a control can drive: every robot of the fleet. */
+  const hubSlots = computed(() => fleet.settings.robots);
 
   const runner = markRaw(
     new ControlsRunner({
@@ -67,63 +61,21 @@ export const useControlsStore = defineStore('controls', () => {
     runner.scheme = scheme.value;
     runner.sent.clear();
   });
-
-  async function connectHub(key, kind) {
-    const h = scheme.value?.hubs.find((x) => x.key === key);
-    const b = BRICKS[h?.model];
-    if (!b || hubs[key]?.status === 'connecting' || hubs[key]?.status === 'connected') return;
-    const virtual = kind === 'virtual';
-    hubs[key] = { model: h.model, status: 'connecting', client: null, name: null, battery: null, virtual };
-    let client;
-    try {
-      if (virtual) client = markRaw(new VirtualHub({ ports: b.motorPorts.length }));
-      else client = markRaw(b.create(new b.transports[kind]()));
-      client.ondisconnect = () => gone(key, true);
-      client.onunsolicited = () => {};
-      await client.connect();
-      hubs[key].client = client;
-      hubs[key].status = 'connected';
-      hubs[key].name = virtual ? t('controls.virtualHub') : ((await client.getDeviceInfo().catch(() => null))?.name ?? tr(b.title));
-      readBattery(key);
-      if (!virtual) track('brick_connect', { brick_model: b.id, brick_family: b.family, connection: `${kind}-extra` });
-    } catch (e) {
-      client && (client.ondisconnect = null);
-      delete hubs[key];
-      if (e.name !== 'NotFoundError') log.error(t('log.connectFailed', { msg: e.message }));
+  // a robot (re)connected or gone: the runner sends everything again
+  const subscribed = new Set();
+  watch(hubSlots, (list) => {
+    for (const slot of list) {
+      if (subscribed.has(slot)) continue;
+      subscribed.add(slot);
+      fleet.conn(slot).onConnected(() => runner.forgetHub(slot));
+      fleet.conn(slot).onDisconnected(() => runner.forgetHub(slot));
     }
-  }
+  }, { immediate: true });
 
-  function gone(key, lost) {
-    if (!hubs[key]) return;
-    runner.forgetHub(key);
-    delete hubs[key];
-    if (lost) log.error(t('controls.hubLost', { key: hubLabel(key) }));
-  }
-
-  async function disconnectHub(key) {
-    const c = hubs[key]?.client;
-    if (c) c.ondisconnect = null;
-    gone(key, false);
-    await c?.stopAllMotors().catch(() => {});
-    await c?.disconnect().catch(() => {});
-  }
-
-  async function readBattery(key) {
-    const h = hubs[key];
-    const b = BRICKS[h?.model];
-    if (!h?.client || h.virtual) return;
-    try {
-      if (brickHas(b, 'batteryPct')) h.battery = `${await h.client.getBatteryPct()} %`;
-      else if (brickHas(b, 'battery')) h.battery = t('common.volts', { v: ((await h.client.getBatteryMv()) / 1000).toFixed(1) });
-    } catch {}
-  }
-
-  /** A short name for a hub: the main brick's model, or "2 · Technic Hub". */
-  function hubLabel(key) {
-    if (key === 'main') return `1 · ${tr(conn.brick.title)}`;
-    const i = scheme.value?.hubs.findIndex((h) => h.key === key) ?? -1;
-    const b = modelOf(key);
-    return `${i + 2} · ${b ? tr(b.title) : '?'}`;
+  /** A short name for a robot: "2 · Technic Hub". */
+  function hubLabel(slot) {
+    const b = modelOf(slot);
+    return `${slot} · ${b ? tr(b.title) : '?'}`;
   }
 
   // ---- schemes
@@ -147,27 +99,20 @@ export const useControlsStore = defineStore('controls', () => {
   }
   /** Add a scheme from a file; returns it. Throws on a file that is not one. */
   function importScheme(data) {
-    const s = cleanScheme(data?.zibrick === 'remote' ? data.scheme : data);
+    const raw = data?.zibrick === 'remote' ? data.scheme : data;
+    // a file from before 1.9 names its own extra hubs: they become robots (the same model if
+    // there is one, else a new robot while there is room)
+    const plan = planHubSlots(legacyHubs(raw), fleet.robots.map((r) => ({ slot: r.slot, model: r.model.id })));
+    const s = cleanScheme(raw, { slots: plan.slots });
+    for (const r of plan.added) fleet.add(r.model);
     if (settings.schemes.some((x) => x.id === s.id)) s.id = cleanScheme({ ...s, id: undefined }).id;
     settings.schemes.push(s);
     settings.current = s.id;
     return s;
   }
-  const exportScheme = (s) => JSON.stringify({ zibrick: 'remote', version: 1, scheme: s }, null, 1);
+  // version 2: outputs name robots (1–4), no hubs of their own
+  const exportScheme = (s) => JSON.stringify({ zibrick: 'remote', version: 2, scheme: s }, null, 1);
 
-  function addHub(model) {
-    const s = scheme.value;
-    if (!s || !BRICKS[model]) return null;
-    const key = nextHubKey(s);
-    s.hubs.push({ key, model });
-    return key;
-  }
-  async function removeHub(key) {
-    const s = scheme.value;
-    await disconnectHub(key);
-    s.hubs = s.hubs.filter((h) => h.key !== key);
-    for (const c of s.controls) c.outputs = c.outputs.filter((o) => o.hub !== key);
-  }
   function addControl(type) {
     const s = scheme.value;
     const c = makeControl({ type, outputs: [] });
@@ -192,15 +137,31 @@ export const useControlsStore = defineStore('controls', () => {
     values[id] = v;
   }
   function press(id) {
+    const c = scheme.value?.controls.find((k) => k.id === id);
+    if (c?.type === 'program') return runProgram(c);
     runner.press(id);
     syncValues();
   }
+  // a program button: runs its program, a second press stops it; while one program runs, the
+  // other program buttons do nothing (one program at a time, as on the Programs tab)
+  function runProgram(c) {
+    if (!c.program) return;
+    if (program.running) {
+      if (program.runningName === c.program) program.stop();
+      return;
+    }
+    program.runProject(c.program);
+  }
+  const programRunning = (c) => c.type === 'program' && program.running && program.runningName === c.program;
+  // a program stops its motors at the end: the sliders send their values again
+  watch(() => program.running, (on) => !on && runner.sent.clear());
   function release(id) {
     runner.release(id);
     syncValues();
   }
   async function stopAll() {
     keysDown.clear();
+    if (program.runningName) program.stop();
     await runner.stop();
     syncValues();
   }
@@ -273,7 +234,7 @@ export const useControlsStore = defineStore('controls', () => {
         const raw = (gp.axes[c.pad.axis] ?? 0) * (c.pad.invert ? 1 : -1);
         const v = shape(raw, { deadzone: settings.deadzone, curve: settings.curve });
         if (v || padHeld.has(c.id)) {
-          set(c.id, Math.round(v * 100) / 100);
+          set(c.id, Math.round(stickToPos(c, v) * 1000) / 1000);
           if (v) padHeld.add(c.id);
           else padHeld.delete(c.id);
         }
@@ -293,10 +254,11 @@ export const useControlsStore = defineStore('controls', () => {
       if (c.type !== 'slider' || (!c.keys.plus && !c.keys.minus)) continue;
       const dir = (keysDown.has(c.keys.plus) ? 1 : 0) - (keysDown.has(c.keys.minus) ? 1 : 0);
       const v = runner.value(c.id);
+      const rest = restPos(c);
       if (dir) set(c.id, Math.max(-1, Math.min(1, Math.round((v + dir * KEY_SLIDE) * 100) / 100)));
-      else if (c.spring && v && !padHeld.has(c.id) && !touched.has(c.id) && keyMoved.has(c.id)) set(c.id, Math.abs(v) <= KEY_SLIDE * 2 ? 0 : v - Math.sign(v) * KEY_SLIDE * 2);
+      else if (c.spring && v !== rest && !padHeld.has(c.id) && !touched.has(c.id) && keyMoved.has(c.id)) set(c.id, Math.abs(v - rest) <= KEY_SLIDE * 2 ? rest : v - Math.sign(v - rest) * KEY_SLIDE * 2);
       if (dir) keyMoved.add(c.id);
-      else if (!v) keyMoved.delete(c.id);
+      else if (v === rest) keyMoved.delete(c.id);
     }
   }
   const keyMoved = new Set();
@@ -307,14 +269,12 @@ export const useControlsStore = defineStore('controls', () => {
   const active = ref(false);
   let timer = null;
   let releaseDrive = null;
-  let batteryTimer = null;
   let wasBlocked = false;
   const match = useMatchStore();
   function start() {
     if (active.value) return;
     active.value = true;
-    releaseDrive = drive.lock(t('controls.title'));
-    drive.releaseAllInputs();
+    releaseDrive = fleet.lockAll(t('controls.title'));
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     document.addEventListener('visibilitychange', onHidden);
@@ -331,7 +291,6 @@ export const useControlsStore = defineStore('controls', () => {
       keySliders();
       runner.tick();
     }, TICK_MS);
-    batteryTimer = setInterval(() => Object.keys(hubs).forEach(readBattery), 15000);
   }
   function stopKeys() {
     keysDown.clear();
@@ -341,7 +300,6 @@ export const useControlsStore = defineStore('controls', () => {
     if (!active.value) return;
     active.value = false;
     clearInterval(timer);
-    clearInterval(batteryTimer);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     document.removeEventListener('visibilitychange', onHidden);
@@ -352,16 +310,15 @@ export const useControlsStore = defineStore('controls', () => {
     releaseDrive = null;
   }
 
-  // the main brick reconnected: the runner sends everything again
-  conn.onConnected(() => runner.forgetHub('main'));
-  conn.onDisconnected(() => runner.forgetHub('main'));
 
   return {
-    settings, scheme, hubs, hubModels, values, learning, active,
-    modelOf, clientOf, canTacho, portsOf, hubConnected, kindsFor, hubLabel,
-    connectHub, disconnectHub, create, remove, duplicate, importScheme, exportScheme,
-    addHub, removeHub, addControl, removeControl, moveControl,
-    set, press, release, stopAll, touch, setZero: (hub, port) => runner.setZero(hub, port),
+    settings, scheme, values, learning, active, hubSlots,
+    modelOf, clientOf, canTacho, portsOf, hubConnected, hubLabel,
+    create, remove, duplicate, importScheme, exportScheme,
+    addControl, removeControl, moveControl,
+    set, press, release, stopAll, programRunning, paramValue: (name) => runner.paramValue(name),
+    /** Parameter names of the current scheme, for the "remote value" block. */
+    params: () => (scheme.value?.controls ?? []).map((c) => c.param).filter(Boolean), touch, setZero: (hub, port) => runner.setZero(hub, port),
     learn: (id, what) => ((learning.value = { id, what }), (padRest = null)),
     start, stop,
   };

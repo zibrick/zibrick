@@ -11,8 +11,8 @@ Drive and program robot construction kits straight from the browser — no insta
 | LEGO® MINDSTORMS® NXT | ✅ supported | Bluetooth (Web Serial), USB (WebUSB) |
 | LEGO® MINDSTORMS® EV3 | 🧪 beta | Bluetooth (Web Serial), USB (WebHID) |
 | Xiaomi Mi Robot Builder (Rover, self-balancing) | 🧪 beta | Bluetooth LE (Web Bluetooth) |
-| LEGO® SPIKE™ Prime / Essential / MINDSTORMS® Robot Inventor (SPIKE App 3 firmware) | 🧪 beta: sensors, block programs run on the hub | Bluetooth LE (Web Bluetooth) |
-| LEGO® BOOST Move Hub, Technic™ Hub, City Hub (LEGO firmware, Powered Up protocol) | 🧪 beta: live driving, motors, Color & Distance sensor; cars with steering (e.g. Technic Audi RS Q e-tron 42160) | Bluetooth LE (Web Bluetooth) |
+| LEGO® SPIKE™ Prime / MINDSTORMS® Robot Inventor (SPIKE App 3 firmware) | 🧪 beta: sensors, block programs run on the hub | Bluetooth LE (Web Bluetooth) |
+| LEGO® BOOST Move Hub, Technic™ Hub, City Hub, SPIKE™ Essential (LEGO firmware, Powered Up protocol) | 🧪 beta: live driving, motors, Color & Distance sensor; cars with steering (e.g. Technic Audi RS Q e-tron 42160) | Bluetooth LE (Web Bluetooth) |
 | LEGO® SPIKE™ Prime / Essential / Robot Inventor with [Pybricks](https://pybricks.com) firmware | 🧪 beta: live driving, motors, sensors | Bluetooth LE (Web Bluetooth) |
 | LEGO® Education WeDo 2.0 | 🧪 beta: live driving, motors, motion and tilt sensor, sound | Bluetooth LE (Web Bluetooth) |
 | LEGO® Technic™ Move Hub (Porsche GT4 e-Performance 42176, 42214, 42239) | 🧪 beta: live driving, the hub steers the car itself | Bluetooth LE (Web Bluetooth) |
@@ -20,6 +20,7 @@ Drive and program robot construction kits straight from the browser — no insta
 | Sphero Mini, BOLT, SPRK+ | 🧪 beta: live driving, light color | Bluetooth LE (Web Bluetooth) |
 | ROBOTIS DREAM II (CM-150 / CM-151) | 🧪 beta: live driving, geared motors, touch and ultrasonic sensor | USB cable or BT-210 (Web Serial) |
 | BuWizz 3.0 Pro, BuWizz 2.0 | 🧪 beta: live driving; on 3.0 Powered Up motors with rotation sensors (cars with steering) | Bluetooth LE (Web Bluetooth) |
+| Clementoni RoboMaker START, Evolution Robot, Cyber Robot | 🧪 beta: live driving, sounds, eyes and lights | Bluetooth LE (Web Bluetooth) |
 
 The LEGO Powered Up remote (88010) can drive any of these robots: connect it on the Drive tab.
 
@@ -33,14 +34,17 @@ Questions, ideas and "it works with my robot" go to [Discussions](https://github
 ## Features
 
 - **Drive** with an on-screen joystick, keyboard, gamepad or by tilting the phone; full-screen remote; macros.
-- **My remote** for your own build: sliders, buttons, switches and positions for any motor, on several hubs at once;
-  keys and gamepad bindings; save a remote to a file.
+- **Up to four robots** at once: a convoy from one stick, a stick (gamepad, keys) for each player, programs with
+  a "with robot N" block or started on all robots, all robots on one simulator field.
+- **My remote** for your own build: sliders, buttons, switches and positions for any motor of any robot, a button
+  that runs a program, named controls that programs read; keys and gamepad bindings; save a remote to a file.
 - **Program** with blocks (Blockly, Scratch-like): motors, sensors, sound, speech, loops, variables, functions.
   An icon mode for children who can't read yet. Programs run in the browser and highlight the current block.
 - **Test** screen and a **"What goes where?"** wizard: spin each motor, check each sensor, the app learns
   which wheel is which.
 - Motors, sensors (charts over time, CSV), sound (piano, melodies), files and programs on the brick, messages (NXT).
 - A **simulator** for every kit, so you can try everything without a robot.
+- **Profiles**: separate programs and settings per kit, child or class; save a profile to a file.
 - English, Russian and Lithuanian; phone, tablet and desktop layouts; installs as a PWA and works without internet.
 
 The UI only shows what the selected kit can do — no greyed-out buttons for features it doesn't have.

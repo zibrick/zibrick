@@ -1,311 +1,57 @@
 <template>
-  <div class="row q-col-gutter-md">
-    <div class="col-12 col-md-7 column items-center q-gutter-md">
-      <q-btn
-        color="primary"
+  <div>
+    <!-- several robots: which one the stick drives (or all at once), or a stick each -->
+    <div v-if="fleet.many" class="robot-bar row items-center justify-center q-gutter-sm q-mb-md">
+      <q-btn-toggle
+        v-if="!fleet.settings.perPlayer"
+        v-model="fleet.settings.target"
         unelevated
-        rounded
-        icon="sports_esports"
-        :label="$t('drive.fullscreenRemote')"
-        :size="$q.screen.lt.md ? 'lg' : 'md'"
-        class="self-stretch-xs"
-        @click="remote = true"
-      />
-
-      <!-- a car finds its steering end stops after connecting: the sticks and the voice wait meanwhile -->
-      <q-banner v-if="drive.steering.calibrating" class="bg-info text-white self-stretch" rounded>
-        <template #avatar><q-spinner size="sm" /></template>
-        {{ $t('drive.calibratingWait') }}
-      </q-banner>
-      <!-- the drive motors got power but didn't turn: stopped -->
-      <q-banner v-if="drive.stuck" class="bg-warning text-dark self-stretch" rounded>
-        <template #avatar><q-icon name="block" /></template>
-        {{ $t('drive.stuck') }}
-        <template #action><q-btn flat round dense icon="close" :aria-label="$t('common.close')" @click="drive.stuck = false" /></template>
-      </q-banner>
-      <!-- the Technic Hub's gyro: the robot is tipping over, the motors are stopped -->
-      <q-banner v-if="drive.gyro.rollover" class="bg-negative text-white self-stretch" rounded>
-        <template #avatar><q-icon name="warning" /></template>
-        {{ $t('drive.rollover') }}
-        <template #action><q-btn flat round dense icon="close" :aria-label="$t('common.close')" @click="drive.gyro.rollover = false" /></template>
-      </q-banner>
-
-      <SticksToggle v-if="!train" :swap-one="drive.isCar" />
-      <!-- the joystick, with the microphone for voice driving in its corner -->
-      <!-- motor power next to the stick: a tank's sides left and right of it (like its tracks);
-           a car's steering above it and its speed on the throttle hand's side (left, or right
-           for the swapped sticks of a left-hander), as the train's one motor -->
-      <div class="column items-center">
-        <MotorBar v-if="drive.isCar" horizontal class="q-mb-sm" :value="drive.out.right" :label="barLabel('right')" :length="Math.min(joySize, 260)" />
-        <div class="row no-wrap items-center q-gutter-sm">
-          <MotorBar v-if="!throttleRight" :value="drive.out.left" :label="barLabel('left')" :length="barLength" />
-          <div class="stick-wrap">
-            <TwinSticks v-if="drive.settings.sticks === 'two' && !train" :size="twinSize" />
-            <Joystick v-else :axis="train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="joySize" @move="(x, y) => drive.setInput('joystick', x, y)" />
-            <MicButton class="stick-mic" :size="$q.screen.lt.sm ? 'md' : 'lg'" />
-          </div>
-          <MotorBar v-if="!train && !drive.isCar" :value="drive.out.right" :label="barLabel('right')" :length="barLength" />
-          <MotorBar v-if="throttleRight" :value="drive.out.left" :label="barLabel('left')" :length="barLength" />
-        </div>
-      </div>
-
-      <!-- voice driving on: what was heard, and what to say -->
-      <template v-if="voice.listening.value">
-        <q-chip color="primary" text-color="dark" icon="mic" clickable @click="voice.stop">
-          {{ voice.heard.value || $t('drive.voiceListening') }}
-        </q-chip>
-        <div class="text-caption text-grey text-center voice-hint">{{ $t(train ? 'drive.voiceHintTrain' : drive.isCar ? 'drive.voiceHintCar' : 'drive.voiceHint') }}</div>
-      </template>
-
-      <div class="row q-gutter-sm justify-center">
-        <ActionButton color="primary" :size="btnSize" icon="bolt" :label="$t('drive.action')" />
-        <q-btn color="negative" :size="btnSize" icon="stop" :label="$t('common.stop')" @click="drive.stopAll()">
-          <q-tooltip v-if="!$q.platform.has.touch">{{ $t('drive.stopAllHint') }}</q-tooltip>
-        </q-btn>
-        <q-btn :aria-label="$t('drive.horn')" v-if="conn.can('tone|sounds')" outline :size="btnSize" icon="campaign" :disable="!conn.connected" @click="conn.run((n) => beep(n))">
-          <q-tooltip v-if="!$q.platform.has.touch">{{ $t('drive.horn') }}</q-tooltip>
-        </q-btn>
-        <!-- turbo: held — full speed, speeding up smoothly -->
-        <q-btn
-          v-if="drive.settings.maxSpeed < 100"
-          :outline="!drive.turbo"
-          color="warning"
-          :size="btnSize"
-          icon="rocket_launch"
-          :disable="!conn.connected"
-          :aria-label="$t('drive.turbo')"
-          @pointerdown="drive.turbo = true"
-          @pointerup="drive.turbo = false"
-          @pointerleave="drive.turbo = false"
-          @pointercancel="drive.turbo = false"
-          @contextmenu.prevent
-        >
-          <q-tooltip v-if="!$q.platform.has.touch">{{ $t('drive.turboHint') }}</q-tooltip>
-        </q-btn>
-      </div>
-
-      <!-- "Repeat after me": drive, and the drive becomes a program of tiles -->
-      <q-btn
-        v-if="recorder.available.value"
-        :outline="!recorder.recording.value"
-        :color="recorder.recording.value ? 'negative' : 'primary'"
-        :class="{ 'rec-pulse': recorder.recording.value }"
         no-caps
-        :size="btnSize"
-        :icon="recorder.recording.value ? 'stop_circle' : 'fiber_manual_record'"
-        :label="recorder.recording.value ? $t('record.stop', { s: recorder.seconds.value }) : $t('record.start')"
-        :disable="!conn.connected && !recorder.recording.value"
-        @click="toggleRecord"
+        toggle-color="primary"
+        :options="targetOptions"
       >
-        <q-tooltip v-if="!$q.platform.has.touch">{{ $t('record.hint') }}</q-tooltip>
-      </q-btn>
-
-      <div class="text-caption text-grey">
-        {{ $t('drive.source', { v: drive.out.source ?? '—' }) }}
-        <span v-if="drive.lockedBy"> · {{ $t('drive.lockedBy', { v: drive.lockedBy }) }}</span>
-      </div>
+        <template v-for="r in fleet.robots" :key="r.slot" #[`r${r.slot}`]>
+          <span class="dot" :style="{ background: r.color }" />
+          <span class="q-ml-xs">{{ r.slot }} · {{ shortName(r) }}</span>
+        </template>
+      </q-btn-toggle>
+      <q-toggle v-model="fleet.settings.perPlayer" icon="groups" :label="$t('fleet.perPlayer')">
+        <q-tooltip>{{ $t('fleet.perPlayerHint') }}</q-tooltip>
+      </q-toggle>
     </div>
 
-    <div class="col-12 col-md-5">
-      <q-card v-if="conn.isSim" flat bordered class="q-mb-md">
-        <q-card-section class="q-pa-sm"><SimField /></q-card-section>
-      </q-card>
-      <MissionsCard v-if="conn.isSim" class="q-mb-md" />
-      <q-card flat bordered>
-        <q-card-section class="q-gutter-sm">
-          <div class="text-subtitle1">{{ $t('drive.robot') }}</div>
-          <q-select
-            v-model="drive.settings.robot"
-            :options="robotOptions"
-            emit-value
-            map-options
-            outlined
-            dense
-            :label="$t('drive.model')"
-          />
-          <div class="text-caption text-grey">
-            <template v-if="drive.isCar">{{ $t('drive.motorsInfoCar', { drive: carDrivePorts, steer: portName(drive.robot.steerMotor) }) }}</template>
-            <template v-else>{{ $t(drive.robot.actionMotor == null ? 'drive.motorsInfoWheels' : 'drive.motorsInfo', { left: portName(drive.robot.left), right: portName(drive.robot.right), action: portName(drive.robot.actionMotor) }) }}</template>
-            <span v-if="drive.settings.wiring"> · {{ $t('wiring.byWizard') }}</span>
-          </div>
-          <div class="row q-gutter-sm">
-            <q-btn outline dense no-caps icon="cable" :label="$t('wiring.open')" @click="wizard.show()" />
-            <q-btn v-if="drive.settings.wiring" flat dense no-caps icon="restart_alt" :label="$t('wiring.resetWiring')" @click="drive.settings.wiring = null" />
-          </div>
-          <!-- a car: the steering end stops are found on connect; again after rebuilding -->
-          <div v-if="drive.isCar && conn.can('tacho')" class="row items-center q-gutter-sm">
-            <q-btn outline dense no-caps icon="sync_alt" :label="$t('drive.calibrateSteering')" :loading="drive.steering.calibrating" :disable="!conn.connected" @click="drive.calibrateSteering()" />
-            <span v-if="drive.steering.range" class="text-caption text-grey">{{ $t('drive.steeringRange', { deg: drive.steering.range }) }}</span>
-          </div>
-
-          <div class="q-mt-md">{{ $t('drive.maxSpeedValue', { v: drive.settings.maxSpeed }) }}</div>
-          <q-slider v-model="drive.settings.maxSpeed" :min="10" :max="100" :step="5" />
-          <div>{{ $t('drive.deadzoneValue', { v: Math.round(drive.settings.deadzone * 100) }) }}</div>
-          <q-slider v-model="drive.settings.deadzone" :min="0" :max="0.5" :step="0.01" />
-          <q-toggle v-if="!train" v-model="drive.settings.invertTurn" :label="$t('drive.invertTurn')" />
-          <div>
-            <q-toggle v-model="drive.settings.smooth" :label="$t('drive.smooth')" />
-            <div class="text-caption text-grey q-pl-xl">{{ $t('drive.smoothHint') }}</div>
-          </div>
-          <div v-if="conn.can('imu')">
-            <q-toggle v-model="drive.settings.gyroStraight" :label="$t('drive.gyroStraight')" />
-            <div class="text-caption text-grey q-pl-xl">
-              {{ $t(drive.gyro.sign ? 'drive.gyroReady' : 'drive.gyroLearn') }}
-              <q-icon v-if="drive.gyro.holding" name="my_location" color="primary" />
-            </div>
-          </div>
-          <TrackColors v-if="drive.floorKind" />
-          <div v-if="drive.isCar">
-            <q-toggle v-model="drive.settings.carSideDrive" :label="$t('drive.carSideDrive')" />
-            <div class="text-caption text-grey q-pl-xl">{{ $t('drive.carSideDriveHint') }}</div>
-          </div>
-        </q-card-section>
-
-        <q-separator />
-
-        <q-card-section class="q-gutter-xs">
-          <div class="text-subtitle1">{{ $t('drive.inputs') }}</div>
-          <q-toggle v-if="!$q.platform.is.mobile" v-model="drive.settings.keyboard" :label="$t('drive.keyboard')" />
-          <q-toggle v-model="drive.settings.gamepad">
-            {{ $t('drive.gamepad') }}
-            <span class="text-caption text-grey">({{ gamepadName ? shortPad(gamepadName) : $t('drive.gamepadNotFound') }})</span>
-          </q-toggle>
-          <div v-if="legoRemote.supported" class="q-pl-sm q-pt-xs">
-            <div class="row items-center q-gutter-sm no-wrap">
-              <q-icon name="settings_remote" size="sm" />
-              <span>{{ $t('legoRemote.title') }}</span>
-              <template v-if="legoRemote.state.connected">
-                <span class="text-caption text-grey ellipsis">{{ legoRemote.state.name }}<template v-if="legoRemote.state.battery != null"> · {{ legoRemote.state.battery }} %</template></span>
-                <q-btn :aria-label="$t('legoRemote.disconnect')" flat dense round icon="link_off" @click="legoRemote.disconnect()">
-                  <q-tooltip>{{ $t('legoRemote.disconnect') }}</q-tooltip>
-                </q-btn>
-              </template>
-              <q-btn v-else outline dense no-caps icon="bluetooth" :loading="legoRemote.state.connecting" :label="$t('legoRemote.connect')" @click="legoRemote.connect()" />
-            </div>
-            <div v-if="legoRemote.state.error" class="text-caption text-negative">{{ legoRemote.state.error }}</div>
-            <template v-if="legoRemote.state.connected">
-              <q-btn-toggle v-model="legoRemote.settings.mode" class="q-mt-xs" dense unelevated toggle-color="primary" no-caps :options="[{ value: 'tank', label: $t('legoRemote.tank') }, { value: 'car', label: $t('legoRemote.car') }]" />
-              <div class="text-caption text-grey">{{ $t(legoRemote.settings.mode === 'car' ? 'legoRemote.carHint' : 'legoRemote.tankHint') }}</div>
-            </template>
-            <div v-else class="text-caption text-grey">{{ $t('legoRemote.hint') }}</div>
-          </div>
-          <div v-if="irRemote.available">
-            <q-toggle v-model="irRemote.settings.on" :label="$t('ir.remote')" />
-            <div class="text-caption q-pl-xl" :class="irRemote.settings.on && irRemote.port < 0 ? 'text-negative' : 'text-grey'">
-              {{ irRemote.settings.on && irRemote.port < 0 ? $t('ir.noSensor') : $t('ir.remoteHint') }}
-            </div>
-          </div>
-          <template v-if="legoRemote.supported">
-            <TiltControllerRow kind="mario" />
-            <TiltControllerRow kind="microbit" />
-          </template>
-          <div v-if="tiltAvailable">
-            <q-toggle v-model="drive.settings.tilt" :label="$t('drive.tiltToggle')" />
-            <div v-if="drive.settings.tilt" class="row items-center q-gutter-sm q-pl-lg">
-              <q-btn dense flat icon="my_location" :label="$t('drive.calibrate')" @click="calibrateTilt" />
-              <span class="text-caption">{{ $t('drive.sensitivity') }}</span>
-              <q-slider v-model="drive.settings.tiltSensitivity" :min="0.5" :max="3" :step="0.1" class="col" />
-            </div>
-          </div>
-        </q-card-section>
-      </q-card>
-
-      <MacroCard class="q-mt-md" />
-    </div>
-    <RemoteControl v-model="remote" />
+    <PlayersView v-if="fleet.many && fleet.settings.perPlayer" />
+    <RobotScope v-else :key="viewSlot" :slot-n="viewSlot">
+      <DriveView :all="all" />
+    </RobotScope>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
-import { useQuasar } from 'quasar';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { tr } from '@/i18n/index.js';
-import { useWiringWizard } from '@/composables/useWiringWizard.js';
-import { useDriveStore } from '../../stores/drive.js';
-import { useConnectionStore } from '../../stores/connection.js';
-import { useLegoRemoteStore } from '../../stores/legoRemote.js';
-import { useIrRemoteStore } from '../../stores/irRemote.js';
-import { ROBOTS, robotsFor, beep } from '../../lib/robots.js';
-import { gamepadName, tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
-import Joystick from './Joystick.vue';
-import { useVoice } from '@/composables/useVoice.js';
-import MicButton from './MicButton.vue';
-import MotorBar from './MotorBar.vue';
-import TrackColors from './TrackColors.vue';
-import { useRecorder } from './useRecorder.js';
-import { useRouter } from 'vue-router';
-import TwinSticks from './TwinSticks.vue';
-import SticksToggle from './SticksToggle.vue';
-import MacroCard from './MacroCard.vue';
-import ActionButton from './ActionButton.vue';
-import RemoteControl from './RemoteControl.vue';
-import SimField from '../../components/SimField.vue';
-import MissionsCard from './MissionsCard.vue';
-import TiltControllerRow from './TiltControllerRow.vue';
+import { useFleetStore } from '@/stores/fleet.js';
+import DriveView from './DriveView.vue';
+import PlayersView from './PlayersView.vue';
+import RobotScope from './RobotScope.vue';
 
-const $q = useQuasar();
-const drive = useDriveStore();
-const conn = useConnectionStore();
-const legoRemote = useLegoRemoteStore();
-const irRemote = useIrRemoteStore();
-
-const { locale, t } = useI18n();
-const wizard = useWiringWizard();
-const voice = useVoice();
-const train = computed(() => !!drive.robot.train);
-// the color under the DUPLO engine (LEGO color numbers), with the number to compare bricks
-const recorder = useRecorder();
-const router = useRouter();
-function toggleRecord() {
-  if (!recorder.recording.value) return recorder.start();
-  const saved = recorder.stop((n) => t('record.name', { n }));
-  if (!saved) return $q.notify({ message: t('record.empty') });
-  $q.dialog({ title: t('record.savedTitle'), message: t('record.saved', { name: saved.name, n: saved.count }), cancel: { label: t('record.stay'), flat: true }, ok: { label: t('record.open'), color: 'primary' } })
-    .onOk(() => router.push('/blocks'));
-}
-const robotOptions = computed(() => (locale.value, robotsFor(conn.brick.id).map((value) => ({ value, label: tr(ROBOTS[value].title) }))));
-const joySize = computed(() => Math.min(300, $q.screen.width - 48));
-// a throttle pill (0.42 × size wide) and a steering pill (size wide) side by side
-const twinSize = computed(() => Math.min(260, Math.round(($q.screen.width - 72) / 1.42)));
-const remote = ref(false);
-const btnSize = computed(() => ($q.screen.xs ? 'md' : 'lg'));
-const portName = (p) => conn.brick.motorPorts[p] ?? '—';
-const carDrivePorts = computed(() => [...new Set([drive.robot.left, drive.robot.right])].map(portName).join(' + '));
-// a car shows its speed and steering instead of the left and right side
-const barLabel = (side) => (locale.value, drive.isCar ? t(side === 'left' ? 'drive.carSpeed' : 'drive.carSteer') : side === 'left' ? 'L' : 'R');
-const shortPad = (id) => id.replace(/\s*\(.*\)\s*/g, ' ').trim().slice(0, 32);
-
-// the bars beside the stick are as tall as the stick (two sticks: as tall as one of them)
-// a car's or train's one speed bar goes where the throttle is: the right for swapped sticks
-const throttleRight = computed(() => drive.isCar && drive.settings.sticksSwap);
-const barLength = computed(() => Math.round((drive.settings.sticks === 'two' && !train.value ? twinSize.value : joySize.value) * 0.8));
-
+const { t, locale } = useI18n();
+const fleet = useFleetStore();
+const all = computed(() => fleet.many && fleet.settings.target === 'all');
+// "all" shows robot 1's controls; one robot shows its own
+const viewSlot = computed(() => (fleet.many && typeof fleet.settings.target === 'number' && fleet.settings.robots.includes(fleet.settings.target) ? fleet.settings.target : 1));
+const shortName = (r) => (r.name.length > 16 ? `${r.name.slice(0, 15)}…` : r.name);
+const targetOptions = computed(() => (locale.value, [
+  ...fleet.robots.map((r) => ({ value: r.slot, slot: `r${r.slot}`, attrs: { 'aria-label': t('fleet.robotN', { n: r.slot }) } })),
+  { value: 'all', label: t('fleet.all'), icon: 'all_inclusive', disable: fleet.connectedSlots.length < 2 },
+]));
 </script>
 
 <style scoped>
-.stick-wrap {
-  position: relative;
-}
-/* the microphone sits in the joystick's top-right corner, outside the circle */
-.stick-mic {
-  position: absolute;
-  top: 0;
-  right: -8px;
-  z-index: 2;
-}
-.voice-hint {
-  max-width: 420px;
-}
-.self-stretch-xs {
-  min-width: 260px;
-}
-.rec-pulse {
-  animation: rec-pulse 1.2s ease-in-out infinite;
-}
-@keyframes rec-pulse {
-  50% {
-    box-shadow: 0 0 0 6px rgba(255, 59, 92, 0.35);
-  }
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 </style>

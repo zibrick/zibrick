@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { REQ, pwm, parseBw3Status, parseBw2Status, BuWizz, BuWizzSimTransport, BuWizz2SimTransport } from '../src/lib/buwizz.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { clearField } from '../src/lib/simulator.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -43,7 +43,7 @@ describe('BuWizz protocol', () => {
 });
 
 describe('BuWizz on the simulator', () => {
-  afterEach(() => (SimTransport.brick = null));
+  afterEach(() => clearField());
 
   it('BuWizz 3: drives, turns by degrees with its rotation sensor, stops', async () => {
     const tr = new BuWizzSimTransport();

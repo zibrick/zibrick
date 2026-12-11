@@ -20,7 +20,7 @@
       <span class="text-caption text-grey">{{ $t('sim.beaconHint') }}</span>
     </div>
     <div class="row items-center q-gutter-xs q-mt-xs">
-      <q-btn dense flat size="sm" icon="restart_alt" :label="$t('sim.reset')" @click="brick?.reset()" />
+      <q-btn dense flat size="sm" icon="restart_alt" :label="$t('sim.reset')" @click="each((b) => b.reset())" />
       <q-btn dense flat size="sm" icon="cleaning_services" :label="$t('sim.clearTrail')" @click="clearTrail" />
       <q-space />
       <span v-if="conn.can('sensors')" class="text-caption text-grey">{{ $t('sim.status', { dist, line: onLine ? $t('common.yes') : $t('common.no') }) }}</span>
@@ -30,17 +30,20 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
-import { SimTransport, FIELD, WORLD } from '../lib/simulator.js';
+import { FIELD_ROBOTS, FIELD, WORLD } from '../lib/simulator.js';
 import { IR_BUTTONS } from '../lib/irbeacon.js';
 import { useMissionsStore } from '../stores/missions.js';
 import { STAR_R } from '../lib/missions.js';
 import { useDriveStore } from '../stores/drive.js';
 import { useConnectionStore } from '../stores/connection.js';
+import { ROBOT_COLORS } from '../stores/fleet.js';
 import { useThemeStore } from '../stores/theme.js';
 import { withAlpha } from '../lib/theme.js';
 
-const drive = useDriveStore();
-const conn = useConnectionStore();
+// every simulated robot on the field; `robot`: the one this view is about (its sensor line,
+// its ultrasonic ray and IR beacon line)
+const props = defineProps({ robot: { type: Number, default: 1 } });
+const conn = useConnectionStore(props.robot);
 const theme = useThemeStore();
 const missions = useMissionsStore();
 // canvas colors follow the theme (read every frame: cheap)
@@ -54,21 +57,21 @@ watch(() => conn.can('sensors'), (v) => (sensorsShown = v), { immediate: true })
 const canvas = ref(null);
 const dist = ref(0);
 const onLine = ref(false);
-let brick = SimTransport.brick;
 let raf = 0;
+const onField = () => [...FIELD_ROBOTS.values()].filter((b) => b.running);
+const each = (fn) => onField().forEach(fn);
 
-// keep the simulated wheel motors in sync with the selected robot model (and a new simulated
+// keep each simulated robot's wheel motors in sync with its robot model (and a new simulated
 // brick: connecting to a simulated hub may create one)
-function syncDrive() {
-  const r = drive.robot;
+function syncDrive(brick) {
+  const r = useDriveStore(brick.number).robot;
   const key = JSON.stringify(r);
-  if (!brick || brick.drive.synced === key) return;
+  if (brick.drive.synced === key) return;
   brick.drive = {
     left: r.left, right: r.right, dirLeft: r.dirLeft, dirRight: r.dirRight, wheel: r.wheel, axle: r.axle,
     steer: r.steerMotor ?? undefined, dirSteer: r.dirSteer, turnRadius: r.turnRadius, synced: key,
   };
 }
-watch(() => drive.robot, syncDrive, { immediate: true, deep: true });
 
 // the beacon: drag it on the field, hold its buttons below
 const beaconOn = ref(false);
@@ -99,15 +102,17 @@ function hold(button, on) {
 }
 
 function clearTrail() {
-  if (brick) brick.robot.trail = [];
+  each((b) => (b.robot.trail = []));
 }
 
 function draw() {
   raf = requestAnimationFrame(draw);
-  brick = SimTransport.brick;
+  const robots = onField();
+  // the robot this view is about, else the first one on the field
+  const brick = robots.find((b) => b.number === props.robot) ?? robots[0];
   const c = canvas.value;
   if (!c || !brick) return;
-  syncDrive();
+  robots.forEach(syncDrive);
   const w = c.clientWidth;
   const h = (w * FIELD.h) / FIELD.w;
   const dpr = window.devicePixelRatio || 1;
@@ -221,22 +226,27 @@ function draw() {
     g.fill();
   }
 
-  // trail
+  dist.value = brick.wallDistance();
+  onLine.value = brick.onLine();
+  for (const b of robots) drawRobot(g, b, b === brick, robots.length > 1, col, dpr);
+}
+
+/** One robot: its trail, its ultrasonic ray (`main`: the robot of this view), body and wheels, number. */
+function drawRobot(g, brick, main, numbered, col, dpr) {
+  // robot 1 in the accent color, the others in their own (stores/fleet.js)
+  const color = brick.number === 1 ? theme.accent : ROBOT_COLORS[brick.number];
   const r = brick.robot;
-  g.strokeStyle = withAlpha(accent, 0.7);
+  g.strokeStyle = withAlpha(color, 0.7);
   g.lineWidth = 1.2;
   g.beginPath();
   r.trail.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.stroke();
 
-  // ultrasonic ray
-  const d = brick.wallDistance();
-  dist.value = d;
-  onLine.value = brick.onLine();
+  const d = main ? brick.wallDistance() : 255;
   g.save();
   g.translate(r.x, r.y);
   g.rotate(r.heading);
-  if (sensorsShown && d < 255) {
+  if (main && sensorsShown && d < 255) {
     g.strokeStyle = 'rgba(92,177,214,0.6)';
     g.setLineDash([3, 3]);
     g.lineWidth = 1;
@@ -247,10 +257,10 @@ function draw() {
     g.setLineDash([]);
   }
   // robot body
-  g.fillStyle = brick.bumped ? '#ff3b5c' : accent;
+  g.fillStyle = brick.bumped ? '#ff3b5c' : color;
   g.strokeStyle = col.body;
   if (theme.dark) {
-    g.shadowColor = brick.bumped ? '#ff3b5c' : accent;
+    g.shadowColor = brick.bumped ? '#ff3b5c' : color;
     g.shadowBlur = 8 * dpr;
   }
   g.lineWidth = 1;
@@ -277,11 +287,19 @@ function draw() {
     g.fillRect(-5, 7, 10, 3);
   }
   // front marker + light sensor
-  g.fillStyle = !sensorsShown ? col.body : brick.onLine() ? col.line : '#ff3b5c';
+  g.fillStyle = !main || !sensorsShown ? col.body : brick.onLine() ? col.line : '#ff3b5c';
   g.beginPath();
   g.arc(6, 0, 2, 0, Math.PI * 2);
   g.fill();
   g.restore();
+  // several robots: the number on the body, upright
+  if (numbered) {
+    g.fillStyle = '#000';
+    g.font = 'bold 9px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(brick.number), r.x - 1.5 * Math.cos(r.heading), r.y - 1.5 * Math.sin(r.heading));
+  }
 }
 
 onMounted(() => (raf = requestAnimationFrame(draw)));

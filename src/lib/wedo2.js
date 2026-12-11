@@ -9,7 +9,7 @@
 // Ports: 1 = A, 2 = B; inside: 3 current, 4 voltage, 5 piezo, 6 light.
 // Devices: 1 motor (no rotation sensor), 34 tilt sensor, 35 motion sensor.
 import { t } from '../i18n/index.js';
-import { SimBrick, SimTransport } from './simulator.js';
+import { fieldBrick } from './simulator.js';
 import { BleTransport, subscribe, writeAck } from './ble.js';
 
 const wedo = (n) => `0000${n}-1212-efde-1523-785feabcd123`;
@@ -227,7 +227,8 @@ export class WedoHub {
 export class WedoSimTransport {
   static devices = { 1: WEDO_DEVICE.MOTOR, 2: WEDO_DEVICE.MOTOR };
 
-  constructor() {
+  constructor({ robot = 1 } = {}) {
+    this.robot = robot; // which robot on the field (stores/fleet.js)
     this.onnotify = null;
     this.ondisconnect = null;
     this.devices = { ...this.constructor.devices };
@@ -244,8 +245,7 @@ export class WedoSimTransport {
   }
 
   async open() {
-    if (!SimTransport.brick) SimTransport.brick = new SimBrick({ motors: 3 });
-    this.world = SimTransport.brick;
+    this.world = fieldBrick(this.robot, 3);
     this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
     this.world.start();
     for (const [port, type] of Object.entries(this.devices)) this._send('port', [Number(port), 1, 0, type, 0, 0]);

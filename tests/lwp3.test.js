@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { message, parseMessages, REQ, MSG, PoweredUpHub, BoostSimTransport, CitySimTransport, IO, cdDistanceCm } from '../src/lib/lwp3.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { clearField } from '../src/lib/simulator.js';
 import { BRICKS, brickHas } from '../src/lib/bricks/index.js';
 
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
@@ -32,7 +32,7 @@ describe('LWP3 messages (as in LEGO’s documentation)', () => {
 describe('Powered Up hub client on the simulated Move Hub', () => {
   let hub;
   beforeEach(async () => {
-    SimTransport.brick = null;
+    clearField();
     hub = new PoweredUpHub(new BoostSimTransport(), { kind: 'boost', motorPortIds: [0, 1, 2, 3], sensorPortIds: [2, 3] });
     await hub.connect();
   });

@@ -2,7 +2,7 @@
 // Any input source (joystick, keyboard, gamepad, tilt, or a new one) calls
 // setInput(source, x, y); the strongest deflection wins. Subscribers to
 // onCommand() see every motor/action command (used by the macro recorder).
-import { defineStore } from 'pinia';
+import { slotStore, slotKey } from './robotSlot.js';
 import { reactive, computed, ref, markRaw, watch } from 'vue';
 import { ROBOTS, robotsFor } from '../lib/robots.js';
 import { joystickToMotors, joystickToCar, tracksToCar } from '../lib/drive.js';
@@ -21,12 +21,13 @@ const STEER_POWER = 70; // steering motor speed when turning the wheels
 const CAL_POWER = 35; // ... when looking for the end stops
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export const useDriveStore = defineStore('drive', () => {
-  const conn = useConnectionStore();
+// one per robot (stores/robotSlot.js)
+export const useDriveStore = slotStore('drive', (slot) => () => {
+  const conn = useConnectionStore(slot);
   const log = useLogStore();
   const events = markRaw(new Emitter());
 
-  const settings = persistedReactive('drive', {
+  const settings = persistedReactive(slotKey('drive', slot), {
     robot: 'shooterbot',
     deadzone: 0.15,
     maxSpeed: 100,
@@ -409,7 +410,7 @@ export const useDriveStore = defineStore('drive', () => {
   // Where the color under the robot comes from: a train's own sensor ('lego': LEGO numbers 0–10,
   // pushed by the hub), or any robot's color sensor set up on the Sensors tab ('nxt': the
   // blocks' color numbers 1–7, polled; NXT, EV3, BOOST / Technic with 88007, Pybricks).
-  const sensors = useSensorsStore();
+  const sensors = useSensorsStore(slot);
   const colorPort = computed(() => {
     if (robot.value.train || !conn.can('sensors')) return null;
     const p = sensors.settings.ports.indexOf('colorFull');
@@ -525,13 +526,16 @@ export const useDriveStore = defineStore('drive', () => {
     };
   }
 
-  conn.onConnected(() => {
+  function onConnected() {
     if (!conn.can('motors')) return;
     setupRobot();
     lastSent = { left: null, right: null };
     clearInterval(timer);
     timer = setInterval(tick, TICK_MS);
-  });
+  }
+  conn.onConnected(onConnected);
+  // a robot's store made after it connected (robots 2–4 are made when first needed)
+  if (conn.connected) onConnected();
   conn.onDisconnected(() => {
     clearInterval(timer);
     timer = null;

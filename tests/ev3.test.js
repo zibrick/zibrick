@@ -6,7 +6,7 @@ import { BRICKS, brickHas } from '../src/lib/bricks/index.js';
 import { featuresFor } from '../src/features/index.js';
 import { toolbox } from '../src/features/blocks/toolbox.js';
 import { applyBlocklyLocale } from '../src/features/blocks/blocks.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { clearField } from '../src/lib/simulator.js';
 
 const hex = (a) => Array.from(a, (b) => b.toString(16).padStart(2, '0')).join(' ');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -45,7 +45,7 @@ describe('EV3 client against the simulated brick', () => {
   let ev3;
   afterEach(async () => {
     await ev3?.disconnect();
-    SimTransport.brick = null;
+    clearField();
   });
 
   it('info, battery, motors, sensors, files, programs', async () => {

@@ -1,5 +1,5 @@
-// A hub that exists only on the screen: motors whose position follows the power sent to them.
-// Lets "My remote" be tried without hardware (and is what its tests drive).
+// A hub for tests: motors whose position follows the power sent to them (My remote's tests).
+
 const DEG_PER_SEC = 6; // degrees per second per 1 % of power (≈ 600°/s at full power)
 
 export class VirtualHub {

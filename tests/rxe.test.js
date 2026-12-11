@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { FIELD_ROBOTS, clearField } from '../src/lib/simulator.js';
 import * as Blockly from 'blockly/core';
 import { RxeBuilder, RxeVm, TC, OP, OUT, IN, SYS, parseRxe } from '../src/lib/rxe.js';
 import { compileRxe, rxeName } from '../src/features/blocks/nxtcode.js';
@@ -224,7 +225,7 @@ describe('NXT simulator runs uploaded programs', () => {
   it('upload, start: the simulated robot drives, the program ends by itself', async () => {
     const { Nxt } = await import('../src/lib/nxt.js');
     const { SimTransport } = await import('../src/lib/simulator.js');
-    SimTransport.brick = null;
+    clearField();
     const nxt = new Nxt(new SimTransport());
     await nxt.connect();
     const ws = new Blockly.Workspace();
@@ -234,7 +235,7 @@ describe('NXT simulator runs uploaded programs', () => {
     );
     const { bytes } = compileRxe(ws, { left: 1, right: 2 });
     await nxt.uploadFile('Go.rxe', bytes);
-    const brick = SimTransport.brick;
+    const brick = FIELD_ROBOTS.get(1);
     const x0 = brick.robot.x;
     await nxt.startProgram('Go.rxe');
     await new Promise((r) => setTimeout(r, 150));
@@ -244,7 +245,7 @@ describe('NXT simulator runs uploaded programs', () => {
     expect(brick.programError).toBe(null);
     expect(await nxt.getCurrentProgramName()).toBe(null);
     await nxt.disconnect();
-    SimTransport.brick = null;
+    clearField();
   });
 });
 

@@ -87,6 +87,7 @@ export const CONTRACT = {
   balance: ['setBalancing'],
   packetLog: [],
   turn: [],
+  remote: [],
   imu: [],
 };
 
@@ -102,13 +103,17 @@ export const FAMILIES = {
   sphero: 'Sphero',
   robotis: 'ROBOTIS',
   buwizz: 'BuWizz',
+  clementoni: 'Clementoni',
 };
 
 export function registerBrick(id, def) {
   BRICKS[id] = { id, family: 'other', motorPorts: [], sensorPorts: 0, sensors: [], features: [], batteryLevels: { low: 6500, ok: 7300 }, ...def };
   // 'turn': a robot with motors can turn (two drive sides or steering) — except trains (straightOnly)
   const turn = (list) => (!def.straightOnly && list.includes('motors') ? [...list, 'turn'] : list);
-  BRICKS[id].features = new Set(turn([...BRICKS[id].features]));
+  // 'remote': a program running in the app can read "My remote" (its tab needs motors; programs
+  // that run on the hub itself can't see it)
+  const remote = (list) => (list.includes('motors') && !list.includes('hubPrograms') ? [...list, 'remote'] : list);
+  BRICKS[id].features = new Set(remote(turn([...BRICKS[id].features])));
   if (def.programFeatures) BRICKS[id].programFeatures = turn(def.programFeatures);
 }
 

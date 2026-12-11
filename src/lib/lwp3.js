@@ -14,7 +14,7 @@
 // played by the browser instead.
 
 import { t } from '../i18n/index.js';
-import { SimBrick, SimTransport } from './simulator.js';
+import { fieldBrick } from './simulator.js';
 import { playBrowserTone, stopBrowserTone } from './webaudio.js';
 import { BleTransport, subscribe, writeFast } from './ble.js';
 
@@ -501,7 +501,7 @@ export class PoweredUpHub {
 
 /** A simulated hub on the shared field (motors on the first two ports drive the robot). */
 export class Lwp3Sim {
-  constructor({ systemType = 0x40, devices, name = 'LEGO Hub (sim)' }) {
+  constructor({ systemType = 0x40, devices, name = 'LEGO Hub (sim)', robot = 1 }) {
     this.systemType = systemType;
     this.deviceList = devices; // [[port, io]]
     this.name = name;
@@ -510,12 +510,7 @@ export class Lwp3Sim {
     this.send = () => {};
     this.world = null;
     if (systemType === 0x42) return; // the remote has no motors: leave the field alone
-    if (!SimTransport.brick || SimTransport.brick.motors.length < 4) {
-      const old = SimTransport.brick;
-      SimTransport.brick = new SimBrick({ motors: 6 });
-      if (old) Object.assign(SimTransport.brick.robot, old.robot);
-    }
-    this.world = SimTransport.brick;
+    this.world = fieldBrick(robot, 6);
     const right = systemType === 0x20 ? 0 : 1; // the DUPLO train has one motor
     this.world.drive = { ...this.world.drive, left: 0, right, dirLeft: 1, dirRight: 1, synced: null };
   }
@@ -647,7 +642,8 @@ const SIM_HUBS = {
 export class Lwp3SimTransport {
   static hub = 'boost';
 
-  constructor() {
+  constructor({ robot = 1 } = {}) {
+    this.robot = robot; // which robot on the field (stores/fleet.js)
     this.onmessage = null;
     this.ondisconnect = null;
   }
@@ -665,7 +661,7 @@ export class Lwp3SimTransport {
   }
 
   async open() {
-    this.sim = new Lwp3Sim(SIM_HUBS[this.constructor.hub]);
+    this.sim = new Lwp3Sim({ ...SIM_HUBS[this.constructor.hub], robot: this.robot });
     this.sim.world?.start();
     this._deliver(this.sim.attachedMessages());
     this._timer = setInterval(() => this._deliver(this.sim.tick()), 50);

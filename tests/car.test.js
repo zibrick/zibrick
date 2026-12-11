@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { carVoice, carInput } from '../src/lib/voice.js';
 import { setActivePinia, createPinia } from 'pinia';
 import { joystickToCar, tracksToCar } from '../src/lib/drive.js';
-import { SimBrick, SimTransport, STEER_STOP } from '../src/lib/simulator.js';
+import { SimBrick, STEER_STOP, FIELD_ROBOTS, clearField } from '../src/lib/simulator.js';
 import { useConnectionStore } from '../src/stores/connection.js';
 import { useDriveStore } from '../src/stores/drive.js';
 import { useProgramStore } from '../src/stores/program.js';
@@ -95,8 +95,8 @@ describe('driving a car', () => {
   beforeEach(() => {
     localStorage.clear();
     setActivePinia(createPinia());
-    SimTransport.brick = new SimBrick({ motors: 6 });
-    SimTransport.brick.drive = { left: 0, right: 1, dirLeft: 1, dirRight: 1, steer: 3, dirSteer: 1, turnRadius: 45, wheel: 8 };
+    FIELD_ROBOTS.set(1, new SimBrick({ motors: 6 }));
+    FIELD_ROBOTS.get(1).drive = { left: 0, right: 1, dirLeft: 1, dirRight: 1, steer: 3, dirSteer: 1, turnRadius: 45, wheel: 8 };
     conn = useConnectionStore();
     drive = useDriveStore();
     useProgramStore(); // with the kit store, which sets its kit's robot on the first start
@@ -105,8 +105,8 @@ describe('driving a car', () => {
   });
   afterEach(async () => {
     await conn.disconnect();
-    SimTransport.brick?.stop();
-    SimTransport.brick = null;
+    
+    clearField();
   });
 
   it('finds the steering end stops on connect and steers to an angle', async () => {
@@ -116,36 +116,36 @@ describe('driving a car', () => {
     expect(drive.steering.range).toBeGreaterThan(STEER_STOP * 0.9 - 8);
     expect(drive.steering.range).toBeLessThan(STEER_STOP * 0.9 + 8);
     // the centre is in the middle of the stops
-    expect(Math.abs(SimTransport.brick.motors[3].angle)).toBeLessThan(8);
-    const h0 = SimTransport.brick.robot.heading;
+    expect(Math.abs(FIELD_ROBOTS.get(1).motors[3].angle)).toBeLessThan(8);
+    const h0 = FIELD_ROBOTS.get(1).robot.heading;
     drive.setInput('test', 1, 1); // forward and right
     await sleep(900);
     expect(drive.out.left).toBeGreaterThan(0);
     expect(drive.out.right).toBeGreaterThan(0);
-    expect(SimTransport.brick.steerFraction()).toBeGreaterThan(0.5);
-    expect(SimTransport.brick.robot.heading).toBeGreaterThan(h0 + 0.1);
+    expect(FIELD_ROBOTS.get(1).steerFraction()).toBeGreaterThan(0.5);
+    expect(FIELD_ROBOTS.get(1).robot.heading).toBeGreaterThan(h0 + 0.1);
     // both drive motors turn the same way
-    expect(Math.sign(SimTransport.brick.motors[0].power)).toBe(Math.sign(SimTransport.brick.motors[1].power));
+    expect(Math.sign(FIELD_ROBOTS.get(1).motors[0].power)).toBe(Math.sign(FIELD_ROBOTS.get(1).motors[1].power));
     drive.setInput('test', 0, 0);
     await sleep(500);
-    expect(Math.abs(SimTransport.brick.steerFraction())).toBeLessThan(0.1);
+    expect(Math.abs(FIELD_ROBOTS.get(1).steerFraction())).toBeLessThan(0.1);
   }, 20000);
 
   it('voice: the car keeps going and turns while going, "stop" stops', async () => {
     await conn.connect('sim');
     await until(() => drive.steering.range && !drive.steering.calibrating);
-    const h0 = SimTransport.brick.robot.heading;
+    const h0 = FIELD_ROBOTS.get(1).robot.heading;
     let st = carVoice(null, 'left'); // standing still: "left" drives forward with the wheels left
     let c = carInput(st, 1);
     drive.setInput('voice', c.x, c.y);
     await sleep(2500);
     expect(drive.out.left).toBeGreaterThan(0);
-    expect(SimTransport.brick.robot.heading).toBeLessThan(h0 - 0.3);
+    expect(FIELD_ROBOTS.get(1).robot.heading).toBeLessThan(h0 - 0.3);
     st = carVoice(st, 'forward'); // straight on
     c = carInput(st, 1);
     drive.setInput('voice', c.x, c.y);
     await sleep(800);
-    expect(Math.abs(SimTransport.brick.steerFraction())).toBeLessThan(0.15);
+    expect(Math.abs(FIELD_ROBOTS.get(1).steerFraction())).toBeLessThan(0.15);
     expect(drive.out.left).toBeGreaterThan(0);
     await drive.stopAll();
     await sleep(200);
@@ -171,13 +171,13 @@ describe('driving a car', () => {
     await conn.connect('sim');
     await until(() => drive.steering.range && !drive.steering.calibrating);
     const program = useProgramStore();
-    const h0 = SimTransport.brick.robot.heading;
+    const h0 = FIELD_ROBOTS.get(1).robot.heading;
     await program.run('api.hat(async () => { await api.turnDeg(60, 90); });');
-    const turned = SimTransport.brick.robot.heading - h0;
+    const turned = FIELD_ROBOTS.get(1).robot.heading - h0;
     expect(turned).toBeGreaterThan(Math.PI / 2 - 0.3);
     expect(turned).toBeLessThan(Math.PI / 2 + 0.3);
     // and back to the middle afterwards
     await sleep(500);
-    expect(Math.abs(SimTransport.brick.steerFraction())).toBeLessThan(0.1);
+    expect(Math.abs(FIELD_ROBOTS.get(1).steerFraction())).toBeLessThan(0.1);
   }, 20000);
 });

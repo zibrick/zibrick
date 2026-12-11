@@ -15,13 +15,11 @@
 </template>
 
 <script setup>
-import { useConnectionStore } from '../../stores/connection.js';
-import { useDriveStore } from '../../stores/drive.js';
+import { useRobot } from './useRobot.js';
 import { haptic } from '@/lib/haptics.js';
 
 defineOptions({ inheritAttrs: false });
-const conn = useConnectionStore();
-const drive = useDriveStore();
+const { conn, action } = useRobot();
 
 const LONG_MS = 500;
 let timer = null;
@@ -34,14 +32,14 @@ function start() {
     longFired = true;
     timer = null;
     haptic('long');
-    drive.action(true);
+    action(true);
   }, LONG_MS);
 }
 function end() {
   if (!timer) return;
   clearTimeout(timer);
   timer = null;
-  if (!longFired) drive.action(false);
+  if (!longFired) action(false);
 }
 function cancel() {
   clearTimeout(timer);

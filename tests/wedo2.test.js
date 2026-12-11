@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { WedoHub, WedoSimTransport, REQ, WEDO_DEVICE, motionCm } from '../src/lib/wedo2.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { clearField } from '../src/lib/simulator.js';
 import { BRICKS, brickHas } from '../src/lib/bricks/index.js';
 
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
@@ -18,7 +18,7 @@ describe('WeDo 2.0 messages (as node-poweredup sends them)', () => {
 });
 
 describe('WeDo hub client on the simulated hub', () => {
-  beforeEach(() => (SimTransport.brick = null));
+  beforeEach(() => clearField());
 
   it('drives the motors, plays tones, renames', async () => {
     const tr = new WedoSimTransport();

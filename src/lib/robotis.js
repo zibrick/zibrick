@@ -10,7 +10,7 @@
 // No battery reading, no rotation sensors. Tones: the browser plays them.
 import { t } from '../i18n/index.js';
 import { SerialTransport, serialRequestOptions } from './transport.js';
-import { SimBrick, SimTransport } from './simulator.js';
+import { fieldBrick } from './simulator.js';
 import { playBrowserTone, stopBrowserTone } from './webaudio.js';
 
 export const CONTROLLER_ID = 200;
@@ -237,7 +237,8 @@ export class RobotisCM {
 
 /** A simulated CM-150 on the shared field: geared motors on ports 1 (left) and 2 (right). */
 export class RobotisSimTransport {
-  constructor() {
+  constructor({ robot = 1 } = {}) {
+    this.robot = robot; // which robot on the field (stores/fleet.js)
     this.onbytes = null;
     this.ondisconnect = null;
     this.table = new Uint8Array(300);
@@ -258,8 +259,7 @@ export class RobotisSimTransport {
   }
 
   async open() {
-    if (!SimTransport.brick) SimTransport.brick = new SimBrick({ motors: 3 });
-    this.world = SimTransport.brick;
+    this.world = fieldBrick(this.robot, 3);
     this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
     this.world.start();
   }

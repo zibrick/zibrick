@@ -14,6 +14,8 @@ import { useMailboxStore } from './mailbox.js';
 import { useFilesStore } from './files.js';
 import { useLogStore } from './log.js';
 import { useMatchStore } from './match.js';
+import { useControlsStore } from './controls.js';
+import { useFleetStore } from './fleet.js';
 import { irButtonsOf } from '@/lib/irbeacon.js';
 
 class StopError extends Error {}
@@ -30,11 +32,13 @@ export const useProgramStore = defineStore('program', () => {
   const mailbox = useMailboxStore();
   const files = useFilesStore();
   const log = useLogStore();
+  const fleet = useFleetStore();
 
   const running = ref(false);
+  const runningName = ref(null); // the project being run, if it was run by name (a remote button)
   const output = ref([]); // { t, text, kind: 'print' | 'say' | 'error' | 'info' }
   // editor: 'blocks' (Blockly), 'icons' (Blockly with emoji instead of words), 'tiles' (TileEditor)
-  const settings = persistedReactive('program', { stepDelay: 0, speak: true, editor: 'blocks' });
+  const settings = persistedReactive('program', { stepDelay: 0, speak: true, editor: 'blocks', runOn: 1 });
   if ('icons' in settings) {
     // up to v1.0 a boolean: the emoji blocks
     if (settings.icons) settings.editor = 'icons';
@@ -47,15 +51,28 @@ export const useProgramStore = defineStore('program', () => {
   let ctx = null;
   let highlighter = () => {};
 
-  conn.onDisconnected(() => stop());
-  drive.onStop(() => stop());
+  // robot 1's Stop or disconnect stops a program on the hub too (runOnHub); a program run here
+  // listens to every robot it holds (holdRobot)
+  conn.onDisconnected(() => ctx && !ctx.held && stop());
+  drive.onStop(() => ctx && !ctx.held && stop());
 
   function out(text, kind = 'print') {
     output.value.push({ t: new Date(), text: String(text), kind });
     if (output.value.length > 300) output.value.shift();
   }
 
-  function createApi(c) {
+  /**
+   * Everything a program can do, for robot `slot` (stores/fleet.js). A program runs on one robot
+   * or on several at once (a copy each); the block "with robot N" gives the blocks inside the
+   * api of robot N (withRobot). Each robot used is held (drive.lock) until the program ends.
+   */
+  function createApi(c, slot = 1) {
+    if (c.apis.has(slot)) return c.apis.get(slot);
+    holdRobot(c, slot);
+    const conn = useConnectionStore(slot);
+    const drive = useDriveStore(slot);
+    const sensors = useSensorsStore(slot);
+    const kit = useKitStore(slot);
     const check = () => {
       if (c.aborted) throw new StopError();
     };
@@ -132,8 +149,14 @@ export const useProgramStore = defineStore('program', () => {
       }
     }
 
-    return {
+    const api = {
       hat: (fn) => c.hats.push(fn),
+      /** The blocks inside "with robot N": `fn(api of robot N)`. */
+      async withRobot(n, fn) {
+        check();
+        if (!fleet.settings.robots.includes(n)) throw new Error(t('fleet.noRobot', { n }));
+        await fn(createApi(c, n));
+      },
       async step(id) {
         check();
         highlighter(id);
@@ -292,11 +315,46 @@ export const useProgramStore = defineStore('program', () => {
         check();
         await mailbox.send(box, text);
       },
+      /** "My remote": the value of the control with this name, 0 if there is none. */
+      remote(name) {
+        check();
+        return useControlsStore().paramValue(String(name)) ?? 0;
+      },
       async mailRead(box) {
         check();
         return (await mailbox.readOnce(box)) ?? '';
       },
     };
+    c.apis.set(slot, api);
+    return api;
+  }
+
+  /** Hold robot `slot` for this run: its Drive inputs wait, its Stop or disconnect stops the program. */
+  function holdRobot(c, slot) {
+    if (c.held.has(slot)) return;
+    const d = useDriveStore(slot);
+    const cn = useConnectionStore(slot);
+    if (!cn.connected && !c.warned) {
+      c.warned = true;
+      out(slot === 1 ? t('program.noConnection') : t('fleet.notConnectedN', { n: slot }), 'info');
+    }
+    c.held.set(slot, [d.lock(t('program.owner')), d.onStop(() => stop()), cn.onDisconnected(() => stop())]);
+  }
+
+  /** Everything the run used stops: motors off, locks released. */
+  async function letGo(c) {
+    await Promise.all([...c.held.keys()].map(async (slot) => {
+      const cn = useConnectionStore(slot);
+      const d = useDriveStore(slot);
+      if (cn.can('motors') || cn.nxt?.runsBlocksLocally) await d.setTracks(0, 0).catch(() => {});
+      await cn.run((n) => n.stopAllMotors());
+      d.steering.target = null; // a car's wheels go back to the middle with the next drive tick
+    }));
+    for (const [, [release, ...offs]] of c.held) {
+      release();
+      offs.forEach((off) => off?.());
+    }
+    c.held.clear();
   }
 
   /**
@@ -304,24 +362,24 @@ export const useProgramStore = defineStore('program', () => {
    * python: output of compilePython() — on models with 'hubPrograms' the program
    * is uploaded and runs on the brick (the simulator still runs `code` here).
    */
-  async function run(code, highlight = () => {}, { python } = {}) {
+  async function run(code, highlight = () => {}, { python, name = null, slots = [1] } = {}) {
     if (running.value) return;
     // competition: "the robot moves only during the round"
     if (useMatchStore().blocked) return out(t('match.waitStart'), 'info');
+    runningName.value = name;
     const n = conn.nxt;
+    // a program on the hub itself: robot 1 only (robots 2–4 are models driven from here)
     if (n && python && conn.can('hubPrograms') && !n.runsBlocksLocally) return runOnHub(n, python);
     highlighter = highlight;
-    const c = { aborted: false, hats: [], timerStart: performance.now() };
+    const c = { aborted: false, hats: [], timerStart: performance.now(), apis: new Map(), held: new Map() };
     ctx = c;
     running.value = true;
     output.value = [];
-    if (!conn.connected) out(t('program.noConnection'), 'info');
-    const release = drive.lock(t('program.owner'));
     try {
       // simulated hub: upload as to a real one (checks the protocol), then run here
       if (n && python && conn.can('hubPrograms')) await n.runPython(python.code);
-      const api = createApi(c);
-      await new AsyncFunction('api', code)(api);
+      // on several robots: the same program on each, side by side
+      for (const slot of slots.length ? slots : [1]) await new AsyncFunction('api', code)(createApi(c, slot));
       if (!c.hats.length) out(t('program.noStart'), 'info');
       await Promise.all(c.hats.map((h) => h()));
       if (!c.aborted) out(t('program.finished'), 'info');
@@ -333,12 +391,10 @@ export const useProgramStore = defineStore('program', () => {
       }
     } finally {
       c.aborted = true;
-      if (conn.can('motors') || conn.nxt?.runsBlocksLocally) await drive.setTracks(0, 0).catch(() => {});
-      await conn.run((n) => n.stopAllMotors());
-      drive.steering.target = null; // a car's wheels go back to the middle with the next drive tick
-      release();
+      await letGo(c);
       highlighter(null);
       running.value = false;
+      runningName.value = null;
       ctx = null;
     }
   }
@@ -353,6 +409,7 @@ export const useProgramStore = defineStore('program', () => {
     if (!python.starts) {
       out(t('program.noStart'), 'info');
       running.value = false;
+      runningName.value = null;
       ctx = null;
       return;
     }
@@ -372,6 +429,7 @@ export const useProgramStore = defineStore('program', () => {
     } finally {
       n.onconsole = null;
       running.value = false;
+      runningName.value = null;
       ctx = null;
     }
   }
@@ -391,5 +449,28 @@ export const useProgramStore = defineStore('program', () => {
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
 
-  return { running, output, settings, projects, current, run, stop, uploadRxe };
+  /** What the MicroPython compiler needs on models that run programs on the hub, else null. */
+  function pythonOptions() {
+    if (!conn.can('hubPrograms')) return null;
+    const r = drive.robot;
+    return { ...conn.brick.hub, left: r.left, right: r.right, wheel: r.wheel, axle: r.axle, actionMotor: r.actionMotor, lightThreshold: kit.lightThreshold };
+  }
+
+  /** Run a saved program by its name, without the editor (a "My remote" button). */
+  async function runProject(name, slots = [1]) {
+    const json = projects.value[name];
+    if (!json) return log.error(t('controls.programMissing', { name }));
+    if (running.value) return;
+    let compiled;
+    try {
+      const { compileProject } = await import('../features/blocks/compileProject.js');
+      compiled = await compileProject(json, { brick: conn.brick, pythonOptions: pythonOptions() });
+    } catch (e) {
+      log.error(t('program.logError', { msg: e.message }));
+      return;
+    }
+    return run(compiled.code, () => {}, { python: compiled.python, name, slots });
+  }
+
+  return { running, runningName, output, settings, projects, current, run, runProject, stop, uploadRxe, pythonOptions };
 });

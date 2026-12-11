@@ -68,7 +68,7 @@ describe('UI follows the model (nothing it cannot do)', () => {
     }
     // full NXT: only the blocks of other models are left out
     expect(blockTypes(toolbox({ can: (n) => brickHas(BRICKS.nxt, n) }))).toEqual(
-      blockTypes(toolbox()).filter((b) => !['nxt_play_sound', 'nxt_gyro', 'nxt_infrared', 'nxt_beacon', 'nxt_beacon_seen', 'nxt_ir_button'].includes(b)),
+      blockTypes(toolbox()).filter((b) => !['nxt_play_sound', 'nxt_gyro', 'nxt_infrared', 'nxt_beacon', 'nxt_beacon_seen', 'nxt_ir_button', 'nxt_with_robot'].includes(b)),
     );
   });
 

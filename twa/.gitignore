@@ -1,0 +1,6 @@
+# Bubblewrap generates a whole Android project here; only the config and the notes go to git.
+# Signing keys (*.keystore) never go to git: keep them and their passwords safe, without the key there are no app updates.
+/*
+!/.gitignore
+!/README.md
+!/twa-manifest.json

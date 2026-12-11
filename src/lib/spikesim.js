@@ -8,21 +8,16 @@
 // against the field robot (Spike.extend → setMotor & co.).
 
 import { t } from '../i18n/index.js';
-import { SimBrick, SimTransport } from './simulator.js';
+import { fieldBrick } from './simulator.js';
 import { MSG, DEVICE, FrameReader, pack, crc32 } from './spike.js';
 
 const PRIME_PORTS = { 0: 'motor', 1: 'motor', 2: 'distance', 3: 'color', 4: 'force' };
 
 export class SpikeSim {
-  constructor({ ports = PRIME_PORTS, name = 'SPIKE (sim)' } = {}) {
+  constructor({ ports = PRIME_PORTS, name = 'SPIKE (sim)', robot = 1 } = {}) {
     this.ports = ports;
-    // one physics world per page: reuse the field robot, give it six motors
-    if (!SimTransport.brick || SimTransport.brick.motors.length < 6) {
-      const old = SimTransport.brick;
-      SimTransport.brick = new SimBrick({ motors: 6 });
-      if (old) Object.assign(SimTransport.brick.robot, old.robot);
-    }
-    this.world = SimTransport.brick;
+    // the robot's body on the shared field, with six motors
+    this.world = fieldBrick(robot, 6);
     this.world.drive = { left: 0, right: 1, dirLeft: 1, dirRight: 1 };
     this.name = name;
     this.slots = new Map();
@@ -140,7 +135,8 @@ export class SpikeSim {
 
 /** Transport wrapper around SpikeSim, same interface as SpikeBleTransport. */
 export class SpikeSimTransport {
-  constructor() {
+  constructor({ robot = 1 } = {}) {
+    this.robot = robot; // which robot on the field (stores/fleet.js)
     this.onmessage = null;
     this.ondisconnect = null;
   }
@@ -161,7 +157,7 @@ export class SpikeSimTransport {
   static options = { ports: PRIME_PORTS, name: 'SPIKE (sim)' };
 
   async open() {
-    this.sim = new SpikeSim(this.constructor.options);
+    this.sim = new SpikeSim({ ...this.constructor.options, robot: this.robot });
     this.sim.world.start();
     this.sim.send = (msg) => this.onmessage?.(pack(msg));
     this.reader = new FrameReader((m) => {

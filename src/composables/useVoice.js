@@ -5,7 +5,7 @@
 import { ref, watch, getCurrentInstance, onBeforeUnmount } from 'vue';
 import { parseCommand, voiceMove, carVoice, carInput, SPEEDS } from '@/lib/voice.js';
 import { useDriveStore } from '@/stores/drive.js';
-import { useConnectionStore } from '@/stores/connection.js';
+import { useFleetStore } from '@/stores/fleet.js';
 import { beep } from '@/lib/robots.js';
 import { speechLang } from '@/i18n/index.js';
 import { haptic } from '@/lib/haptics.js';
@@ -28,8 +28,15 @@ let quickEnds = 0; // the recognizer ended right after starting, again and again
 let startedAt = 0;
 
 export function useVoice() {
+  // the words go to the robots the Drive tab drives (one, or all); whether "left" is a car's
+  // steering or a tank's spin follows robot 1, the main one
   const drive = useDriveStore();
-  const conn = useConnectionStore();
+  const fleet = useFleetStore();
+  let said = { x: 0, y: 0 }; // what the voice gives now
+  const send = (x, y) => {
+    said = { x, y };
+    fleet.input('voice', x, y);
+  };
 
   const forget = () => {
     clearTimeout(stepTimer);
@@ -38,7 +45,7 @@ export function useVoice() {
   };
   function stopMove() {
     forget();
-    drive.setInput('voice', 0, 0);
+    send(0, 0);
   }
   // Stop button, stuck, a "stop" color: "faster" must not start the robot again afterwards
   if (!hooked.has(drive)) {
@@ -54,7 +61,7 @@ export function useVoice() {
       clearTimeout(stepTimer);
       car = next;
       const c = carInput(car, speed);
-      drive.setInput('voice', c.x, c.y);
+      send(c.x, c.y);
       return;
     }
     const opts = { train: !!drive.robot.train };
@@ -62,22 +69,22 @@ export function useVoice() {
     if (m) {
       clearTimeout(stepTimer);
       going = m.ms === Infinity ? cmd : null;
-      drive.setInput('voice', m.x, m.y);
+      send(m.x, m.y);
       if (!going) stepTimer = setTimeout(stopMove, m.ms);
     } else if (cmd === 'stop') {
       stopMove();
-      drive.stopAll();
-    } else if (cmd === 'horn') conn.run((n) => beep(n));
-    else if (cmd === 'action') drive.action(false);
+      fleet.stopAll();
+    } else if (cmd === 'horn') fleet.runOnTargets((n) => beep(n));
+    else if (cmd === 'action') fleet.action(false);
     else if (cmd === 'faster' || cmd === 'slower') {
       speed = cmd === 'faster' ? Math.min(SPEEDS.length - 1, speed + 1) : Math.max(0, speed - 1);
       // on the way (a train, a car) the speed changes at once
-      if (car && (drive.inputs.voice?.x || drive.inputs.voice?.y)) {
+      if (car && (said.x || said.y)) {
         const c = carInput(car, speed);
-        drive.setInput('voice', c.x, c.y);
-      } else if (going && drive.inputs.voice?.y) {
+        send(c.x, c.y);
+      } else if (going && said.y) {
         const g = voiceMove(going, speed, opts);
-        drive.setInput('voice', g.x, Math.sign(drive.inputs.voice.y) * Math.abs(g.y));
+        send(g.x, Math.sign(said.y) * Math.abs(g.y));
       }
     }
   }

@@ -47,13 +47,32 @@
       } catch (e) {}
     </script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', wait_for_update: 500 });
-      try { if (localStorage.getItem('webnxt.consent') === '"granted"') gtag('consent', 'update', { analytics_storage: 'granted' }); } catch (e) {}
-      gtag('js', new Date());
+      // The Android app (Trusted Web Activity, twa/README.md) opens this page in Chrome with
+      // ?src=twa and an android-app:// referrer. The app has no analytics at all: Google Play's
+      // Families policy, and no cookie banner to show. Remembered for the tab (page reloads),
+      // not in localStorage, which the app shares with Chrome itself.
+      try {
+        if (/[?&]src=twa(&|$)/.test(location.search) || document.referrer.indexOf('android-app://') === 0) {
+          sessionStorage.setItem('webnxt.app', 'android');
+          var q = location.search.replace(/([?&])src=twa(&|$)/, '$1').replace(/[?&]$/, '');
+          history.replaceState(history.state, '', location.pathname + q + location.hash);
+        }
+        window.zibrickApp = sessionStorage.getItem('webnxt.app');
+      } catch (e) {}
     </script>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PC8XLH2G"></script>
+    <script>
+      if (!window.zibrickApp) {
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { dataLayer.push(arguments); };
+        gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', wait_for_update: 500 });
+        try { if (localStorage.getItem('webnxt.consent') === '"granted"') gtag('consent', 'update', { analytics_storage: 'granted' }); } catch (e) {}
+        gtag('js', new Date());
+        var gtm = document.createElement('script');
+        gtm.async = true;
+        gtm.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-PC8XLH2G';
+        document.head.appendChild(gtm);
+      }
+    </script>
   </head>
   <body>
     <!-- quasar:entry-point -->

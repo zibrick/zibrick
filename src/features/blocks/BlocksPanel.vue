@@ -2,7 +2,7 @@
   <div class="blocks-root column no-wrap" :class="{ focus, 'bg-page': focus }">
     <div class="row items-center no-wrap q-gutter-sm q-pb-sm toolbar">
       <q-btn
-        v-if="!program.running"
+        v-if="!program.running && !runChoice"
         color="positive"
         icon="flag"
         :label="compact ? undefined : $t('blocks.start')"
@@ -11,6 +11,24 @@
         :size="compact ? 'md' : undefined"
         @click="runProgram"
       />
+      <!-- several robots: run on one of them or on all (a copy of the program each) -->
+      <q-btn-dropdown
+        v-else-if="!program.running"
+        split
+        color="positive"
+        icon="flag"
+        unelevated
+        no-caps
+        :label="runOnLabel"
+        @click="runProgram"
+      >
+        <q-list>
+          <q-item v-for="o in runOptions" :key="o.value" v-close-popup clickable :active="program.settings.runOn === o.value" @click="program.settings.runOn = o.value">
+            <q-item-section avatar><span class="run-dot" :style="{ background: o.color }" /></q-item-section>
+            <q-item-section>{{ o.label }}</q-item-section>
+          </q-item>
+        </q-list>
+      </q-btn-dropdown>
       <q-btn v-else color="negative" icon="stop" :label="compact ? undefined : $t('common.stop')" unelevated :round="compact" @click="program.stop()" />
 
       <q-select
@@ -184,7 +202,8 @@ import ShareDialog from './ShareDialog.vue';
 import { decodeShare } from '@/lib/share.js';
 import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
-import { Blockly, compile, lightTheme, darkTheme, lightIconsTheme, darkIconsTheme, applyBlocklyLocale, setBlockPorts } from './blocks.js';
+import { Blockly, compile, lightTheme, darkTheme, lightIconsTheme, darkIconsTheme, applyBlocklyLocale, setBlockPorts, setRemoteParams } from './blocks.js';
+import { useControlsStore } from '../../stores/controls.js';
 import { toolbox, BLOCK_NEEDS } from './toolbox.js';
 import { compilePython } from './python.js';
 import { isLegoFile } from '@/lib/legoimport.js';
@@ -195,6 +214,7 @@ import { useProgramStore } from '../../stores/program.js';
 import { useKitStore } from '../../stores/kit.js';
 import { saveBlob } from '../../stores/files.js';
 import { useConnectionStore } from '../../stores/connection.js';
+import { useFleetStore } from '../../stores/fleet.js';
 import { BRICKS } from '@/lib/bricks/index.js';
 import { onBlocksCommand } from '@/lib/commandBus.js';
 import ProgramSide from './ProgramSide.vue';
@@ -207,7 +227,13 @@ const { t, locale } = useI18n();
 const program = useProgramStore();
 const kit = useKitStore();
 const conn = useConnectionStore();
+const fleet = useFleetStore();
+// the toolbox: what the model can do, and "with robot N" when there are several robots
+// (not on a hub running the program itself: robots 2–4 are driven from here)
+const canBlock = (need) => (need === 'fleet' ? fleet.many && !onHub.value : conn.canProgram(need));
 const drive = useDriveStore();
+const controls = useControlsStore();
+setRemoteParams(() => controls.params());
 // the model runs programs itself (SPIKE): they are compiled to MicroPython and uploaded
 const onHub = computed(() => conn.can('hubPrograms'));
 const python = ref({ code: '', starts: 0 });
@@ -217,7 +243,7 @@ const examples = computed(() =>
   Object.fromEntries(
     Object.entries(EXAMPLES).filter(([, make]) => {
       const json = make();
-      return blockTypesOf(json).every((ty) => conn.canProgram(BLOCK_NEEDS[ty])) && (!tilesMode.value || projectToTiles(json));
+      return blockTypesOf(json).every((ty) => canBlock(BLOCK_NEEDS[ty])) && (!tilesMode.value || projectToTiles(json));
     }),
   ),
 );
@@ -372,10 +398,8 @@ function saveNow() {
 
 function compileFrom(workspace) {
   code.value = compile(workspace);
-  if (onHub.value) {
-    const r = drive.robot;
-    python.value = compilePython(workspace, { ...conn.brick.hub, left: r.left, right: r.right, wheel: r.wheel, axle: r.axle, actionMotor: r.actionMotor, lightThreshold: kit.lightThreshold });
-  }
+  const opts = program.pythonOptions();
+  if (opts) python.value = compilePython(workspace, opts);
 }
 
 // a program that can't be opened (a block of a newer ZiBrick, a broken file) stays stored
@@ -658,7 +682,21 @@ function runProgram() {
   // on small screens show the simulator / output while the program runs
   if (useSheet.value && conn.isSim) sheet.value = true;
   const highlight = tilesMode.value ? (id) => (runningTile.value = id) : (id) => ws?.highlightBlock(id);
-  program.run(code.value, highlight, { python: onHub.value ? python.value : undefined });
+  program.run(code.value, highlight, { python: onHub.value ? python.value : undefined, slots: runSlots() });
+}
+
+// several robots: where the Start button runs the program (program.settings.runOn: a robot or 'all')
+const runChoice = computed(() => fleet.connectedSlots.length > 1 && !onHub.value);
+const runOptions = computed(() => (locale.value, [
+  ...fleet.robots.filter((r) => r.connected).map((r) => ({ value: r.slot, label: t('fleet.runOn', { n: r.slot, name: r.name }), color: r.color })),
+  { value: 'all', label: t('fleet.runOnAll'), color: 'linear-gradient(90deg,' + fleet.robots.map((r) => r.color).join(',') + ')' },
+]));
+const runOnLabel = computed(() => (locale.value, program.settings.runOn === 'all' ? t('fleet.startAll') : t('fleet.startOn', { n: runSlots()[0] })));
+function runSlots() {
+  if (!runChoice.value) return [1];
+  const on = program.settings.runOn;
+  if (on === 'all') return fleet.connectedSlots;
+  return fleet.connectedSlots.includes(on) ? [on] : [1];
 }
 
 watch(
@@ -675,7 +713,7 @@ async function mountWorkspace() {
   setBlockPorts(conn.brick);
   if (!blocklyDiv.value) return; // unmounted while loading
   ws = Blockly.inject(blocklyDiv.value, {
-    toolbox: toolbox({ icons, color: kit.kit.color, can: conn.canProgram }),
+    toolbox: toolbox({ icons, color: kit.kit.color, can: canBlock }),
     renderer: 'zelos',
     theme: theme(),
     trashcan: true,
@@ -715,11 +753,11 @@ onBeforeUnmount(() => {
 
 // another brick model or kit: the toolbox shows only blocks it can run
 watch(
-  () => [conn.brick.id, kit.kit.color],
+  () => [conn.brick.id, kit.kit.color, fleet.many],
   () => {
     setBlockPorts(conn.brick);
     saveNow();
-    ws?.updateToolbox(toolbox({ icons: wsEmoji, color: kit.kit.color, can: conn.canProgram }));
+    ws?.updateToolbox(toolbox({ icons: wsEmoji, color: kit.kit.color, can: canBlock }));
   },
 );
 
@@ -846,5 +884,11 @@ onBeforeUnmount(() => {
 .task-text {
   white-space: pre-line;
   font-size: 1.1em;
+}
+.run-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
 }
 </style>

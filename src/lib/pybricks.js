@@ -13,7 +13,7 @@
 // Software Revision String. Needs protocol 1.3+ (stdin/stdout on the Pybricks
 // characteristic, firmware 3.3+) and a hub with the REPL.
 import { t } from '../i18n/index.js';
-import { SimBrick, SimTransport } from './simulator.js';
+import { fieldBrick } from './simulator.js';
 import { playBrowserTone, stopBrowserTone } from './webaudio.js';
 import { BleTransport, subscribe, writeAck } from './ble.js';
 
@@ -404,17 +404,12 @@ export class PybricksHub {
  * acting on the shared field (motors on A, B; C distance, D color, E force).
  */
 export class PybricksSim {
-  constructor({ hub = 'PrimeHub', ports = { 0: 'motor', 1: 'motor', 2: 'distance', 3: 'color', 4: 'force' }, speaker = true } = {}) {
+  constructor({ hub = 'PrimeHub', ports = { 0: 'motor', 1: 'motor', 2: 'distance', 3: 'color', 4: 'force' }, speaker = true, robot = 1 } = {}) {
     this.hub = hub;
     this.ports = ports;
     this.speaker = speaker;
     this.portCount = hub === 'EssentialHub' ? 2 : 6;
-    if (!SimTransport.brick || SimTransport.brick.motors.length < 6) {
-      const old = SimTransport.brick;
-      SimTransport.brick = new SimBrick({ motors: 6 });
-      if (old) Object.assign(SimTransport.brick.robot, old.robot);
-    }
-    this.world = SimTransport.brick;
+    this.world = fieldBrick(robot, 6);
     this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
     this.running = false;
     this.paste = null;
@@ -519,7 +514,8 @@ export class PybricksSim {
 export class PybricksSimTransport {
   static options = {};
 
-  constructor() {
+  constructor({ robot = 1 } = {}) {
+    this.robot = robot; // which robot on the field (stores/fleet.js)
     this.onstdout = null;
     this.onstatus = null;
     this.ondisconnect = null;
@@ -540,7 +536,7 @@ export class PybricksSimTransport {
   }
 
   async open() {
-    this.sim = new PybricksSim(this.constructor.options);
+    this.sim = new PybricksSim({ ...this.constructor.options, robot: this.robot });
     this.sim.world.start();
     this.sim.print = (text) => {
       const b = enc.encode(text);

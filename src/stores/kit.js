@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia';
+import { slotStore, slotKey } from './robotSlot.js';
 import { computed, watch } from 'vue';
 import { KITS, kitsFor } from '../lib/kits.js';
 import { useConnectionStore } from './connection.js';
@@ -8,14 +8,15 @@ import { useDriveStore } from './drive.js';
 import { useLogStore } from './log.js';
 import { t, tr } from '../i18n/index.js';
 
-export const useKitStore = defineStore('kit', () => {
-  const sensors = useSensorsStore();
-  const drive = useDriveStore();
+// one per robot (stores/robotSlot.js)
+export const useKitStore = slotStore('kit', (slot) => () => {
+  const sensors = useSensorsStore(slot);
+  const drive = useDriveStore(slot);
   const log = useLogStore();
-  const conn = useConnectionStore();
+  const conn = useConnectionStore(slot);
 
   // light: calibration of the light sensor (raw % on the black line and on white paper)
-  const settings = persistedReactive('kit', { id: 'edu9797', applied: false, light: { black: null, white: null } });
+  const settings = persistedReactive(slotKey('kit', slot), { id: 'edu9797', applied: false, light: { black: null, white: null } });
   const kit = computed(() => KITS[settings.id] ?? KITS.other);
 
   /** Configure sensor ports and robot model for the chosen kit. */

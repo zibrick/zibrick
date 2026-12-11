@@ -9,7 +9,7 @@
 //                  feedback "completed" (0x02) on port 0x36
 // The device type ids of the built-in motors are not known, so the motors are found by port.
 import { PoweredUpHub, Lwp3Sim, Lwp3SimTransport, MSG, IO, REQ, MOTOR_POS_MODE, message, parseMessages } from './lwp3.js';
-import { SimTransport, SimBrick, STEER_STOP } from './simulator.js';
+import { STEER_STOP } from './simulator.js';
 
 export const MOVE_PORTS = [0x32, 0x33, 0x34]; // A, B, C
 export const PLAYVM = 0x36;
@@ -93,10 +93,8 @@ export class TechnicMoveHub extends PoweredUpHub {
 
 /** A simulated Move Hub: hub ports 0x32–0x34 are the field's motors 0–2; PLAYVM drives them. */
 class MoveSim extends Lwp3Sim {
-  constructor() {
-    super({ systemType: 0x84, name: 'Technic Move (sim)', devices: [[0x32, 0x00], [0x33, 0x00], [0x34, 0x00], [LIGHTS_PORT, 0x00], [PLAYVM, 0x00], [STATUS_LED, IO.RGB_LIGHT]] });
-    if (!SimTransport.brick) SimTransport.brick = new SimBrick({ motors: 6 });
-    this.world = SimTransport.brick;
+  constructor(robot = 1) {
+    super({ systemType: 0x84, name: 'Technic Move (sim)', robot, devices: [[0x32, 0x00], [0x33, 0x00], [0x34, 0x00], [LIGHTS_PORT, 0x00], [PLAYVM, 0x00], [STATUS_LED, IO.RGB_LIGHT]] });
     this.car = null; // { speed, steer } from PLAYVM
     this.motorAt = (port) => this.world.motors[MOVE_PORTS.indexOf(port)];
   }
@@ -168,7 +166,7 @@ class MoveSim extends Lwp3Sim {
 
 export class MoveSimTransport extends Lwp3SimTransport {
   async open() {
-    this.sim = new MoveSim();
+    this.sim = new MoveSim(this.robot);
     this.sim.later = (msgs) => this._deliver(msgs);
     this.sim.world.start();
     this._deliver(this.sim.attachedMessages());

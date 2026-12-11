@@ -10,7 +10,7 @@ import { Microbit } from '../lib/microbit.js';
 import { Lwp3BleTransport } from '../lib/lwp3.js';
 import { tiltToStick } from '../lib/tiltstick.js';
 import { persistedReactive } from '../composables/persisted.js';
-import { useDriveStore } from './drive.js';
+import { useFleetStore } from './fleet.js';
 import { useLogStore } from './log.js';
 import { track } from '../lib/analytics.js';
 
@@ -20,7 +20,7 @@ const KINDS = {
 };
 
 export const useTiltControllersStore = defineStore('tiltControllers', () => {
-  const drive = useDriveStore();
+  const fleet = useFleetStore(); // drives the robots the Drive tab drives (one, or all)
   const log = useLogStore();
   const settings = persistedReactive('tiltControllers', { mario: { ...KINDS.mario.defaults }, microbit: { ...KINDS.microbit.defaults } });
   const supported = Lwp3BleTransport.isSupported();
@@ -39,26 +39,26 @@ export const useTiltControllersStore = defineStore('tiltControllers', () => {
     if (kind === 'mario') {
       const color = c.color;
       if (color !== st.color) {
-        if (color === 'red') drive.stopAll();
-        if (color === 'green') drive.action(false);
+        if (color === 'red') fleet.stopAll();
+        if (color === 'green') fleet.action(false);
       }
       st.color = color;
       stop = color === 'red';
     } else {
       const b = c.buttons;
-      if (b.a && !c.lastA) drive.action(false);
-      if (b.b && !c.lastB) drive.stopAll();
+      if (b.a && !c.lastA) fleet.action(false);
+      if (b.b && !c.lastB) fleet.stopAll();
       c.lastA = b.a;
       c.lastB = b.b;
       stop = !!b.b;
     }
-    drive.setInput(kind, stop ? 0 : st.stick.x, stop ? 0 : st.stick.y);
+    fleet.input(kind, stop ? 0 : st.stick.x, stop ? 0 : st.stick.y);
   }
 
   function gone(kind) {
     delete ctl[kind];
     state[kind].connected = false;
-    drive.setInput(kind, 0, 0);
+    fleet.input(kind, 0, 0);
   }
 
   async function connect(kind) {

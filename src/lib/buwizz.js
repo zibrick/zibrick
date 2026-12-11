@@ -19,7 +19,7 @@
 //   BrickController2 sends BuWizz 2 values halved; the official document gives the full range.
 // Not tried on a real BuWizz.
 import { t } from '../i18n/index.js';
-import { SimBrick, SimTransport } from './simulator.js';
+import { fieldBrick } from './simulator.js';
 import { BleTransport, subscribe, writeFast } from './ble.js';
 
 export const BW3_SERVICE = '500592d1-74fb-4481-88b3-9919b1676e93';
@@ -320,7 +320,8 @@ export class BuWizz2BleTransport extends BuWizzBleTransport {
 export class BuWizzSimTransport {
   static version = 3;
 
-  constructor() {
+  constructor({ robot = 1 } = {}) {
+    this.robot = robot; // which robot on the field (stores/fleet.js)
     this.onnotify = null;
     this.ondisconnect = null;
     this.swapped = false;
@@ -339,12 +340,7 @@ export class BuWizzSimTransport {
   }
 
   async open() {
-    if (!SimTransport.brick || SimTransport.brick.motors.length < 6) {
-      const old = SimTransport.brick;
-      SimTransport.brick = new SimBrick({ motors: 6 });
-      if (old) Object.assign(SimTransport.brick.robot, old.robot);
-    }
-    this.world = SimTransport.brick;
+    this.world = fieldBrick(this.robot, 6);
     this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
     this.world.start();
     this._timer = setInterval(() => this.onnotify?.(this.status()), 50);

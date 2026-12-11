@@ -32,15 +32,44 @@ export const WORLD = { obstacles: [], beacon: { x: 255, y: 45, channel: 1, on: f
 const ROBOT_R = 9; // the robot as a circle, cm
 const hitsObstacle = (x, y) =>
   WORLD.obstacles.some((o) => Math.hypot(x - Math.max(o.x, Math.min(o.x + o.w, x)), y - Math.max(o.y, Math.min(o.y + o.h, y))) < ROBOT_R);
+
+// The robots on the field: robot number (stores/fleet.js) → its SimBrick. Every simulated hub of a
+// robot moves that robot's body; the robots bump into each other and ultrasonic sensors see them.
+export const FIELD_ROBOTS = new Map();
+// where each robot starts (and goes back to on "reset"), facing right
+export const START = { 1: { x: 60, y: 100 }, 2: { x: 60, y: 160 }, 3: { x: 60, y: 40 }, 4: { x: 150, y: 100 } };
+
+/**
+ * Robot `robot`'s body on the field, with at least `motors` motors: a hub with more motors
+ * than the body had gets a new body in the same place.
+ */
+export function fieldBrick(robot = 1, motors = 3) {
+  const old = FIELD_ROBOTS.get(robot);
+  if (old && old.motors.length >= motors) return old;
+  const b = new SimBrick({ motors, robot });
+  if (old) {
+    old.stop();
+    Object.assign(b.robot, old.robot);
+  }
+  FIELD_ROBOTS.set(robot, b);
+  return b;
+}
+/** Take every robot off the field (tests, a fresh start). */
+export function clearField() {
+  for (const b of FIELD_ROBOTS.values()) b.stop();
+  FIELD_ROBOTS.clear();
+}
 export const STEER_STOP = 110; // a simulated car's steering turns this far each way, motor degrees
 
 export class SimBrick {
-  constructor({ motors = 3 } = {}) {
+  constructor({ motors = 3, robot = 1 } = {}) {
     this.name = 'SimNXT';
+    this.number = robot; // which robot of the field (FIELD_ROBOTS)
+    this.running = false; // connected: on the field, other robots bump into it
     // angle: where the motor really is (the counters above can be reset), for the steering stops
     this.motors = Array.from({ length: motors }, () => ({ power: 0, mode: 0, reg: 0, turn: 0, run: 0, limit: 0, tacho: 0, block: 0, rot: 0, angle: 0 }));
     this.inputs = [0, 1, 2, 3].map(() => ({ type: 0, mode: 0, count: 0, last: 0 }));
-    this.robot = { x: 60, y: 100, heading: 0, trail: [] }; // heading in radians, 0 = +x
+    this.robot = { ...(START[robot] ?? START[1]), heading: 0, trail: [] }; // heading in radians, 0 = +x
     // motor ports used as wheels; a car also has `steer` (port), `dirSteer` and `turnRadius` (cm)
     this.drive = { left: 1, right: 2, dirLeft: 1, dirRight: 1 };
     this.files = new Map([
@@ -64,10 +93,14 @@ export class SimBrick {
   }
 
   start() {
+    clearInterval(this._timer);
+    this.running = true;
+    this._last = performance.now();
     this._timer = setInterval(() => this.step(), 20);
   }
   stop() {
     clearInterval(this._timer);
+    this.running = false;
     this.endProgram();
   }
 
@@ -114,7 +147,9 @@ export class SimBrick {
     else r.heading += (sl - sr) / (this.drive.axle || AXLE); // positive = clockwise on screen (y down)
     let nx = r.x + ds * Math.cos(r.heading);
     let ny = r.y + ds * Math.sin(r.heading);
-    if (hitsObstacle(nx, ny)) {
+    // a crate, or another robot it isn't already pulling away from
+    const intoRobot = this._closer(nx, ny);
+    if (hitsObstacle(nx, ny) || intoRobot) {
       nx = r.x;
       ny = r.y;
       this.bumped = true;
@@ -139,8 +174,19 @@ export class SimBrick {
     return Math.max(-1, Math.min(1, m.angle / (STEER_STOP * 0.9))) * (this.drive.dirSteer || 1);
   }
 
+  /** Moving to (x, y) gets nearer to another robot it touches (moving away is always allowed). */
+  _closer(x, y) {
+    const { x: ox, y: oy } = this.robot;
+    for (const b of FIELD_ROBOTS.values()) {
+      if (b === this || !b.running) continue;
+      const d = Math.hypot(b.robot.x - x, b.robot.y - y);
+      if (d < ROBOT_R * 2 && d < Math.hypot(b.robot.x - ox, b.robot.y - oy)) return true;
+    }
+    return false;
+  }
+
   reset() {
-    Object.assign(this.robot, { x: 60, y: 100, heading: 0, trail: [] });
+    Object.assign(this.robot, { ...(START[this.number] ?? START[1]), heading: 0, trail: [] });
     this.onchange?.();
   }
 
@@ -169,6 +215,15 @@ export class SimBrick {
         t1 = Math.min(t1, Math.max(a, b));
       }
       if (t0 <= t1 && t0 > 0) ts.push(t0);
+    }
+    // other robots: the nearest hit of the ray with their circle
+    for (const b of FIELD_ROBOTS.values()) {
+      if (b === this || !b.running) continue;
+      const dx = b.robot.x - x;
+      const dy = b.robot.y - y;
+      const along = dx * c + dy * s;
+      const miss = dx * dx + dy * dy - along * along;
+      if (along > 0 && miss < ROBOT_R * ROBOT_R) ts.push(along - Math.sqrt(ROBOT_R * ROBOT_R - miss));
     }
     const d = Math.min(...ts) - 6;
     return d > 250 ? 255 : Math.max(3, Math.round(d));
@@ -592,9 +647,8 @@ export class SimBrick {
 
 /** Transport wrapper around SimBrick, same interface as SerialTransport. */
 export class SimTransport {
-  static brick = null; // shared so UI (field view) can read it
-
-  constructor() {
+  constructor({ robot = 1 } = {}) {
+    this.robot = robot; // which robot on the field (stores/fleet.js)
     this.onmessage = null;
     this.ondisconnect = null;
   }
@@ -608,8 +662,7 @@ export class SimTransport {
   }
 
   async open() {
-    if (!SimTransport.brick) SimTransport.brick = new SimBrick();
-    this.brick = SimTransport.brick;
+    this.brick = fieldBrick(this.robot);
     this.brick.start();
   }
 

@@ -1,25 +1,33 @@
 // "My remote": a control panel for one's own build. Pure logic, no Vue (tested in Node).
 //
-// A scheme is a list of on-screen controls; each control drives one or more motors on any of
-// the connected hubs (the main brick 'main' or an extra hub 'h1', 'h2'…):
+// A scheme is a list of on-screen controls; each control drives one or more motors of any of
+// the robots (1 = the main one, 2–4 = more robots, stores/fleet.js):
 //
-//   scheme  = { id, name, hubs: [{ key: 'h1', model: 'technichub' }], controls: [control] }
-//   control = { id, type, label, color, spring?, positions?, keys?, pad?, outputs: [output] }
-//     type 'slider'  value −1..1 (spring: back to 0 when let go; horizontal); keys { plus, minus }; pad { axis, invert }
+//   scheme  = { id, name, controls: [control] }
+//   (before 1.9 each scheme had its own extra hubs: hubs: [{ key: 'h1', model }] and outputs with
+//   hub 'main' / 'h1'…; cleanScheme turns them into robot numbers with planHubSlots)
+//   control = { id, type, label, color, spring?, positions?, min?, max?, param?, keys?, pad?, outputs: [output] }
+//     type 'slider'  position −1..1 along the slider, shown as a value in min..max (default −100..100);
+//                    spring: back to the rest point when let go (0, or min if 0 is outside the range);
+//                    horizontal; keys { plus, minus }; pad { axis, invert }
+//                    outputs get value / max(|min|, |max|): the far end is full power or angle
 //          'button'  value 1 while held, else 0;                    keys { key };       pad { button }
 //          'toggle'  each press switches between 0 and 1;           keys { key };       pad { button }
 //          'cycle'   each press goes to the next of `positions`:     keys { key };       pad { button }
 //                    numbers in −100..100, percent of the output's power or angle
-//   output  = { hub, port, mode, dir: 1 | -1, power: 0..100, angle: degrees, ramp: seconds to full power }
+//          'program' each press runs the saved program `program` (by name) on the main brick,
+//                    a press while it runs stops it; no outputs (the program drives the motors)
+//   param   a name: a program reads the control's value with the block "remote value" (paramValue)
+//   output  = { hub: robot 1..4, port, mode, dir: 1 | -1, power: 0..100, angle: degrees, ramp: seconds to full power }
 //     mode 'speed'  power = value × power
 //          'angle'  go to value × angle degrees from zero, and hold there (motors with rotation sensors)
 //          'step'   turn by `angle` degrees on every press (button, toggle and cycle; tacho)
 //
 // The runner turns control values into commands, sends only what changed, and stops everything
-// on stop(). It talks to hubs through `clientOf(hubKey)`, which returns the hub's client (the
+// on stop(). It talks to robots through `clientOf(robot)`, which returns the robot's client (the
 // same client contract as the main brick: setMotor, getOutputState, stopAllMotors).
 
-export const CONTROL_TYPES = ['slider', 'button', 'toggle', 'cycle'];
+export const CONTROL_TYPES = ['slider', 'button', 'toggle', 'cycle', 'program'];
 export const MODES = ['speed', 'angle', 'step'];
 /** Modes that need a motor with a rotation sensor. */
 export const TACHO_MODES = ['angle', 'step'];
@@ -29,9 +37,32 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 let seq = 0;
 export const newId = (p = 'c') => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`;
 
+const finite = (v, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : d);
+/** The step a slider's value is rounded to: finer for small ranges. */
+export function sliderStep(c) {
+  const span = c.max - c.min;
+  return span <= 2 ? 0.01 : span <= 20 ? 0.1 : 1;
+}
+/** A slider position (−1..1) as its value in min..max. */
+export function sliderValue(c, pos) {
+  const v = c.min + ((clamp(pos, -1, 1) + 1) / 2) * (c.max - c.min);
+  const step = sliderStep(c);
+  return Math.round(Math.round(v / step) * step * 100) / 100;
+}
+/** Where a slider springs back to: value 0, or its min when 0 is outside the range. */
+export function restPos(c) {
+  if (c.min > 0 || c.max < 0) return -1;
+  return Math.round(((-c.min / (c.max - c.min)) * 2 - 1) * 1000) / 1000;
+}
+/** A gamepad stick (−1..1, 0 in the middle) as a slider position: the middle is the rest point. */
+export function stickToPos(c, v) {
+  const r = restPos(c);
+  return v >= 0 ? r + v * (1 - r) : r + v * (r + 1);
+}
+
 /** An output with every field set. */
 export function output(o = {}) {
-  return { hub: 'main', port: 0, mode: 'speed', dir: 1, power: 100, angle: 90, ramp: 0, ...o };
+  return { hub: 1, port: 0, mode: 'speed', dir: 1, power: 100, angle: 90, ramp: 0, ...o };
 }
 
 /** A control with every field set (an older or imported one gets the missing defaults). */
@@ -44,11 +75,20 @@ export function control(c = {}) {
     color: COLORS.includes(c.color) ? c.color : 'accent',
     spring: c.spring ?? true,
     horizontal: !!c.horizontal,
+    ...sliderRange(c),
+    param: typeof c.param === 'string' ? c.param.trim().slice(0, 30) : '',
     positions: Array.isArray(c.positions) && c.positions.length ? c.positions.map((p) => clamp(Number(p) || 0, -100, 100)) : [0, 100],
     keys: { ...(c.keys ?? {}) },
     pad: c.pad ? { ...c.pad } : null,
-    outputs: (c.outputs ?? []).map(output),
+    program: typeof c.program === 'string' ? c.program.slice(0, 100) : '',
+    outputs: type === 'program' ? [] : (c.outputs ?? []).map(output),
   };
+}
+
+function sliderRange(c) {
+  const min = clamp(finite(c.min, -100), -100000, 100000);
+  const max = clamp(finite(c.max, 100), -100000, 100000);
+  return min < max ? { min, max } : { min: -100, max: 100 };
 }
 
 /** A new scheme: one slider for each motor port of the main brick. */
@@ -56,27 +96,66 @@ export function newScheme(name, motorPorts = []) {
   return {
     id: newId('s'),
     name,
-    hubs: [],
     controls: motorPorts.map((p, port) => control({ label: p, outputs: [output({ port })] })),
   };
 }
 
-/** Check and complete a scheme from a file or an older version; throws on garbage. */
-export function cleanScheme(s) {
-  if (!s || typeof s !== 'object' || !Array.isArray(s.controls)) throw new Error('not a remote scheme');
-  const hubs = (Array.isArray(s.hubs) ? s.hubs : [])
+export const MAX_ROBOTS = 4;
+
+/** The extra hubs a scheme from before 1.9 had: [{ key: 'h1', model }]. */
+export function legacyHubs(s) {
+  return (Array.isArray(s?.hubs) ? s.hubs : [])
     .filter((h) => h && /^h\d+$/.test(h.key) && typeof h.model === 'string')
     .map((h) => ({ key: h.key, model: h.model }));
-  const keys = new Set(['main', ...hubs.map((h) => h.key)]);
+}
+
+/**
+ * Which robot each old extra hub becomes. `robots` = [{ slot, model }] there are now (robot 1
+ * included). A hub goes to a robot of the same model this scheme doesn't use yet, else to a
+ * new robot while there is room (at most `max`); else it is left out (null: its outputs go).
+ * Returns { slots: { h1: 2, … }, added: [{ slot, model }] }.
+ */
+export function planHubSlots(hubs, robots, max = MAX_ROBOTS) {
+  const all = robots.map((r) => ({ ...r }));
+  const used = new Set([1]); // 'main' is robot 1
+  const slots = {};
+  const added = [];
+  for (const h of hubs) {
+    let r = all.find((x) => x.model === h.model && !used.has(x.slot));
+    if (!r) {
+      const free = Array.from({ length: max }, (_, i) => i + 1).find((n) => !all.some((x) => x.slot === n));
+      if (free) {
+        r = { slot: free, model: h.model };
+        all.push(r);
+        added.push(r);
+      }
+    }
+    slots[h.key] = r?.slot ?? null;
+    if (r) used.add(r.slot);
+  }
+  return { slots, added };
+}
+
+/**
+ * Check and complete a scheme from a file or an older version; throws on garbage.
+ * `slots`: for a scheme from before 1.9, its hubs' robots (planHubSlots(...).slots).
+ */
+export function cleanScheme(s, { slots = {} } = {}) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.controls)) throw new Error('not a remote scheme');
+  const robotOf = (hub) => {
+    if (hub === 'main' || hub == null) return 1;
+    if (typeof hub === 'string') return slots[hub] ?? null;
+    return Number.isInteger(hub) && hub >= 1 && hub <= MAX_ROBOTS ? hub : null;
+  };
   return {
     id: typeof s.id === 'string' ? s.id : newId('s'),
     name: String(s.name ?? '').slice(0, 60),
-    hubs,
     controls: s.controls.slice(0, 64).map((c) => {
       const k = control(c);
       k.label = String(k.label).slice(0, 30);
       k.outputs = k.outputs
-        .filter((o) => keys.has(o.hub) && Number.isInteger(o.port) && o.port >= 0 && o.port < 16)
+        .map((o) => ({ ...o, hub: robotOf(o.hub) }))
+        .filter((o) => o.hub != null && Number.isInteger(o.port) && o.port >= 0 && o.port < 16)
         .map((o) => ({
           ...o,
           mode: MODES.includes(o.mode) ? o.mode : 'speed',
@@ -90,10 +169,6 @@ export function cleanScheme(s) {
   };
 }
 
-/** The next free key for an extra hub: h1, h2… */
-export function nextHubKey(scheme) {
-  for (let i = 1; ; i++) if (!scheme.hubs.some((h) => h.key === `h${i}`)) return `h${i}`;
-}
 
 /** A gamepad axis or a slider: a dead zone around the middle, then a softer start ('soft'). */
 export function shape(v, { deadzone = 0.1, curve = 'linear' } = {}) {
@@ -106,7 +181,9 @@ export function shape(v, { deadzone = 0.1, curve = 'linear' } = {}) {
 
 /** What one output should do for a control value: { power } or { angle } or null (step: see press). */
 export function target(c, o, value) {
-  const raw = c.type === 'cycle' ? value / 100 : value;
+  let raw = value;
+  if (c.type === 'cycle') raw = value / 100;
+  else if (c.type === 'slider') raw = sliderValue(c, value) / Math.max(Math.abs(c.min), Math.abs(c.max));
   if (o.mode === 'speed') return { power: Math.round(clamp(raw, -1, 1) * o.power * o.dir) };
   if (o.mode === 'angle') return { angle: Math.round(raw * o.angle * o.dir) };
   return null;
@@ -141,9 +218,9 @@ export class ControlsRunner {
     this.ramped.clear();
   }
 
-  /** The value of a slider or a held button. */
+  /** The position of a slider or the value of a held button. */
   set(id, value) {
-    if (value !== (this.values[id] ?? 0)) this.stopped = false;
+    if (value !== this.value(id)) this.stopped = false;
     this.values[id] = value;
   }
 
@@ -168,7 +245,15 @@ export class ControlsRunner {
 
   value(id) {
     const c = this.scheme?.controls.find((k) => k.id === id);
-    return this.values[id] ?? (c?.type === 'cycle' ? c.positions[0] : 0);
+    return this.values[id] ?? (c?.type === 'cycle' ? c.positions[0] : c?.type === 'slider' ? restPos(c) : 0);
+  }
+
+  /** What a program reads for a parameter: a slider's value in min..max, a cycle's position, 1/0 for buttons and switches; null if no control has that name. */
+  paramValue(name) {
+    const c = this.scheme?.controls.find((k) => k.param && k.param === name);
+    if (!c) return null;
+    const v = this.value(c.id);
+    return c.type === 'slider' ? sliderValue(c, v) : v;
   }
 
   async step(o) {
@@ -200,6 +285,7 @@ export class ControlsRunner {
     // several controls may drive one motor: the strongest speed wins, the last angle wins
     const want = new Map();
     for (const c of this.scheme.controls) {
+      if (c.type === 'program') continue;
       const v = this.value(c.id);
       for (const o of c.outputs) {
         const cmd = target(c, o, v);
@@ -257,7 +343,8 @@ export class ControlsRunner {
   async stop() {
     // a cycle that sets speeds goes back to its first position; one that sets angles (a gearbox) stays
     for (const c of this.scheme?.controls ?? []) {
-      if (c.type !== 'cycle') this.values[c.id] = 0;
+      if (c.type === 'slider') this.values[c.id] = restPos(c);
+      else if (c.type !== 'cycle') this.values[c.id] = 0;
       else if (c.outputs.some((o) => o.mode === 'speed')) this.values[c.id] = c.positions[0];
     }
     this.stopped = true;

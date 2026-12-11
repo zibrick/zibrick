@@ -1,5 +1,5 @@
 <template>
-  <!-- a big slider for a finger: −1..1, the middle is 0; with spring it goes back to 0 when let go -->
+  <!-- a big slider for a finger: position −1..1; with spring it goes back to `rest` when let go -->
   <div
     ref="track"
     class="sslider"
@@ -7,9 +7,9 @@
     role="slider"
     tabindex="0"
     :aria-label="label"
-    aria-valuemin="-100"
-    aria-valuemax="100"
-    :aria-valuenow="Math.round(value * 100)"
+    :aria-valuemin="min"
+    :aria-valuemax="max"
+    :aria-valuenow="shown"
     :style="{ '--c': color }"
     @pointerdown="onDown"
     @pointermove="onMove"
@@ -18,7 +18,7 @@
     @lostpointercapture="onUp"
     @keydown="onKey"
   >
-    <div class="mid" />
+    <div class="mid" :style="midStyle" />
     <div class="fill" :style="fillStyle" />
     <div class="knob" :style="knobStyle" />
   </div>
@@ -33,25 +33,39 @@ const props = defineProps({
   horizontal: { type: Boolean, default: false },
   color: { type: String, default: 'var(--q-primary)' },
   label: { type: String, default: '' },
+  rest: { type: Number, default: 0 }, // the position it springs back to (value 0, or the min)
+  min: { type: Number, default: -100 },
+  max: { type: Number, default: 100 },
+  shown: { type: Number, default: 0 }, // the value in min..max, for screen readers
 });
 const emit = defineEmits(['input', 'hold']);
 const track = ref(null);
 const dragging = ref(false);
 let pointerId = null;
 
-const pct = computed(() => Math.max(-1, Math.min(1, props.value)) * 50);
-const knobStyle = computed(() => (props.horizontal ? { left: `${50 + pct.value}%` } : { top: `${50 - pct.value}%` }));
+// positions as percent of the track from the low end
+const at = (p) => (Math.max(-1, Math.min(1, p)) + 1) * 50;
+const pct = computed(() => at(props.value));
+const restPct = computed(() => at(props.rest));
+// the knob's centre travels between KNOB px from either end, so the whole knob stays inside
+const KNOB = 32;
+const place = (p) => `calc(${KNOB}px + (100% - ${2 * KNOB}px) * ${p / 100})`;
+const span = (p) => `calc((100% - ${2 * KNOB}px) * ${p / 100})`;
+const knobStyle = computed(() => (props.horizontal ? { left: place(pct.value) } : { top: place(100 - pct.value) }));
+const midStyle = computed(() => (props.horizontal ? { left: place(restPct.value) } : { top: place(100 - restPct.value) }));
 const fillStyle = computed(() => {
-  const a = Math.abs(pct.value);
-  if (props.horizontal) return { left: `${pct.value < 0 ? 50 + pct.value : 50}%`, width: `${a}%` };
-  return { top: `${pct.value > 0 ? 50 - pct.value : 50}%`, height: `${a}%` };
+  const lo = Math.min(pct.value, restPct.value);
+  const a = Math.abs(pct.value - restPct.value);
+  if (props.horizontal) return { left: place(lo), width: span(a) };
+  return { top: place(100 - lo - a), height: span(a) };
 });
 
 function update(e) {
   const r = track.value.getBoundingClientRect();
-  const k = props.horizontal ? ((e.clientX - r.left) / r.width) * 2 - 1 : 1 - ((e.clientY - r.top) / r.height) * 2;
-  let v = Math.max(-1, Math.min(1, k * 1.08)); // a little extra: full power before the very end
-  if (Math.abs(v) < 0.06) v = 0;
+  const along = props.horizontal ? (e.clientX - r.left - KNOB) / (r.width - 2 * KNOB) : 1 - (e.clientY - r.top - KNOB) / (r.height - 2 * KNOB);
+  const k = along * 2 - 1;
+  let v = Math.max(-1, Math.min(1, k));
+  if (Math.abs(v - props.rest) < 0.06) v = props.rest;
   emit('input', Math.round(v * 100) / 100);
 }
 function onDown(e) {
@@ -70,7 +84,7 @@ function onUp(e) {
   pointerId = null;
   dragging.value = false;
   emit('hold', false);
-  if (props.spring) emit('input', 0);
+  if (props.spring) emit('input', props.rest);
 }
 function onKey(e) {
   const up = props.horizontal ? 'ArrowRight' : 'ArrowUp';
@@ -79,9 +93,9 @@ function onKey(e) {
     e.preventDefault();
     e.stopPropagation();
     emit('input', Math.max(-1, Math.min(1, Math.round((props.value + (e.key === up ? 0.1 : -0.1)) * 10) / 10)));
-  } else if (e.key === 'Home' || e.key === '0') emit('input', 0);
+  } else if (e.key === 'Home' || e.key === '0') emit('input', props.rest);
 }
-onBeforeUnmount(() => dragging.value && (emit('hold', false), props.spring && emit('input', 0)));
+onBeforeUnmount(() => dragging.value && (emit('hold', false), props.spring && emit('input', props.rest)));
 </script>
 
 <style scoped>

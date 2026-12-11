@@ -21,7 +21,7 @@
 // repeated (a few times a second), so a lost packet doesn't leave it running.
 
 import { t } from '../i18n/index.js';
-import { SimBrick, SimTransport } from './simulator.js';
+import { fieldBrick } from './simulator.js';
 import { BleTransport, subscribe, writeFast } from './ble.js';
 
 export const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
@@ -96,7 +96,8 @@ export class BleUartTransport extends BleTransport {
 
 /** Simulated Rover on the same field as the NXT simulator (two wheels, ports A/B). */
 export class MiSimTransport {
-  constructor() {
+  constructor({ robot = 1 } = {}) {
+    this.robot = robot; // which robot on the field (stores/fleet.js)
     this.onmessage = null;
     this.ondisconnect = null;
   }
@@ -114,8 +115,7 @@ export class MiSimTransport {
   }
 
   async open() {
-    if (!SimTransport.brick) SimTransport.brick = new SimBrick();
-    this.brick = SimTransport.brick;
+    this.brick = fieldBrick(this.robot);
     this.brick.start();
     // like the real controller: "connected" packets and the battery voltage now and then
     this._mv = 12400;

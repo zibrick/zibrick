@@ -5,6 +5,8 @@ import { persistedRef } from './persisted.js';
 // in index.html before Tag Manager loads; it reads the same key ('webnxt.consent', JSON string).
 const choice = persistedRef('consent', null); // null = not asked yet, 'granted' | 'denied'
 const open = ref(false); // reopened from the menu
+/** The Android app (index.html sets window.zibrickApp) loads no analytics: nothing to ask. */
+export const inApp = typeof window !== 'undefined' && !!window.zibrickApp;
 
 export function useConsent() {
   function choose(value) {
@@ -14,7 +16,8 @@ export function useConsent() {
   }
   return {
     choice,
-    visible: computed(() => choice.value == null || open.value),
+    visible: computed(() => !inApp && (choice.value == null || open.value)),
+    asks: !inApp,
     choose,
     reopen: () => (open.value = true),
   };

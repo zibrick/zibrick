@@ -20,9 +20,10 @@
         </q-icon>
 
  <q-chip v-if="match.active && !matchOpen" clickable color="primary" text-color="dark" icon="timer" class="text-mono" @click="matchOpen = true">{{ match.phase === 'countdown' ? '…' : clock(match.remaining) }}</q-chip>
-        <q-btn flat round icon="emergency" :aria-label="$t('app.stopAll')" :disable="!conn.connected" @click="drive.stopAll()">
+        <q-btn flat round icon="emergency" :aria-label="$t('app.stopAll')" :disable="!fleet.connectedSlots.length" @click="fleet.stopAll()">
           <q-tooltip>{{ $t('app.stopAll') }}</q-tooltip>
         </q-btn>
+        <RobotChips class="q-mr-xs" />
         <ConnectButton />
         <q-btn flat round icon="more_vert" :aria-label="$t('app.menu')">
           <q-menu auto-close>
@@ -63,6 +64,13 @@
                 <q-item-section>{{ $t('cmd.title') }}</q-item-section>
                 <q-item-section side><kbd class="text-mono">{{ isMac ? '⌘K' : 'Ctrl+K' }}</kbd></q-item-section>
               </q-item>
+              <q-item v-if="profiles.available" clickable @click="profilesOpen = true">
+                <q-item-section avatar><q-icon name="account_circle" /></q-item-section>
+                <q-item-section>
+                  <q-item-label>{{ $t('profiles.title') }}</q-item-label>
+                  <q-item-label caption class="ellipsis" style="max-width: 180px">{{ profiles.current?.name }}</q-item-label>
+                </q-item-section>
+              </q-item>
               <q-item clickable @click="matchOpen = true">
                 <q-item-section avatar><q-icon name="timer" /></q-item-section>
                 <q-item-section>{{ $t('match.title') }}</q-item-section>
@@ -79,7 +87,11 @@
                 <q-item-section avatar><q-icon name="bug_report" /></q-item-section>
                 <q-item-section>{{ $t('app.report') }}</q-item-section>
               </q-item>
-              <q-item clickable @click="consent.reopen()">
+              <q-item clickable tag="a" :href="privacyUrl($i18n.locale)" target="_blank">
+                <q-item-section avatar><q-icon name="privacy_tip" /></q-item-section>
+                <q-item-section>{{ $t('app.privacy') }}</q-item-section>
+              </q-item>
+              <q-item v-if="consent.asks" clickable @click="consent.reopen()">
                 <q-item-section avatar><q-icon name="cookie" /></q-item-section>
                 <q-item-section>{{ $t('consent.settings') }}</q-item-section>
               </q-item>
@@ -154,6 +166,7 @@
     <HelpDialog v-model="help" />
     <BatteryDialog v-model="batteryOpen" />
     <MatchDialog v-model="matchOpen" />
+    <ProfilesDialog v-if="profiles.available" v-model="profilesOpen" />
     <CommandPalette v-model="paletteOpen" :extra="appCommands" />
     <CookieBanner v-if="!help" />
     <WiringWizard />
@@ -172,7 +185,7 @@ function closeBanner() {
 import { useQuasar } from 'quasar';
 import { useRoute, useRouter } from 'vue-router';
 import { features, featuresFor } from '@/features/index.js';
-import { LANGUAGES, setLanguage, tr } from '@/i18n/index.js';
+import { LANGUAGES, setLanguage, tr, t, locale } from '@/i18n/index.js';
 import { useConnectionStore } from '@/stores/connection.js';
 import { useDriveStore } from '@/stores/drive.js';
 import { persistedReactive } from '@/composables/persisted.js';
@@ -181,8 +194,12 @@ import { useWakeLock } from '@/composables/useWakeLock.js';
 import { useInstallPrompt } from '@/composables/useInstallPrompt.js';
 import { useOnline } from '@/composables/useOnline.js';
 import ConnectButton from '@/components/ConnectButton.vue';
+import RobotChips from '@/components/RobotChips.vue';
+import { useFleetStore } from '@/stores/fleet.js';
 import HelpDialog from '@/components/HelpDialog.vue';
 import MatchDialog from '@/components/MatchDialog.vue';
+import ProfilesDialog from '@/components/ProfilesDialog.vue';
+import { useProfilesStore } from '@/stores/profiles.js';
 import BatteryDialog from '@/components/BatteryDialog.vue';
 import CommandPalette from '@/components/CommandPalette.vue';
 import { useMatchStore, clock } from '@/stores/match.js';
@@ -190,7 +207,7 @@ import CookieBanner from '@/components/CookieBanner.vue';
 import { useConsent } from '@/composables/useConsent.js';
 import WiringWizard from '@/components/WiringWizard.vue';
 import { useWiringWizard } from '@/composables/useWiringWizard.js';
-import { ISSUES_URL, DISCUSSIONS_URL, BLUEFY_URL } from '@/lib/project.js';
+import { ISSUES_URL, DISCUSSIONS_URL, BLUEFY_URL, privacyUrl } from '@/lib/project.js';
 import { ACCENTS } from '@/lib/theme.js';
 import { haptic, hapticsOn, setHaptics, phoneVibrates } from '@/lib/haptics.js';
 import { gamepadName } from '@/composables/useInputSources.js';
@@ -204,7 +221,7 @@ useWakeLock(() => conn.connected); // keep the phone screen on while driving
 const install = useInstallPrompt();
 
 const online = useOnline();
-// programs live in localStorage: ask the browser not to clear it when disk space runs low
+// programs and settings are saved in the browser: ask it not to clear them when disk space runs low
 // (granted silently for installed apps and often-used sites)
 navigator.storage?.persist?.().catch(() => {});
 // eslint-disable-next-line no-undef -- replaced at build time (quasar.config.js)
@@ -281,6 +298,9 @@ watch(help, (v) => !v && (ui.helpShown = true));
 const canFullscreen = !!document.documentElement.requestFullscreen;
 const match = useMatchStore();
 const matchOpen = ref(false);
+const profiles = useProfilesStore();
+const fleet = useFleetStore();
+const profilesOpen = ref(false);
 const paletteOpen = ref(false);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 // the command palette's app commands: the same things as the ⋮ menu
@@ -288,14 +308,21 @@ const appCommands = computed(() => {
   const g = tr('cmd.g_app');
   const list = [
     { id: 'match', title: tr('match.title'), icon: 'timer', group: g, keywords: 'timer таймер', run: () => (matchOpen.value = true) },
+    ...(profiles.available
+      ? [
+          { id: 'profiles', title: tr('profiles.title'), icon: 'account_circle', group: g, keywords: 'profile профиль', run: () => (profilesOpen.value = true) },
+          ...profiles.list.filter((p) => !p.current).map((p) => ({ id: `profile-${p.id}`, title: t('profiles.switchTo', { name: p.name }), icon: 'account_circle', group: g, keywords: 'profile профиль', run: () => profiles.switchTo(p.id) })),
+        ]
+      : []),
     { id: 'help', title: tr('app.howToConnect'), icon: 'help_outline', group: g, run: () => (help.value = true) },
     { id: 'wiring', title: tr('wiring.open'), icon: 'cable', group: g, run: () => wizard.show() },
     ...(canVibrate.value ? [{ id: 'vibration', title: tr('app.vibration'), icon: 'vibration', group: g, keywords: 'haptic вибро', run: toggleHaptics }] : []),
     { id: 'dark', title: $q.dark.isActive ? tr('app.lightTheme') : tr('app.darkTheme'), icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', group: g, run: toggleDark },
     { id: 'discussions', title: tr('app.discussions'), icon: 'forum', group: g, run: () => window.open(DISCUSSIONS_URL, '_blank') },
     { id: 'report', title: tr('app.report'), icon: 'bug_report', group: g, run: () => window.open(ISSUES_URL, '_blank') },
-    { id: 'cookies', title: tr('consent.settings'), icon: 'cookie', group: g, run: () => consent.reopen() },
   ];
+  list.push({ id: 'privacy', title: tr('app.privacy'), icon: 'privacy_tip', group: g, keywords: 'privacy конфиденциальность', run: () => window.open(privacyUrl(locale()), '_blank') });
+  if (consent.asks) list.push({ id: 'cookies', title: tr('consent.settings'), icon: 'cookie', group: g, run: () => consent.reopen() });
   if (canFullscreen) list.push({ id: 'fullscreen', title: $q.fullscreen.isActive ? tr('app.exitFullscreen') : tr('app.fullscreen'), icon: 'fullscreen', group: g, run: toggleFullscreen });
   if (install.available) list.push({ id: 'install', title: tr('app.install'), icon: 'install_mobile', group: g, run: () => install.prompt() });
   for (const [code, l] of Object.entries(LANGUAGES)) list.push({ id: 'lang:' + code, title: `${tr('app.language')}: ${l.name}`, icon: 'translate', group: g, keywords: 'language язык', run: () => setLanguage(code) });

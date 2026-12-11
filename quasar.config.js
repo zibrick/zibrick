@@ -7,7 +7,7 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export default defineConfig(() => {
   return {
     // i18n first (stores log translated messages), then feature stores
-    boot: ['i18n', 'features'],
+    boot: ['i18n', 'storage', 'features'],
 
     css: ['app.css'],
 

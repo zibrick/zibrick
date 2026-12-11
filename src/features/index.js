@@ -20,6 +20,7 @@ import { useMailboxStore } from '../stores/mailbox.js';
 import { useLejosStore } from '../stores/lejos.js';
 import { useProgramStore } from '../stores/program.js';
 import { useControlsStore } from '../stores/controls.js';
+import { useFleetStore } from '../stores/fleet.js';
 
 export const features = [
   {
@@ -114,4 +115,5 @@ export const featuresFor = (can) => features.filter((f) => can(f.requires));
 /** Instantiate all feature stores (call once after Pinia is installed). */
 export function initFeatures() {
   for (const f of features) for (const useStore of f.stores ?? []) useStore();
+  useFleetStore(); // robots 2–4: their stores listen to their connections from the start
 }

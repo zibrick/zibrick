@@ -5,7 +5,7 @@
 //   sensors: what the Sensors tab has (the set the user picked), or 1 touch, 2 gyro, 3 color, 4 ultrasonic
 
 import { t } from '../i18n/index.js';
-import { SimBrick, SimTransport, WORLD } from './simulator.js';
+import { fieldBrick, WORLD } from './simulator.js';
 import { IR_SEEK, IR_REMOTE, IR_CHANNELS, irCodeOf } from './irbeacon.js';
 import { OP, SUB, SYS, TYPE, DEVICE, PROJECTS } from './ev3.js';
 import { RbfVm } from './rbf.js';
@@ -30,14 +30,9 @@ const DEFAULT_SENSORS = [DEVICE.TOUCH, DEVICE.GYRO, DEVICE.COLOR, DEVICE.ULTRASO
 
 export class Ev3Sim {
   /** sensors: sensor ids per port (the Sensors tab); none chosen → the Robot Educator's sensors. */
-  constructor({ sensors } = {}) {
-    // one physics world per page: reuse the field robot, give it four motors
-    if (!SimTransport.brick || SimTransport.brick.motors.length < 4) {
-      const old = SimTransport.brick;
-      SimTransport.brick = new SimBrick({ motors: 4 });
-      if (old) Object.assign(SimTransport.brick.robot, old.robot);
-    }
-    this.world = SimTransport.brick;
+  constructor({ sensors, robot = 1 } = {}) {
+    // the robot's body on the shared field, with four motors
+    this.world = fieldBrick(robot, 4);
     this.name = 'EV3 (sim)';
     const chosen = (sensors ?? []).slice(0, 4).map((id) => DEVICE_FOR[id] ?? DEVICE.NONE);
     this.sensorTypes = chosen.some((d) => d !== DEVICE.NONE) ? [...chosen, DEVICE.NONE, DEVICE.NONE, DEVICE.NONE, DEVICE.NONE].slice(0, 4) : DEFAULT_SENSORS;

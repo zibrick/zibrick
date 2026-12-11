@@ -11,7 +11,7 @@ const block = (type, inputs) => ({ kind: 'block', type, ...(inputs ? { inputs } 
 export const BLOCK_NEEDS = {
   nxt_drive: 'motors', nxt_drive_for: 'motors', nxt_turn_for: 'turn', nxt_drive_rot: 'motors', nxt_turn_deg: 'turn', nxt_steer: 'turn', nxt_tracks: 'turn', nxt_stop: 'motors',
   nxt_action: 'motors',
-  nxt_motor_on: 'motors', nxt_motor_stop: 'motors', nxt_motor_rotate: 'tacho', nxt_motor_reset: 'tacho', nxt_motor_degrees: 'tacho',
+  nxt_motor_on: 'motors', nxt_motor_stop: 'motors', nxt_motor_rotate: 'tacho', nxt_motor_reset: 'tacho', nxt_motor_degrees: 'tacho', nxt_remote_value: 'remote', nxt_with_robot: 'fleet',
   nxt_touch: 'sensor:touch', nxt_distance: 'sensor:ultrasonic', nxt_gyro: 'sensor:gyro', nxt_infrared: 'sensor:infrared', nxt_beacon: 'sensor:irBeacon', nxt_beacon_seen: 'sensor:irBeacon', nxt_ir_button: 'sensor:irRemote', nxt_light: 'sensor:lightActive', nxt_on_line: 'sensor:lightActive',
   nxt_sound_level: 'sensor:soundDb', nxt_color_is: 'sensor:colorFull',
   nxt_battery: 'battery',
@@ -83,6 +83,7 @@ const fullToolbox = () => ({
         block('nxt_battery'),
         block('nxt_timer'),
         block('nxt_timer_reset'),
+        block('nxt_remote_value'),
       ],
     },
     {
@@ -97,6 +98,7 @@ const fullToolbox = () => ({
         block('controls_whileUntil'),
         block('controls_for', { FROM: n(1), TO: n(10), BY: n(1) }),
         block('controls_flow_statements'),
+        block('nxt_with_robot'),
       ],
     },
     {

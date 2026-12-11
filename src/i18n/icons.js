@@ -31,6 +31,8 @@ export default {
   NXT_SOUND_LEVEL: '🎤 %1',
   NXT_COLOR_IS: '🎨 %1 %2',
   NXT_BATTERY: '🔋',
+  NXT_WITH_ROBOT: '🤖 %1',
+  NXT_REMOTE_VALUE: '🎛️',
   NXT_TIMER: '⏱️',
   NXT_TIMER_RESET: '⏱️ 0️⃣',
   NXT_WAIT: '⏳ %1',

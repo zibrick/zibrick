@@ -333,6 +333,17 @@ const BLOCKS = [
     args1: [{ type: 'input_statement', name: 'DO' }],
     previousStatement: null, colour: COLORS.control,
   },
+  {
+    // several robots (stores/fleet.js): the blocks inside work with robot N instead of the one
+    // the program runs on
+    type: 'nxt_with_robot',
+    message0: '%{BKY_NXT_WITH_ROBOT}',
+    args0: [{ type: 'field_dropdown', name: 'ROBOT', options: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']] }],
+    message1: '%1',
+    args1: [{ type: 'input_statement', name: 'DO' }],
+    previousStatement: null, nextStatement: null, colour: COLORS.control,
+    tooltip: '%{BKY_NXT_WITH_ROBOT_TOOLTIP}',
+  },
 
   // ---- sound ----
   {
@@ -391,6 +402,40 @@ const BLOCKS = [
 
 Blockly.common.defineBlocksWithJsonArray(BLOCKS);
 
+// ---- "My remote" parameters: a slider or button with a name gives its value to programs ----
+let remoteParams = () => [];
+/** Where the names come from (the remote's current scheme; set by the Programs tab). */
+export function setRemoteParams(fn) {
+  remoteParams = fn;
+}
+// a dropdown that keeps any name, also one the remote doesn't have (yet, or any more): the
+// program stays as written and reads null… 0 until a control with that name is back
+class FieldParam extends Blockly.FieldDropdown {
+  constructor() {
+    super(function () {
+      const names = [...new Set([...remoteParams(), this.kept, this.getValue?.()].filter(Boolean))];
+      return names.length ? names.map((n) => [n, n]) : [[Blockly.Msg.NXT_REMOTE_NONE || '—', '']];
+    });
+  }
+  doClassValidation_(v) {
+    if (typeof v !== 'string') return null;
+    this.kept = v;
+    return v;
+  }
+  doValueUpdate_(v) {
+    this.getOptions(false); // the cached options may not have this name yet
+    super.doValueUpdate_(v);
+  }
+}
+Blockly.Blocks.nxt_remote_value = {
+  init() {
+    this.appendDummyInput().appendField(Blockly.Msg.NXT_REMOTE_VALUE || 'remote').appendField(new FieldParam(), 'NAME');
+    this.setOutput(true, 'Number');
+    this.setColour(COLORS.sensor);
+    this.setTooltip(Blockly.Msg.NXT_REMOTE_VALUE_TOOLTIP || '');
+  },
+};
+
 // ---- generators ----
 const g = javascriptGenerator;
 const val = (b, name, fallback = '0') => g.valueToCode(b, name, Order.NONE) || fallback;
@@ -429,12 +474,15 @@ const GENERATORS = {
   nxt_sound_level: (b) => [`(await api.soundLevel(${f(b, 'PORT')}))`, Order.AWAIT],
   nxt_color_is: (b) => [`((await api.color(${f(b, 'PORT')})) === ${f(b, 'COLOR')})`, Order.EQUALITY],
   nxt_battery: () => ['(await api.battery())', Order.AWAIT],
+  nxt_remote_value: (b) => [`api.remote(${str(f(b, 'NAME'))})`, Order.FUNCTION_CALL],
   nxt_timer: () => ['api.timer()', Order.FUNCTION_CALL],
   nxt_timer_reset: () => 'api.resetTimer();\n',
 
   nxt_wait: (b) => `await api.wait(${val(b, 'SECS', '1')});\n`,
   nxt_wait_until: (b) => `while (!(${val(b, 'COND', 'false')})) {\n  await api.tick(20);\n}\n`,
   nxt_forever: (b) => `while (true) {\n${g.statementToCode(b, 'DO')}  await api.tick();\n}\n`,
+  // the blocks inside see `api` of robot N (the parameter hides the program's own)
+  nxt_with_robot: (b) => `await api.withRobot(${Number(f(b, 'ROBOT')) || 1}, async (api) => {\n${g.statementToCode(b, 'DO')}});\n`,
 
   nxt_note: (b) => `await api.note(${str(f(b, 'NOTE'))}, ${val(b, 'MS', '300')});\n`,
   nxt_tone: (b) => `await api.tone(${val(b, 'HZ', '440')}, ${val(b, 'MS', '300')});\n`,

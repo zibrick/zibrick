@@ -14,7 +14,7 @@
 // The ball is driven like a two-wheel robot: raw motor power for the left and right wheels
 // (v2 16/01, v1 02/33: [left mode, left speed, right mode, right speed], mode 1 forward, 2 back).
 import { t } from '../i18n/index.js';
-import { SimBrick, SimTransport } from './simulator.js';
+import { fieldBrick } from './simulator.js';
 import { playBrowserTone, stopBrowserTone } from './webaudio.js';
 import { BleTransport, subscribe, writeAck } from './ble.js';
 
@@ -304,7 +304,8 @@ export class Sphero {
 export class SpheroSimTransport {
   static api = 'v2';
 
-  constructor() {
+  constructor({ robot = 1 } = {}) {
+    this.robot = robot; // which robot on the field (stores/fleet.js)
     this.onbytes = null;
     this.ondisconnect = null;
     this.api = this.constructor.api;
@@ -323,8 +324,7 @@ export class SpheroSimTransport {
   }
 
   async open() {
-    if (!SimTransport.brick) SimTransport.brick = new SimBrick({ motors: 3 });
-    this.world = SimTransport.brick;
+    this.world = fieldBrick(this.robot, 3);
     this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
     this.world.start();
   }

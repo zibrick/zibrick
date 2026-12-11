@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { FIELD_ROBOTS, clearField } from '../src/lib/simulator.js';
 import * as Blockly from 'blockly/core';
 import { RbfBuilder, RbfVm, OP, DRAW, parseRbf, lc, lcf, lcs, gv } from '../src/lib/rbf.js';
 import { compileRbf, rbfName } from '../src/features/blocks/ev3code.js';
@@ -222,14 +223,14 @@ describe('EV3 simulator runs uploaded programs', () => {
     const { Ev3 } = await import('../src/lib/ev3.js');
     const { Ev3SimTransport } = await import('../src/lib/ev3sim.js');
     const { SimTransport } = await import('../src/lib/simulator.js');
-    SimTransport.brick = null;
+    clearField();
     const tr = new Ev3SimTransport();
     const ev3 = new Ev3(tr);
     await ev3.connect();
     const ws = build([start({ type: 'nxt_drive_for', fields: { DIR: '1' }, inputs: { SPEED: n(80) , SECS: n(0.3) } })]);
     const { bytes } = compileRbf(ws, { left: 1, right: 2 });
     await ev3.uploadFile('Go.rbf', bytes);
-    const world = SimTransport.brick;
+    const world = FIELD_ROBOTS.get(1);
     const x0 = world.robot.x;
     await ev3.startProgram('Go.rbf');
     await new Promise((r) => setTimeout(r, 150));
@@ -239,7 +240,7 @@ describe('EV3 simulator runs uploaded programs', () => {
     expect(tr.sim.programError).toBe(null);
     expect(tr.sim.running).toBe(null);
     await ev3.disconnect();
-    SimTransport.brick = null;
+    clearField();
   });
 });
 

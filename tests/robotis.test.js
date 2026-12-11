@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { RobotisCM, RobotisSimTransport, packet, crc16, PacketReader, motorValue, INST } from '../src/lib/robotis.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { clearField } from '../src/lib/simulator.js';
 import { BRICKS, brickHas } from '../src/lib/bricks/index.js';
 
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
@@ -27,7 +27,7 @@ describe('Dynamixel Protocol 2.0', () => {
 });
 
 describe('CM-150 on the simulator', () => {
-  beforeEach(() => (SimTransport.brick = null));
+  beforeEach(() => clearField());
 
   it('connects, drives both motors, reads the ultrasonic sensor', async () => {
     const tr = new RobotisSimTransport();

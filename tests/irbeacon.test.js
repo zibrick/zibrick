@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { FIELD_ROBOTS, clearField } from '../src/lib/simulator.js';
 import { irButtonsOf, irCodesWith, irCodeOf, parseSeek, irToTracks } from '../src/lib/irbeacon.js';
 
 describe('EV3 IR beacon', () => {
@@ -28,12 +29,12 @@ describe('EV3 simulator with an IR sensor', () => {
     const { Ev3 } = await import('../src/lib/ev3.js');
     const { Ev3SimTransport } = await import('../src/lib/ev3sim.js');
     const { SimTransport, WORLD } = await import('../src/lib/simulator.js');
-    SimTransport.brick = null;
+    clearField();
     const ev3 = new Ev3(new Ev3SimTransport({ sensors: ['touch', 'none', 'colorFull', 'irBeacon'] }));
     await ev3.connect();
     expect(await ev3.detectSensor(3)).toEqual(['infrared', 'irBeacon', 'irRemote']);
     expect(WORLD.beacon.on).toBe(true);
-    const r = SimTransport.brick.robot;
+    const r = FIELD_ROBOTS.get(1).robot;
     Object.assign(r, { x: 100, y: 100, heading: 0 });
     Object.assign(WORLD.beacon, { x: 180, y: 100, channel: 2, buttons: ['blueUp'] });
     const seek = await ev3.readSiValues(3, 1, 8);
@@ -45,6 +46,6 @@ describe('EV3 simulator with an IR sensor', () => {
     await ev3.disconnect();
     expect(WORLD.beacon.on).toBe(false);
     WORLD.beacon.buttons = [];
-    SimTransport.brick = null;
+    clearField();
   });
 });

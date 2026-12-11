@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Wedo1Hub, Wedo1SimTransport, wedo1Kind, wedo1Power, wedo1Cm, wedo1Tilt } from '../src/lib/wedo1.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { clearField } from '../src/lib/simulator.js';
 import { BRICKS, brickHas } from '../src/lib/bricks/index.js';
 
 describe('WeDo 1.0 bytes', () => {
@@ -18,7 +18,7 @@ describe('WeDo 1.0 bytes', () => {
 });
 
 describe('WeDo 1.0 hub on the simulator', () => {
-  beforeEach(() => (SimTransport.brick = null));
+  beforeEach(() => clearField());
 
   it('drives both motors', async () => {
     const tr = new Wedo1SimTransport();

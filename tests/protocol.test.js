@@ -1,14 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 import { SerialTransport } from '../src/lib/transport.js';
 import { Nxt, MOTOR, SENSOR_TYPE, SENSOR_MODE, LcpError } from '../src/lib/nxt.js';
-import { SimTransport, SimBrick } from '../src/lib/simulator.js';
+import { SimTransport, SimBrick, FIELD_ROBOTS } from '../src/lib/simulator.js';
 import { joystickToMotors } from '../src/lib/drive.js';
 import { ROBOTS } from '../src/lib/robots.js';
 import { SENSORS } from '../src/lib/sensors.js';
 import { noteToHz, parseMelody } from '../src/lib/music.js';
 
 async function connectSim() {
-  SimTransport.brick = new SimBrick();
+  FIELD_ROBOTS.set(1, new SimBrick());
   const nxt = new Nxt(new SimTransport());
   await nxt.connect();
   return nxt;

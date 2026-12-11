@@ -245,6 +245,21 @@ for (const [id, brick] of [['spheroMiniBall', 'spheroMini'], ['spheroBoltBall', 
   registerRobot(id, { title: 'robots.spheroBall', brick, left: 0, right: 1, wheel: 4.0, axle: 3.0, action: spheroAction });
 }
 
+// Clementoni RoboMaker START (lib/bricks/robomaker.js): motor 1 left, motor 2 right (a guess:
+// the wiring wizard fixes it). Wheel sizes are guesses too. Action: the eyes on / off.
+registerRobot('robomakerbase', {
+  title: 'robots.robomakerbase',
+  brick: 'robomaker',
+  left: 0, right: 1,
+  wheel: 4.5, axle: 10,
+  action: (client) => client.setEyes(client.eyes === 0x13 ? 0x10 : 0x13),
+});
+
+// Clementoni Evolution Robot and Cyber Robot (lib/clementoni.js): the robot itself, driven by
+// direction. Action: the next eye / light pattern. Sizes are guesses (only time-based moves anyway).
+registerRobot('evolutionRobot', { title: 'robots.clementoniRobot', brick: 'evolutionRobot', left: 0, right: 1, wheel: 4, axle: 10, action: (c) => c.nextEyes() });
+registerRobot('cyberRobot', { title: 'robots.clementoniRobot', brick: 'cyberRobot', left: 0, right: 1, wheel: 4, axle: 10, action: (c) => c.nextLight() });
+
 // ROBOTIS DREAM II (lib/bricks/robotis.js): geared motors on ports 1 (left) and 2 (right).
 // The right one usually faces the other way on a two-wheel base: the wiring wizard fixes it.
 registerRobot('dreambase', {

@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import * as Blockly from 'blockly/core';
 import { cobsEncode, cobsDecode, pack, unpack, crc32, FrameReader, parseDevices, Spike, MSG, toHex } from '../src/lib/spike.js';
 import { SpikeSimTransport } from '../src/lib/spikesim.js';
-import { SimTransport } from '../src/lib/simulator.js';
+import { FIELD_ROBOTS, clearField } from '../src/lib/simulator.js';
 import { compilePython } from '../src/features/blocks/python.js';
 import { applyBlocklyLocale, setBlockPorts } from '../src/features/blocks/blocks.js';
 import { BRICKS } from '../src/lib/bricks/index.js';
@@ -67,7 +67,7 @@ describe('SPIKE hub (simulated)', () => {
   let hub;
   afterEach(async () => {
     await hub?.disconnect();
-    SimTransport.brick = null;
+    clearField();
   });
 
   it('connects, reads telemetry and detects what is plugged in', async () => {
@@ -124,11 +124,11 @@ describe('SPIKE hub (simulated)', () => {
     expect(hub.runsBlocksLocally).toBe(true);
     await hub.setMotor(0, 50);
     await hub.setMotor(1, 50);
-    const x0 = SimTransport.brick.robot.x;
+    const x0 = FIELD_ROBOTS.get(1).robot.x;
     await sleep(200);
-    expect(SimTransport.brick.robot.x).toBeGreaterThan(x0);
+    expect(FIELD_ROBOTS.get(1).robot.x).toBeGreaterThan(x0);
     await hub.stopAllMotors();
-    expect(SimTransport.brick.motors[0].run).toBe(0);
+    expect(FIELD_ROBOTS.get(1).motors[0].run).toBe(0);
   });
 
   it('answers unknown messages with nothing and keeps working', async () => {
