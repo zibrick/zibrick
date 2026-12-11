@@ -327,15 +327,31 @@ button.hud-tag:focus-visible {
 .q-linear-progress {
   border-radius: 0;
 }
-.body--dark ::-webkit-scrollbar {
+/* scrollbars: thin, square, the theme's line color; the accent under the pointer.
+   Chrome/Safari/Edge — ::-webkit-scrollbar (hover works there); Firefox — scrollbar-color. */
+::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
-.body--dark ::-webkit-scrollbar-thumb {
-  background: #2a2a36;
-}
-.body--dark ::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: var(--accent);
+  background-clip: padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
 }
 
 .q-chip__icon--remove {

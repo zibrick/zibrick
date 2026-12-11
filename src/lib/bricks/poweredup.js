@@ -65,6 +65,7 @@ registerBrick('boost', {
 registerBrick('technichub', {
   family: 'poweredup',
   ...common,
+  beta: false, // tried on a real hub: Audi RS Q e-tron 42160
   title: 'LEGO Technic Hub',
   transports: { ble: Lwp3BleTransport, sim: TechnicSimTransport },
   create: (tr) => new PoweredUpHub(tr, { kind: 'technichub', motorPortIds: [0, 1, 2, 3], sensorPortIds: [0, 1, 2, 3] }),
@@ -110,6 +111,7 @@ registerBrick('spikeEssential', {
 registerBrick('duplotrain', {
   family: 'poweredup',
   ...common,
+  beta: false, // tried on a real train
   title: 'LEGO DUPLO Train',
   transports: { ble: Lwp3BleTransport, sim: DuploSimTransport },
   create: (tr) => new DuploTrain(tr),

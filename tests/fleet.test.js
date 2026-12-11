@@ -7,6 +7,7 @@ import { useFleetStore } from '../src/stores/fleet.js';
 import { useConnectionStore } from '../src/stores/connection.js';
 import { useDriveStore } from '../src/stores/drive.js';
 import { useProgramStore } from '../src/stores/program.js';
+import { useMissionsStore } from '../src/stores/missions.js';
 import { slotKey } from '../src/stores/robotSlot.js';
 import { fieldBrick, clearField, FIELD_ROBOTS, START } from '../src/lib/simulator.js';
 
@@ -140,5 +141,16 @@ describe('several robots on the simulator field', () => {
     expect(FIELD_ROBOTS.get(2).running).toBe(true);
     await fleet.conn(2).disconnect();
     expect(FIELD_ROBOTS.get(2).running).toBe(false);
+  });
+
+  it('a mission puts robot 1 of the field at its start', async () => {
+    setActivePinia(createPinia());
+    localStorage.clear();
+    await useConnectionStore(1).connect('sim');
+    const missions = useMissionsStore();
+    missions.start('turn');
+    expect(missions.currentId).toBe('turn');
+    expect(FIELD_ROBOTS.get(1).robot).toMatchObject({ x: 60, y: 140 });
+    missions.stop();
   });
 });

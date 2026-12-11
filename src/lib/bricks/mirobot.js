@@ -9,7 +9,6 @@ import { MiRobot, BleUartTransport, MiSimTransport } from '../mirobot.js';
 registerBrick('mirobot', {
   family: 'xiaomi',
   title: 'Mi Robot Builder',
-  beta: true,
   transports: { ble: BleUartTransport, sim: MiSimTransport },
   create: (transport) => new MiRobot(transport),
   motorPorts: ['A', 'B'],

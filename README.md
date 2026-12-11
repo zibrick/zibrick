@@ -10,9 +10,10 @@ Drive and program robot construction kits straight from the browser — no insta
 |---|---|---|
 | LEGO® MINDSTORMS® NXT | ✅ supported | Bluetooth (Web Serial), USB (WebUSB) |
 | LEGO® MINDSTORMS® EV3 | 🧪 beta | Bluetooth (Web Serial), USB (WebHID) |
-| Xiaomi Mi Robot Builder (Rover, self-balancing) | 🧪 beta | Bluetooth LE (Web Bluetooth) |
+| Xiaomi Mi Robot Builder (Rover, self-balancing) | ✅ supported | Bluetooth LE (Web Bluetooth) |
 | LEGO® SPIKE™ Prime / MINDSTORMS® Robot Inventor (SPIKE App 3 firmware) | 🧪 beta: sensors, block programs run on the hub | Bluetooth LE (Web Bluetooth) |
-| LEGO® BOOST Move Hub, Technic™ Hub, City Hub, SPIKE™ Essential (LEGO firmware, Powered Up protocol) | 🧪 beta: live driving, motors, Color & Distance sensor; cars with steering (e.g. Technic Audi RS Q e-tron 42160) | Bluetooth LE (Web Bluetooth) |
+| LEGO® BOOST Move Hub, Technic™ Hub, City Hub, SPIKE™ Essential (LEGO firmware, Powered Up protocol) | ✅ Technic Hub, 🧪 beta: BOOST, City Hub, SPIKE Essential. Live driving, motors, Color & Distance sensor; cars with steering (e.g. Technic Audi RS Q e-tron 42160) | Bluetooth LE (Web Bluetooth) |
+| LEGO® DUPLO® trains (10874, 10875 and newer) | ✅ supported: forward and back, sounds, light, colored action bricks | Bluetooth LE (Web Bluetooth) |
 | LEGO® SPIKE™ Prime / Essential / Robot Inventor with [Pybricks](https://pybricks.com) firmware | 🧪 beta: live driving, motors, sensors | Bluetooth LE (Web Bluetooth) |
 | LEGO® Education WeDo 2.0 | 🧪 beta: live driving, motors, motion and tilt sensor, sound | Bluetooth LE (Web Bluetooth) |
 | LEGO® Technic™ Move Hub (Porsche GT4 e-Performance 42176, 42214, 42239) | 🧪 beta: live driving, the hub steers the car itself | Bluetooth LE (Web Bluetooth) |

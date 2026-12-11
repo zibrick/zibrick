@@ -2,7 +2,7 @@
 // watches the stars and the parking box, keeps the best result of each mission.
 import { defineStore } from 'pinia';
 import { ref, reactive, computed, watch } from 'vue';
-import { SimTransport, WORLD } from '@/lib/simulator.js';
+import { FIELD_ROBOTS, WORLD } from '@/lib/simulator.js';
 import { MISSIONS, missionById, checkMission, rating } from '@/lib/missions.js';
 import { persistedReactive } from '@/composables/persisted.js';
 import { useConnectionStore } from './connection.js';
