@@ -134,6 +134,18 @@
             <q-btn outline dense no-caps icon="cable" :label="$t('wiring.open')" @click="wizard.show()" />
             <q-btn v-if="drive.settings.wiring" flat dense no-caps icon="restart_alt" :label="$t('wiring.resetWiring')" @click="drive.settings.wiring = null" />
           </div>
+          <!-- a motor mounted the other way round: flip it here without the wizard -->
+          <div class="row items-center q-gutter-x-md">
+            <template v-if="drive.isCar || train">
+              <q-toggle :model-value="flipped('dirLeft')" :label="$t('drive.flipDrive')" @update:model-value="flipDrive" />
+              <q-toggle v-if="drive.isCar" :model-value="flipped('dirSteer')" :label="$t('drive.flipSteer')" @update:model-value="flip(['dirSteer'])" />
+            </template>
+            <template v-else>
+              <q-toggle :model-value="flipped('dirLeft')" :label="$t('drive.flipLeft')" @update:model-value="flip(['dirLeft'])" />
+              <q-toggle :model-value="flipped('dirRight')" :label="$t('drive.flipRight')" @update:model-value="flip(['dirRight'])" />
+              <q-btn flat dense no-caps icon="swap_horiz" :label="$t('drive.swapSides')" @click="swapSides" />
+            </template>
+          </div>
           <!-- a car: the steering end stops are found on connect; again after rebuilding -->
           <div v-if="drive.isCar && conn.can('tacho')" class="row items-center q-gutter-sm">
             <q-btn outline dense no-caps icon="sync_alt" :label="$t('drive.calibrateSteering')" :loading="drive.steering.calibrating" :disable="!conn.connected" @click="drive.calibrateSteering()" />
@@ -172,6 +184,11 @@
             {{ $t('drive.gamepad') }}
             <span class="text-caption text-grey">({{ gamepadName ? shortPad(gamepadName) : $t('drive.gamepadNotFound') }})</span>
           </q-toggle>
+          <div v-if="drive1.settings.gamepad" class="row items-center no-wrap q-pl-xl q-gutter-x-sm">
+            <span v-if="gamepadName" class="text-caption text-grey">{{ $t('drive.gamepadButtons', padButtons) }}</span>
+            <q-btn flat dense no-caps icon="tune" :label="$t('pad.open')" class="no-shrink" @click="padMapOpen = true" />
+          </div>
+          <GamepadMapDialog v-model="padMapOpen" />
           <div v-if="legoRemote.supported" class="q-pl-sm q-pt-xs">
             <div class="row items-center q-gutter-sm no-wrap">
               <q-icon name="settings_remote" size="sm" />
@@ -229,7 +246,9 @@ import { useRobot } from './useRobot.js';
 import { useLegoRemoteStore } from '../../stores/legoRemote.js';
 import { useIrRemoteStore } from '../../stores/irRemote.js';
 import { ROBOTS, robotsFor } from '../../lib/robots.js';
-import { gamepadName, tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
+import { gamepadName, gamepadStandard, tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
+import { padMap, buttonName } from '../../lib/gamepadMap.js';
+import GamepadMapDialog from '../../components/GamepadMapDialog.vue';
 import Joystick from './Joystick.vue';
 import { useVoice } from '@/composables/useVoice.js';
 import MicButton from './MicButton.vue';
@@ -279,6 +298,23 @@ const portName = (p) => conn.brick.motorPorts[p] ?? '—';
 const carDrivePorts = computed(() => [...new Set([drive.robot.left, drive.robot.right])].map(portName).join(' + '));
 // a car shows its speed and steering instead of the left and right side
 const barLabel = (side) => (locale.value, drive.isCar ? t(side === 'left' ? 'drive.carSpeed' : 'drive.carSteer') : side === 'left' ? 'L' : 'R');
+// motor directions against the robot model: stored with the wizard's wiring, which overrides the model
+const setWiring = (patch) => (drive.settings.wiring = { ...(drive.settings.wiring ?? {}), ...patch });
+const flipped = (key) => drive.robot[key] !== ROBOTS[drive.settings.robot][key];
+const flip = (keys) => setWiring(Object.fromEntries(keys.map((k) => [k, -drive.robot[k]])));
+// a car's or train's drive motors turn together: both flip
+const flipDrive = () => flip(['dirLeft', 'dirRight']);
+function swapSides() {
+  const r = drive.robot;
+  setWiring({ left: r.right, right: r.left, dirLeft: r.dirRight, dirRight: r.dirLeft });
+}
+// what the buttons do, named as printed on the pad (PlayStation shapes or Xbox letters), after the user's mapping
+const padButtons = computed(() => {
+  const m = padMap(drive1.settings.gamepadMap);
+  const n = (a) => buttonName(m[a], gamepadName.value, gamepadStandard.value);
+  return { a: n('action'), b: n('actionLong'), x: n('horn'), y: n('stop'), gas: n('gas'), rev: n('reverse') };
+});
+const padMapOpen = ref(false);
 const shortPad = (id) => id.replace(/\s*\(.*\)\s*/g, ' ').trim().slice(0, 32);
 
 // the bars beside the stick are as tall as the stick (two sticks: as tall as one of them)

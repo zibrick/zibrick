@@ -3,7 +3,7 @@
     <q-header class="app-header">
       <q-toolbar class="q-px-sm app-toolbar">
         <!-- the logo: a lightning bolt built from bricks; same shape as the icons (scripts/make-icons.mjs) -->
-        <svg class="app-logo" viewBox="10 12 80 80" aria-hidden="true" fill="currentColor"><rect x="26" y="13" width="10" height="6" rx="1.5"/><rect x="44" y="13" width="10" height="6" rx="1.5"/><rect x="20" y="19" width="46" height="13" rx="2"/><rect x="42" y="35" width="38" height="13" rx="2"/><rect x="22" y="51" width="38" height="13" rx="2"/><polygon points="34,67 62,67 36,90"/></svg>
+        <svg class="app-logo" :viewBox="LOGO_VIEWBOX" aria-hidden="true" fill="currentColor" v-html="logoMarkup"></svg>
         <q-toolbar-title class="gt-xs app-title">ZiBrick</q-toolbar-title>
         <q-space class="lt-sm" />
 
@@ -175,6 +175,9 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
+import { LOGO_VIEWBOX, logoMarkup as logo } from '@/lib/logo.js';
+// holes and gaps in the header colour
+const logoMarkup = logo({ bg: 'var(--header-bg)' });
 // the browser warnings at the top: closed until the tab is reopened
 import { ref as bannerRef } from 'vue';
 const bannerClosed = bannerRef(sessionStorage.getItem('webnxt.bannerClosed') === '1');

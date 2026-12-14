@@ -19,6 +19,7 @@ Drive and program robot construction kits straight from the browser — no insta
 | LEGO® Technic™ Move Hub (Porsche GT4 e-Performance 42176, 42214, 42239) | 🧪 beta: live driving, the hub steers the car itself | Bluetooth LE (Web Bluetooth) |
 | LEGO® Education WeDo 1.0 (USB hub 9581) | 🧪 beta: live driving, motors, motion and tilt sensor | USB (WebHID) |
 | Sphero Mini, BOLT, SPRK+ | 🧪 beta: live driving, light color | Bluetooth LE (Web Bluetooth) |
+| Sphero 2.0, SPRK | 🧪 beta: live driving, light color | Bluetooth (Web Serial) |
 | ROBOTIS DREAM II (CM-150 / CM-151) | 🧪 beta: live driving, geared motors, touch and ultrasonic sensor | USB cable or BT-210 (Web Serial) |
 | BuWizz 3.0 Pro, BuWizz 2.0 | 🧪 beta: live driving; on 3.0 Powered Up motors with rotation sensors (cars with steering) | Bluetooth LE (Web Bluetooth) |
 | Clementoni RoboMaker START, Evolution Robot, Cyber Robot | 🧪 beta: live driving, sounds, eyes and lights | Bluetooth LE (Web Bluetooth) |
@@ -34,7 +35,7 @@ Questions, ideas and "it works with my robot" go to [Discussions](https://github
 
 ## Features
 
-- **Drive** with an on-screen joystick, keyboard, gamepad or by tilting the phone; full-screen remote; macros.
+- **Drive** with an on-screen joystick, keyboard, gamepad (PlayStation, Xbox; buttons can be remapped) or by tilting the phone; reversed motor switches; full-screen remote; macros.
 - **Up to four robots** at once: a convoy from one stick, a stick (gamepad, keys) for each player, programs with
   a "with robot N" block or started on all robots, all robots on one simulator field.
 - **My remote** for your own build: sliders, buttons, switches and positions for any motor of any robot, a button

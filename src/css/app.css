@@ -243,6 +243,10 @@ button.hud-tag:focus-visible {
 .q-dialog .q-card {
   clip-path: none;
 }
+/* a dialog is read on its own: the page behind doesn't show through */
+.body--dark .q-dialog .q-card {
+  background: rgb(13, 13, 19);
+}
 .q-menu {
   border-radius: 0;
   border: 1px solid var(--line-strong);

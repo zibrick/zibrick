@@ -201,6 +201,14 @@ export const useProgramStore = defineStore('program', () => {
       },
       async turnDeg(speed, angle) {
         const r = drive.robot;
+        const n = nxt();
+        if (n?.turnBy && !drive.isCar) {
+          // a ball keeps its own heading: the exact angle, not a time estimate
+          check();
+          const deg = (Number(angle) || 0) * Math.sign(clamp(speed));
+          if (deg) await n.turnBy(deg);
+          return;
+        }
         // a tank turns on the spot (each wheel on a circle as wide as the axle); a car drives
         // a quarter of its smallest circle with full lock
         const track = drive.isCar ? 2 * (r.turnRadius || 40) : r.axle || 11.5;

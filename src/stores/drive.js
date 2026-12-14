@@ -34,6 +34,8 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
     invertTurn: false,
     keyboard: true,
     gamepad: true,
+    gamepadMap: null, // { action: button index | null } over lib/gamepadMap.js DEFAULT_PAD_MAP
+    gamepadStick: 'left', // the stick that drives: left | right
     tilt: false,
     tiltSensitivity: 1,
     // a car: the stick to the side drives forward while steering (not for the LEGO remote,
@@ -163,6 +165,9 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
     ]);
   }
 
+  // a hub that drives the car itself knows its own motor wiring: only a flip by the user counts
+  const hubDriveSign = () => robot.value.dirLeft * ROBOTS[settings.robot].dirLeft;
+
   /** A car: speed of the drive motors and steering, each −100..100 (steering > 0 = right). */
   async function setCar(speed, steer) {
     const n = conn.nxt;
@@ -171,7 +176,7 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
     out.left = speed;
     out.right = steer;
     // a hub that drives the car itself (Technic Move Hub): speed and steering in one command
-    if (n.carDrive) return n.carDrive(speed, steer * r.dirSteer);
+    if (n.carDrive) return n.carDrive(speed * hubDriveSign(), steer * r.dirSteer);
     await Promise.all([
       n.setMotor(r.left, speed * r.dirLeft),
       r.right !== r.left && n.setMotor(r.right, speed * r.dirRight),
@@ -184,7 +189,7 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
     const n = conn.nxt;
     const r = robot.value;
     if (!n || steering.calibrating) return;
-    if (n.carDrive) return n.carDrive(out.left, pct * r.dirSteer);
+    if (n.carDrive) return n.carDrive(out.left * hubDriveSign(), pct * r.dirSteer);
     const range = steering.range ?? r.steerRange;
     const target = Math.round((Math.max(-100, Math.min(100, pct)) / 100) * range) * r.dirSteer;
     if (steering.target != null && Math.abs(target - steering.target) < 3) return;

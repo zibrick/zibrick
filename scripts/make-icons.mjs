@@ -47,37 +47,53 @@ function png(size, pixel) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-// The logo (chosen 2026-12-05, "5C"): a lightning bolt built from bricks, studs on the top one.
-// The same shapes are the inline SVG in the app header (MainLayout.vue) and on the site
-// (_templates/page.html); coordinates are in that SVG's 0..100 box.
+// The logo: the same shapes as the header and the splash (src/lib/logo.js), painted layer by layer.
+import { logoLayers, toFrame } from '../src/lib/logo.js';
 const LIME = [198, 255, 61]; // theme.js: lime, dark theme
 const BG = [11, 11, 17]; // manifest theme_color
 const GRID = [26, 30, 34];
-const RECTS = [
-  [26, 13, 10, 6, 1.5], [44, 13, 10, 6, 1.5], // studs
-  [20, 19, 46, 13, 2], [42, 35, 38, 13, 2], [22, 51, 38, 13, 2],
-];
-const TIP = [[34, 67], [62, 67], [36, 90]];
-const CENTER = [50, 51.5];
+const CENTER = [50, 52];
 
-function sdRect(x, y, [rx, ry, w, h, r]) {
+function sdRect(x, y, { x: rx, y: ry, w, h, r }) {
   const qx = Math.abs(x - (rx + w / 2)) - w / 2 + r;
   const qy = Math.abs(y - (ry + h / 2)) - h / 2 + r;
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
 }
-function sdTri(x, y, pts) {
-  let d = Infinity, sign = 1;
-  for (let i = 0; i < 3; i++) {
-    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % 3];
-    const ex = bx - ax, ey = by - ay;
-    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)));
-    d = Math.min(d, Math.hypot(x - ax - ex * t, y - ay - ey * t));
-    if (ex * (y - ay) - ey * (x - ax) < 0) sign = -1; // outside an edge (clockwise in screen space)
-  }
-  return sign < 0 ? d : -d;
+const sdSeg = (x, y, [ax, ay], [bx, by]) => {
+  const ex = bx - ax, ey = by - ay;
+  const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)));
+  return Math.hypot(x - ax - ex * t, y - ay - ey * t);
+};
+function sdPoly(x, y, pts) {
+  // convex polygon in either winding: inside when on the same side of every edge
+  let d = Infinity, pos = 0, neg = 0;
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length];
+    d = Math.min(d, sdSeg(x, y, a, b));
+    const c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    if (c > 0) pos++; else if (c < 0) neg++;
+  });
+  return pos && neg ? d : -d;
 }
-// signed distance to the logo in its 0..100 box (negative inside)
-const markDist = (x, y) => Math.min(...RECTS.map((r) => sdRect(x, y, r)), sdTri(x, y, TIP));
+function sd(x, y, s) {
+  [x, y] = toFrame([x, y], s.frame);
+  if (s.t === 'circle') return Math.hypot(x - s.cx, y - s.cy) - s.r;
+  if (s.t === 'rect') return sdRect(x, y, s);
+  return sdPoly(x, y, s.pts);
+}
+const LAYERS = logoLayers();
+const minSd = (x, y, list) => Math.min(...list.map((s) => sd(x, y, s)));
+// is the point lime (true) or background (false), and its distance to the mark for the glow
+function paint(x, y, layers) {
+  let lime = false, dist = Infinity;
+  for (const l of layers) {
+    const d = minSd(x, y, l.fill);
+    dist = Math.min(dist, d);
+    if (l.gap && d < l.gap) lime = false;
+    if (d <= 0) lime = !(l.holes.length && minSd(x, y, l.holes) <= 0);
+  }
+  return [lime, dist];
+}
 
 // `mark`: how much of the icon's width the 100-unit box takes (smaller for maskable / Apple,
 // which crop the edges); `grid`: off for favicons, where it is only noise;
@@ -88,8 +104,10 @@ function neon(mark, rounded, grid = true) {
     const g = 1 / 8;
     const onGrid = grid && Math.min(u % g, g - (u % g), v % g, g - (v % g)) < 0.004;
     let c = onGrid ? GRID : BG;
-    const d = markDist(CENTER[0] + (u - 0.5) * 100 / mark, CENTER[1] + (v - 0.5) * 100 / mark) * mark / 100;
-    if (d <= 0) return [...LIME, 1];
+    const [lime, dist] = paint(CENTER[0] + (u - 0.5) * 100 / mark, CENTER[1] + (v - 0.5) * 100 / mark, LAYERS);
+    if (lime) return [...LIME, 1];
+    const d = dist * mark / 100;
+    if (d <= 0) return [...c, 1]; // a hole or a gap inside the mark
     c = mix(c, LIME, 0.5 * Math.exp(-d / 0.025)); // glow
     return [...c, 1];
   };
@@ -105,8 +123,8 @@ const mix = (a, b, t) => a.map((c, i) => c + (b[i] - c) * t);
 
 const out = new URL('../public/icons/', import.meta.url);
 const write = (name, size, draw) => writeFileSync(new URL(name, out), png(size, draw));
-for (const size of [128, 192, 256, 384, 512]) write(`icon-${size}x${size}.png`, size, neon(0.74, true));
-write('icon-maskable-512x512.png', 512, neon(0.6, false));
-for (const size of [120, 152, 167, 180]) write(`apple-icon-${size}x${size}.png`, size, neon(0.7, false));
-for (const size of [16, 32, 96]) write(`favicon-${size}x${size}.png`, size, neon(1.04, true, false));
+for (const size of [128, 192, 256, 384, 512]) write(`icon-${size}x${size}.png`, size, neon(0.8, true));
+write('icon-maskable-512x512.png', 512, neon(0.65, false));
+for (const size of [120, 152, 167, 180]) write(`apple-icon-${size}x${size}.png`, size, neon(0.76, false));
+for (const size of [16, 32, 96]) write(`favicon-${size}x${size}.png`, size, neon(1.12, true, false));
 console.log('icons written to public/icons');

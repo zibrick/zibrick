@@ -241,7 +241,7 @@ registerRobot('wedo1base', {
 const COLORS = [[255, 0, 0], [0, 255, 0], [0, 80, 255], [255, 200, 0], [255, 0, 255], [0, 255, 255]];
 let colorIndex = 0;
 const spheroAction = (client, { long }) => client.setColor(...(long ? [255, 255, 255] : COLORS[colorIndex++ % COLORS.length]));
-for (const [id, brick] of [['spheroMiniBall', 'spheroMini'], ['spheroBoltBall', 'spheroBolt'], ['spheroSprkBall', 'spheroSprk']]) {
+for (const [id, brick] of [['spheroMiniBall', 'spheroMini'], ['spheroBoltBall', 'spheroBolt'], ['spheroSprkBall', 'spheroSprk'], ['spheroClassicBall', 'spheroClassic']]) {
   registerRobot(id, { title: 'robots.spheroBall', brick, left: 0, right: 1, wheel: 4.0, axle: 3.0, action: spheroAction });
 }
 

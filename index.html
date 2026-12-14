@@ -83,17 +83,10 @@
       <p><a href="https://zibrick.com/">About ZiBrick, supported kits and how to connect</a></p>
     </noscript>
     <!-- splash: the logo builds itself while the app loads. Plain HTML/CSS so it shows before
-         the bundle; MainLayout calls window.zibrickSplash.hide() once mounted. The shapes are
-         the header logo's (src/layouts/MainLayout.vue) and the icons' (scripts/make-icons.mjs). -->
+         the bundle; MainLayout calls window.zibrickSplash.hide() once mounted. The logo comes from
+         src/lib/logo.js: node scripts/sync-logo.mjs writes it between the logo markers. -->
     <div id="splash" aria-hidden="true">
-      <svg class="splash-logo" viewBox="10 8 80 86">
-        <rect class="sp b3" x="22" y="51" width="38" height="13" rx="2" />
-        <rect class="sp b2" x="42" y="35" width="38" height="13" rx="2" />
-        <rect class="sp b1" x="20" y="19" width="46" height="13" rx="2" />
-        <rect class="sp s1" x="26" y="13" width="10" height="6" rx="1.5" />
-        <rect class="sp s2" x="44" y="13" width="10" height="6" rx="1.5" />
-        <polygon class="sp tip" points="34,67 62,67 36,90" />
-      </svg>
+      <!-- logo:splash --><svg class="splash-logo" viewBox="13 15 74 74" fill="currentColor" aria-hidden="true"><g class="zl-all"><g transform="translate(7,3.67)"><g class="zl-brick"><rect x="20" y="19" width="46" height="13" rx="2"/><circle cx="26.5" cy="25.5" r="3.6" style="fill:#07070c"/><circle cx="43" cy="25.5" r="3.6" style="fill:#07070c"/><circle cx="59.5" cy="25.5" r="3.6" style="fill:#07070c"/><rect class="zl-s1" x="26" y="13" width="10" height="6" rx="1.5"/><rect class="zl-s2" x="44" y="13" width="10" height="6" rx="1.5"/></g><g class="zl-beam"><rect x="23.83" y="48.17" width="29.5" height="13" rx="6.5"/><circle cx="30.33" cy="54.67" r="3.6" style="fill:#07070c"/><circle cx="46.83" cy="54.67" r="3.6" style="fill:#07070c"/></g><g transform="translate(30.33,54.67) rotate(-45)"><g class="zl-shock"><g style="fill:#07070c;stroke:#07070c" stroke-width="5.2" stroke-linejoin="round"><circle cx="0" cy="0" r="6.2"/><rect x="4" y="-1.5" width="15.8" height="3"/></g><g class="zl-up"><g style="fill:#07070c;stroke:#07070c" stroke-width="5.2" stroke-linejoin="round"><circle cx="41.25" cy="0" r="6.2"/><rect x="19.8" y="-4.8" width="17.45" height="9.6"/><rect x="18.6" y="-5.6" width="2.2" height="11.2"/></g></g><circle cx="0" cy="0" r="6.2"/><rect x="4" y="-1.5" width="15.8" height="3"/><g class="zl-up"><circle cx="41.25" cy="0" r="6.2"/><rect x="19.8" y="-4.8" width="17.45" height="9.6"/><rect x="18.6" y="-5.6" width="2.2" height="11.2"/><circle cx="41.25" cy="0" r="3.1" style="fill:#07070c"/></g><circle cx="0" cy="0" r="3.1" style="fill:#07070c"/></g></g><polygon class="zl-tip" points="29.33,63.67 51.83,63.67 31.33,83.67"/></g></g></svg><!-- /logo -->
       <div class="splash-name">ZIBRICK</div>
     </div>
     <style>
@@ -107,31 +100,28 @@
         transition: opacity 0.35s ease;
       }
       #splash.done { opacity: 0; pointer-events: none; }
-      .splash-logo { width: min(34vw, 34vh, 180px); height: auto; fill: var(--c); overflow: visible; }
-      .sp { transform-box: fill-box; transform-origin: center; opacity: 0; animation: sp-drop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) forwards; }
-      /* stacked bottom-up like real bricks, the studs click on, then the lightning strikes */
-      .b3 { animation-delay: 0.1s; }
-      .b2 { animation-delay: 0.32s; }
-      .b1 { animation-delay: 0.54s; }
-      .s1 { animation: sp-pop 0.25s cubic-bezier(0.3, 1.8, 0.5, 1) 0.78s forwards; }
-      .s2 { animation: sp-pop 0.25s cubic-bezier(0.3, 1.8, 0.5, 1) 0.86s forwards; }
-      .tip { transform-origin: top; animation: sp-strike 0.18s ease-out 1.02s forwards; }
-      .splash-logo { animation: sp-glow 0.6s ease-out 1.15s forwards; }
+      .splash-logo { width: min(34vw, 34vh, 180px); height: auto; fill: var(--c); color: var(--c); overflow: visible; animation: sp-glow 2s both; }
+      /* "landing": the logo falls onto the beam, the shock absorber takes the hit (the rod slides
+         into the cylinder) and springs back twice with the brick, then the lightning strikes (src/lib/logo.js has the parts) */
+      .splash-logo g, .splash-logo path, .splash-logo polygon { transform-box: view-box; }
+      .zl-all { animation: zl-fall 2s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+      .zl-brick { animation: zl-brick 2s both; }
+      .zl-up { animation: zl-up 2s both; }
       .splash-name {
         font: 700 22px Tektur, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0.3em; padding-left: 0.3em;
         color: #f2f2f5; opacity: 0; animation: sp-fade 0.4s ease 1.2s forwards;
       }
-      @keyframes sp-drop { from { opacity: 0; transform: translateY(-140%); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
-      @keyframes sp-pop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }
-      @keyframes sp-strike { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: none; } }
+      @keyframes zl-fall { 0% { transform: translateY(-70px); opacity: 0; } 6% { opacity: 1; } 22%, 100% { transform: none; opacity: 1; } }
+      @keyframes zl-brick { 0%, 22% { transform: none; } 30% { transform: translate(-2.8px, 2.8px); } 40% { transform: translate(1.1px, -1.1px); } 50% { transform: translate(-0.6px, 0.6px); } 58%, 100% { transform: none; } }
+      @keyframes zl-up { 0%, 22% { transform: none; } 30% { transform: translateX(-4px); } 40% { transform: translateX(1.5px); } 50% { transform: translateX(-0.8px); } 58%, 100% { transform: none; } }
       @keyframes sp-glow {
-        0% { filter: drop-shadow(0 0 0 var(--c)); }
-        40% { filter: drop-shadow(0 0 22px var(--c)); }
+        0%, 66% { filter: none; }
+        80% { filter: drop-shadow(0 0 22px var(--c)); }
         100% { filter: drop-shadow(0 0 8px var(--c)); }
       }
       @keyframes sp-fade { to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) {
-        .sp, .splash-name { animation: none; opacity: 1; }
+        .splash-logo *, .splash-name { animation: none !important; opacity: 1; }
         .splash-logo { animation: none; filter: drop-shadow(0 0 8px var(--c)); }
       }
     </style>
@@ -145,7 +135,7 @@
         } catch (e) {}
         var start = Date.now();
         var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var minShow = reduced ? 400 : 1750; // let the animation finish
+        var minShow = reduced ? 400 : 2000; // let the animation finish
         function remove() {
           if (!el.parentNode) return;
           el.classList.add('done');

@@ -6,9 +6,14 @@ import { useDriveStore } from '../stores/drive.js';
 import { useFleetStore } from '../stores/fleet.js';
 import { useLogStore } from '../stores/log.js';
 import { useControlsStore } from '../stores/controls.js';
+import { padMap, readPadState } from '../lib/gamepadMap.js';
 
 // Shared status, readable from any component (e.g. the drive panel).
 export const gamepadName = ref(null);
+// false when the browser doesn't know the pad's layout (Gamepad.mapping isn't "standard")
+export const gamepadStandard = ref(true);
+// the button mapping window is open: the pads don't drive (components/GamepadMapDialog.vue)
+export const gamepadMapping = ref(false);
 export const tiltAvailable = 'DeviceOrientationEvent' in window && navigator.maxTouchPoints > 0;
 const tiltZero = { beta: null, gamma: null };
 
@@ -115,7 +120,7 @@ export function useInputSources() {
   const prevButtons = {}; // gamepad index → buttons pressed last time
   function pollGamepad() {
     raf = requestAnimationFrame(pollGamepad);
-    if (!store.settings.gamepad || controls.active) return;
+    if (!store.settings.gamepad || controls.active || gamepadMapping.value) return;
     const pads = [...(navigator.getGamepads?.() ?? [])].filter((p) => p && p.connected);
     if (!pads.length) {
       if (gamepadName.value) {
@@ -125,6 +130,7 @@ export function useInputSources() {
       return;
     }
     gamepadName.value = pads[0].id;
+    gamepadStandard.value = pads[0].mapping === 'standard';
     // one gamepad drives the target robots; per player, gamepad i drives robot i
     if (!fleet.settings.perPlayer) return readPad(pads[0], null);
     pads.forEach((gp, i) => {
@@ -134,27 +140,16 @@ export function useInputSources() {
   }
   function readPad(gp, slot) {
     const send = (x, y) => (slot ? fleet.inputTo(slot, 'gamepad', x, y) : fleet.input('gamepad', x, y));
-    // left stick, or triggers (RT forward / LT back) + left stick X for car-style driving
-    let x = gp.axes[0] ?? 0;
-    let y = -(gp.axes[1] ?? 0);
-    const rt = gp.buttons[7]?.value ?? 0;
-    const lt = gp.buttons[6]?.value ?? 0;
-    if (rt > 0.05 || lt > 0.05) y = rt - lt;
-    // d-pad
-    if (gp.buttons[12]?.pressed) y = 1;
-    if (gp.buttons[13]?.pressed) y = -1;
-    if (gp.buttons[14]?.pressed) x = -1;
-    if (gp.buttons[15]?.pressed) x = 1;
-    send(Math.abs(x) < 0.08 ? 0 : x, Math.abs(y) < 0.08 ? 0 : y);
-
-    const pressed = gp.buttons.map((b) => b.pressed);
+    // the stick (or the triggers: gas / reverse, and the d-pad), with the user's button mapping
+    const st = readPadState(gp, padMap(store.settings.gamepadMap), store.settings.gamepadStick);
+    send(st.x, st.y);
     const prev = prevButtons[gp.index] ?? [];
-    const edge = (i) => pressed[i] && !prev[i];
-    if (edge(0)) fleet.action(false, slot); // A / Cross
-    if (edge(1)) fleet.action(true, slot); // B / Circle
-    if (edge(3)) (slot ? fleet.drive(slot).stopAll() : fleet.stopAll()); // Y / Triangle
-    if (edge(2)) fleet.runOnTargets((n) => n.playTone(880, 150), slot); // X / Square: horn
-    prevButtons[gp.index] = pressed;
+    const edge = (a) => st.pressed.includes(a) && !prev.includes(a);
+    if (edge('action')) fleet.action(false, slot);
+    if (edge('actionLong')) fleet.action(true, slot);
+    if (edge('stop')) (slot ? fleet.drive(slot).stopAll() : fleet.stopAll());
+    if (edge('horn')) fleet.runOnTargets((n) => n.playTone(880, 150), slot);
+    prevButtons[gp.index] = st.pressed;
   }
 
   // ---------- device tilt: steer by tilting the phone ----------
@@ -191,6 +186,7 @@ export function useInputSources() {
     () => store.settings.gamepad,
     (on) => !on && fleet.release('gamepad'),
   );
+  watch(gamepadMapping, (on) => on && fleet.release('gamepad'));
   // switching per player on or off: what the keys and pads held goes
   watch(() => fleet.settings.perPlayer, () => {
     keys.clear();

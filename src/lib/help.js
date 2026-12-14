@@ -8,7 +8,8 @@ const UDEV = (product, subsystem = 'usb') =>
   subsystem === 'usb'
     ? `echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="0694", ATTRS{idProduct}=="${product}", MODE="0666"' | \\\n  sudo tee /etc/udev/rules.d/70-lego-${product}.rules\nsudo udevadm control --reload-rules`
     : `echo 'KERNEL=="hidraw*", ATTRS{idVendor}=="0694", ATTRS{idProduct}=="${product}", MODE="0666"' | \\\n  sudo tee /etc/udev/rules.d/70-lego-${product}.rules\nsudo udevadm control --reload-rules`;
-const RFCOMM = 'sudo rfcomm bind 0 00:16:53:XX:XX:XX 1\nsudo usermod -aG dialout $USER   # {relogin}';
+// the address starts with the maker's prefix: LEGO 00:16:53, Sphero's RN-42 module 00:06:66
+const RFCOMM = (oui) => `sudo rfcomm bind 0 ${oui}:XX:XX:XX 1\nsudo usermod -aG dialout $USER   # {relogin}`;
 
 // how to switch a Bluetooth LE robot on and make it visible, by model (else by family)
 const WAKE = {
@@ -29,8 +30,9 @@ const WAKE = {
 };
 
 const SERIAL = {
-  nxt: { title: 'Bluetooth', steps: ['help.bt1', 'help.bt2', 'help.btPick'], note: 'help.rfcomm', code: RFCOMM },
-  ev3: { title: 'Bluetooth', steps: ['help.ev3bt1', 'help.ev3bt2', 'help.btPick'], note: 'help.rfcomm', code: RFCOMM },
+  nxt: { title: 'Bluetooth', steps: ['help.bt1', 'help.bt2', 'help.btPick'], note: 'help.rfcomm', code: RFCOMM('00:16:53') },
+  ev3: { title: 'Bluetooth', steps: ['help.ev3bt1', 'help.ev3bt2', 'help.btPick'], note: 'help.rfcomm', code: RFCOMM('00:16:53') },
+  spheroClassic: { title: 'Bluetooth', steps: ['help.sphero2bt1', 'help.sphero2bt2', 'help.btPick'], note: 'help.rfcomm', code: RFCOMM('00:06:66') },
   robotisDream: { title: 'help.cableOrBt', steps: ['help.robotisOn', 'help.robotisUsb', 'help.robotisBt'] },
 };
 
