@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.zibrick",
+      "sha256_cert_fingerprints": [
+        "97:B3:8E:13:E1:60:64:81:6B:C7:DC:15:56:70:DD:5D:C5:02:01:6F:95:ED:22:E7:4A:19:DA:B5:4B:8D:99:6F",
+        "EF:B7:96:ED:14:A1:8D:EF:3A:38:1F:5E:5B:50:55:E3:E6:F5:CA:7A:A0:AC:4F:B5:B0:2E:EF:23:53:B7:0D:66"
+      ]
+    }
+  }
+]

@@ -127,4 +127,6 @@ for (const size of [128, 192, 256, 384, 512]) write(`icon-${size}x${size}.png`, 
 write('icon-maskable-512x512.png', 512, neon(0.65, false));
 for (const size of [120, 152, 167, 180]) write(`apple-icon-${size}x${size}.png`, size, neon(0.76, false));
 for (const size of [16, 32, 96]) write(`favicon-${size}x${size}.png`, size, neon(1.12, true, false));
+// Google Play listing icon: a full square, Play rounds the corners itself (twa/store/)
+writeFileSync(new URL('../twa/store/play-icon-512.png', import.meta.url), png(512, neon(0.76, false)));
 console.log('icons written to public/icons');

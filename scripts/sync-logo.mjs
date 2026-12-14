@@ -10,6 +10,7 @@ const app = new URL('../', import.meta.url);
 const PLACES = {
   splash: { bg: '#07070c', cls: 'splash-logo' }, // app splash and site preloader
   header: { bg: '#0b0b11', cls: 'logo-mark' }, // site header, 28 px
+  intro: { bg: '#07070c', cls: 'intro-mark' }, // site home page: the big logo of the first screen
   og: { bg: '#07070c', fill: '#c6ff3d' }, // link preview cards
 };
 const FILES = [

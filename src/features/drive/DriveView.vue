@@ -252,7 +252,7 @@ import GamepadMapDialog from '../../components/GamepadMapDialog.vue';
 import Joystick from './Joystick.vue';
 import { useVoice } from '@/composables/useVoice.js';
 import MicButton from './MicButton.vue';
-import MotorBar from './MotorBar.vue';
+import MotorBar, { BAR_WIDTH } from './MotorBar.vue';
 import TrackColors from './TrackColors.vue';
 import { useRecorder } from './useRecorder.js';
 import { useRouter } from 'vue-router';
@@ -289,9 +289,13 @@ function toggleRecord() {
     .onOk(() => router.push('/blocks'));
 }
 const robotOptions = computed(() => (locale.value, robotsFor(conn.brick.id).map((value) => ({ value, label: tr(ROBOTS[value].title) }))));
-const joySize = computed(() => Math.min(300, $q.screen.width - 48));
+// room for the motor bars beside the stick (MotorBar: a fixed width, so the stick never moves):
+// a tank has one on each side, a car or a train one; a car's steering bar is above, not beside
+const BAR_SPACE = BAR_WIDTH + 8; // + the row's gutter
+const sideBars = computed(() => (drive.isCar || train.value ? 1 : 2));
+const joySize = computed(() => Math.min(300, $q.screen.width - 48 - sideBars.value * BAR_SPACE));
 // a throttle pill (0.42 × size wide) and a steering pill (size wide) side by side
-const twinSize = computed(() => Math.min(260, Math.round(($q.screen.width - 72) / 1.42)));
+const twinSize = computed(() => Math.min(260, Math.round(($q.screen.width - 72 - sideBars.value * BAR_SPACE) / 1.42)));
 const remote = ref(false);
 const btnSize = computed(() => ($q.screen.xs ? 'md' : 'lg'));
 const portName = (p) => conn.brick.motorPorts[p] ?? '—';
