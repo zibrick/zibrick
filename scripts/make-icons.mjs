@@ -21,23 +21,24 @@ function chunk(type, data) {
   c.writeUInt32BE(crc(td));
   return Buffer.concat([len, td, c]);
 }
-function png(size, pixel) {
+// `sample(u, v)` → [r, g, b, a] at 2×2 points per pixel (supersampling for smooth edges)
+const SS = 2;
+function png(size, sample) {
   const raw = Buffer.alloc(size * (size * 4 + 1));
   for (let y = 0; y < size; y++) {
     raw[y * (size * 4 + 1)] = 0;
     for (let x = 0; x < size; x++) {
-      // 4x supersampling for smooth edges
       let r = 0, g = 0, b = 0, a = 0;
-      for (let sy = 0; sy < 2; sy++)
-        for (let sx = 0; sx < 2; sx++) {
-          const [pr, pg, pb, pa] = pixel((x + (sx + 0.5) / 2) / size, (y + (sy + 0.5) / 2) / size);
+      for (let sy = 0; sy < SS; sy++)
+        for (let sx = 0; sx < SS; sx++) {
+          const [pr, pg, pb, pa] = sample(x * SS + sx, y * SS + sy);
           r += pr * pa; g += pg * pa; b += pb * pa; a += pa;
         }
       const o = y * (size * 4 + 1) + 1 + x * 4;
       raw[o] = a ? r / a : 0;
       raw[o + 1] = a ? g / a : 0;
       raw[o + 2] = a ? b / a : 0;
-      raw[o + 3] = (a / 4) * 255;
+      raw[o + 3] = (a / (SS * SS)) * 255;
     }
   }
   const ihdr = Buffer.alloc(13);
@@ -45,6 +46,25 @@ function png(size, pixel) {
   ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8; ihdr[9] = 6;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+// Exact Euclidean distance transform (Felzenszwalb & Huttenlocher): squared distance in samples
+// from every sample to the nearest one where `on` is set.
+function edt(on, n) {
+  const INF = 1e20, d = new Float64Array(n * n), f = new Float64Array(n), z = new Float64Array(n + 1), v = new Int32Array(n), out = new Float64Array(n);
+  const pass = () => {
+    let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF;
+    for (let q = 1; q < n; q++) {
+      let s;
+      do { const p = v[k]; s = (f[q] + q * q - f[p] - p * p) / (2 * q - 2 * p); } while (s <= z[k] && --k >= 0);
+      k++; v[k] = q; z[k] = s; z[k + 1] = INF;
+    }
+    k = 0;
+    for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; out[q] = (q - v[k]) ** 2 + f[v[k]]; }
+  };
+  for (let x = 0; x < n; x++) { for (let y = 0; y < n; y++) f[y] = on[y * n + x] ? 0 : INF; pass(); for (let y = 0; y < n; y++) d[y * n + x] = out[y]; }
+  for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) f[x] = d[y * n + x]; pass(); for (let x = 0; x < n; x++) d[y * n + x] = out[x]; }
+  return d;
 }
 
 // The logo: the same shapes as the header and the splash (src/lib/logo.js), painted layer by layer.
@@ -97,19 +117,24 @@ function paint(x, y, layers) {
 
 // `mark`: how much of the icon's width the 100-unit box takes (smaller for maskable / Apple,
 // which crop the edges); `grid`: off for favicons, where it is only noise;
-// `rounded`: transparent corners for plain icons, full square for maskable / Apple
-function neon(mark, rounded, grid = true) {
-  return (u, v) => {
+// `rounded`: transparent corners for plain icons, full square for maskable / Apple.
+// The glow is measured from the lime that is really painted (after holes and gaps), so a gap where
+// the absorber crosses the brick glows like any background and doesn't read as a dark shadow.
+function neon(size, mark, rounded, grid = true) {
+  const n = size * SS;
+  const at = (i) => (i + 0.5) / n;
+  const lime = new Uint8Array(n * n);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) lime[y * n + x] = paint(CENTER[0] + (at(x) - 0.5) * 100 / mark, CENTER[1] + (at(y) - 0.5) * 100 / mark, LAYERS)[0] ? 1 : 0;
+  const dist = edt(lime, n);
+  return (x, y) => {
+    const u = at(x), v = at(y);
     if (rounded && !inRRect(u, v, 0, 0, 1, 1, 0.22)) return [0, 0, 0, 0];
+    if (lime[y * n + x]) return [...LIME, 1];
     const g = 1 / 8;
     const onGrid = grid && Math.min(u % g, g - (u % g), v % g, g - (v % g)) < 0.004;
-    let c = onGrid ? GRID : BG;
-    const [lime, dist] = paint(CENTER[0] + (u - 0.5) * 100 / mark, CENTER[1] + (v - 0.5) * 100 / mark, LAYERS);
-    if (lime) return [...LIME, 1];
-    const d = dist * mark / 100;
-    if (d <= 0) return [...c, 1]; // a hole or a gap inside the mark
-    c = mix(c, LIME, 0.5 * Math.exp(-d / 0.025)); // glow
-    return [...c, 1];
+    const d = Math.sqrt(dist[y * n + x]) / n; // in icon widths
+    return [...mix(onGrid ? GRID : BG, LIME, 0.5 * Math.exp(-d / 0.025)), 1]; // glow
   };
 }
 
@@ -122,11 +147,11 @@ const inRRect = (x, y, x0, y0, x1, y1, r) => {
 const mix = (a, b, t) => a.map((c, i) => c + (b[i] - c) * t);
 
 const out = new URL('../public/icons/', import.meta.url);
-const write = (name, size, draw) => writeFileSync(new URL(name, out), png(size, draw));
-for (const size of [128, 192, 256, 384, 512]) write(`icon-${size}x${size}.png`, size, neon(0.8, true));
-write('icon-maskable-512x512.png', 512, neon(0.65, false));
-for (const size of [120, 152, 167, 180]) write(`apple-icon-${size}x${size}.png`, size, neon(0.76, false));
-for (const size of [16, 32, 96]) write(`favicon-${size}x${size}.png`, size, neon(1.12, true, false));
+const write = (name, size, ...opt) => writeFileSync(new URL(name, out), png(size, neon(size, ...opt)));
+for (const size of [128, 192, 256, 384, 512]) write(`icon-${size}x${size}.png`, size, 0.8, true);
+write('icon-maskable-512x512.png', 512, 0.65, false);
+for (const size of [120, 152, 167, 180]) write(`apple-icon-${size}x${size}.png`, size, 0.76, false);
+for (const size of [16, 32, 96]) write(`favicon-${size}x${size}.png`, size, 1.12, true, false);
 // Google Play listing icon: a full square, Play rounds the corners itself (twa/store/)
-writeFileSync(new URL('../twa/store/play-icon-512.png', import.meta.url), png(512, neon(0.76, false)));
+writeFileSync(new URL('../twa/store/play-icon-512.png', import.meta.url), png(512, neon(512, 0.76, false)));
 console.log('icons written to public/icons');
