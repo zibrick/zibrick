@@ -12,6 +12,8 @@
 //   needs                          what the model must be able to do (as in BLOCK_NEEDS)
 //   body?: true                    holds a row of tiles (repeat)
 
+import { isClip } from '@/lib/clip.js';
+
 export const CATS = {
   start: { color: '#8f6d00' },
   move: { color: '#2b6fd8' },
@@ -94,6 +96,12 @@ export const TILES = {
     params: [{ key: 'n', kind: 'sound', def: 1, min: 1, max: 8 }],
     blocks: (t) => ({ type: 'nxt_play_sound', inputs: { N: num(t.n) } }),
   },
+  // a sound the child recorded on the phone (kept in the tile as a data: URL), played by the phone
+  voice: {
+    icon: 'mic', cat: 'sound', needs: 'phone',
+    params: [{ key: 'clip', kind: 'clip', def: '' }],
+    blocks: (t) => ({ type: 'nxt_play_clip', ...(isClip(t.clip) ? { data: t.clip } : {}) }),
+  },
   repeat: {
     icon: 'repeat', cat: 'loop', body: true,
     params: [{ key: 'n', kind: 'count', def: 2, min: 2, max: 10 }],
@@ -111,7 +119,8 @@ export const tilesFor = (canProgram) => Object.keys(TILES).filter((id) => canPro
 // a tile type from a file or a link: only our own tiles ("constructor" is not one)
 const tileDef = (type) => (typeof type === 'string' && Object.hasOwn(TILES, type) ? TILES[type] : null);
 const validTiles = (list) =>
-  Array.isArray(list) && list.every((t) => t && typeof t === 'object' && tileDef(t.type) && (t.body === undefined || validTiles(t.body)));
+  Array.isArray(list) &&
+  list.every((t) => t && typeof t === 'object' && tileDef(t.type) && (t.clip === undefined || t.clip === '' || isClip(t.clip)) && (t.body === undefined || validTiles(t.body)));
 
 let nextId = 1;
 const newId = () => `t${Date.now().toString(36)}${(nextId++).toString(36)}`;
@@ -211,6 +220,8 @@ function blockToTile(b) {
       return t('note', { note: f.NOTE });
     case 'nxt_play_sound':
       return t('sound', { n: numOf(i.N) });
+    case 'nxt_play_clip':
+      return t('voice', { clip: isClip(b.data) ? b.data : '' });
     case 'controls_repeat_ext': {
       const body = rowFrom(i.DO?.block);
       return body && t('repeat', { n: numOf(i.TIMES), body });

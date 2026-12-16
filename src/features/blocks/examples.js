@@ -2,6 +2,7 @@
 // Each entry is a function so texts inside the blocks follow the current language.
 // Sensor blocks leave PORT out: the block's default is the usual port on the selected model.
 import { t } from '@/i18n/index.js';
+import { makeTile, tilesProject } from './tiles.js';
 
 const num = (v) => ({ shadow: { type: 'math_number', fields: { NUM: v } } });
 const txt = (v) => ({ shadow: { type: 'text', fields: { TEXT: v } } });
@@ -99,4 +100,24 @@ export const EXAMPLES = {
       B('nxt_action', { LONG: 'false' }),
     ),
   ),
+
 };
+
+// ---- picture-tile examples: open in the tile editor (and as blocks too)
+// T('forward', { secs: 2 }) — a tile with its settings; sensor ports follow the model (ctx.usualPort)
+const tilesExample = (...rows) => (ctx = {}) => {
+  const T = (type, set = {}, body) => ({ ...makeTile(type, ctx), ...set, ...(body ? { body } : {}) });
+  return tilesProject({ rows: rows.map((row) => row(T)) });
+};
+
+export const TILE_EXAMPLES = {
+  tSquare: tilesExample((T) => [T('repeat', { n: 4 }, [T('forward'), T('right')]), T('note', { note: 'C5' })]),
+  tThereBack: tilesExample((T) => [T('forward', { secs: 2 }), T('note', { note: 'G4' }), T('back', { secs: 2 }), T('note', { note: 'C5' })]),
+  tDance: tilesExample((T) => [T('repeat', { n: 2 }, [T('left'), T('right')]), T('note', { note: 'C4' }), T('note', { note: 'E4' }), T('note', { note: 'G4' })]),
+  tTrain: tilesExample((T) => [T('forward', { secs: 3 }), T('wait', { secs: 3 }), T('forward', { secs: 3 }), T('wait', { secs: 3 }), T('back', { secs: 5, speed: 3 })]),
+  tGuard: tilesExample((T) => [T('forever', {}, [T('near'), T('note', { note: 'A4' }), T('note', { note: 'A4' }), T('back')])]),
+  tButton: tilesExample((T) => [T('touch'), T('forward', { secs: 2 }), T('back', { secs: 2 })]),
+  tGreen: tilesExample((T) => [T('color', { color: 3 }), T('forward', { secs: 3, speed: 3 }), T('note', { note: 'C5' })]),
+};
+// these repeat a block example: shown only in the tile editor
+export const TILE_ONLY = ['tSquare', 'tDance'];

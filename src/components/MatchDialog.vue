@@ -26,7 +26,7 @@
           <div class="text-caption text-grey q-mt-sm">{{ $t('match.keys') }}</div>
 
           <div v-if="match.phase === 'idle' || match.phase === 'over'" class="column items-center q-mt-lg q-gutter-sm">
-            <q-btn-toggle v-model="match.settings.duration" :options="durations" unelevated toggle-color="primary" no-caps />
+            <q-btn-toggle v-model="match.settings.duration" :options="durations" unelevated toggle-color="primary" no-caps class="durations" />
             <q-toggle v-model="match.settings.countdown" :label="$t('match.countdown')" />
             <q-toggle v-model="match.settings.lockOutside" :label="$t('match.lockOutside')">
               <q-tooltip>{{ $t('match.lockOutsideHint') }}</q-tooltip>
@@ -104,6 +104,12 @@ function onKey(e) {
 </script>
 
 <style scoped>
+/* six round lengths: wrap on a phone instead of running off the screen */
+.durations {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
 .match:focus {
   outline: none;
 }

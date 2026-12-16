@@ -89,6 +89,7 @@ export const CONTRACT = {
   turn: [],
   remote: [],
   imu: [],
+  phone: [],
 };
 
 export const BRICKS = {};
@@ -113,7 +114,9 @@ export function registerBrick(id, def) {
   // 'remote': a program running in the app can read "My remote" (its tab needs motors; programs
   // that run on the hub itself can't see it)
   const remote = (list) => (list.includes('motors') && !list.includes('hubPrograms') ? [...list, 'remote'] : list);
-  BRICKS[id].features = new Set(remote(turn([...BRICKS[id].features])));
+  // 'phone': the program runs in the app, so it can use the phone itself (play a recorded sound)
+  const phone = (list) => (!list.includes('hubPrograms') ? [...list, 'phone'] : list);
+  BRICKS[id].features = new Set(phone(remote(turn([...BRICKS[id].features]))));
   if (def.programFeatures) BRICKS[id].programFeatures = turn(def.programFeatures);
 }
 

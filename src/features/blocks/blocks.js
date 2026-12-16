@@ -13,6 +13,7 @@ import { javascriptGenerator, Order } from 'blockly/javascript';
 // created; the messages live in src/i18n/<lang>/blockly.js.
 // Call applyBlocklyLocale() before creating a workspace.
 import { LANGUAGES } from '@/i18n/index.js';
+import { isClip } from '@/lib/clip.js';
 
 export async function applyBlocklyLocale(code, { icons = false } = {}) {
   const lang = LANGUAGES[code] ?? LANGUAGES.en;
@@ -364,6 +365,12 @@ const BLOCKS = [
     args0: [num('N')],
     previousStatement: null, nextStatement: null, colour: COLORS.sound, inputsInline: true,
   },
+  // a recorded sound: the audio lives in the block's `data` (made by the "my sound" tile)
+  {
+    type: 'nxt_play_clip',
+    message0: '%{BKY_NXT_PLAY_CLIP}',
+    previousStatement: null, nextStatement: null, colour: COLORS.sound,
+  },
   {
     type: 'nxt_sound_file',
     message0: '%{BKY_NXT_SOUND_FILE}',
@@ -487,6 +494,7 @@ const GENERATORS = {
   nxt_note: (b) => `await api.note(${str(f(b, 'NOTE'))}, ${val(b, 'MS', '300')});\n`,
   nxt_tone: (b) => `await api.tone(${val(b, 'HZ', '440')}, ${val(b, 'MS', '300')});\n`,
   nxt_play_sound: (b) => `await api.playSound(${val(b, 'N', '1')});\n`,
+  nxt_play_clip: (b) => (isClip(b.data) ? `await api.playClip(${str(b.data)});\n` : ''),
   nxt_sound_file: (b) => `await api.soundFile(${str(f(b, 'FILE'))});\n`,
 
   nxt_say: (b) => `await api.say(${val(b, 'TEXT', "''")});\n`,

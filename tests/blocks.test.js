@@ -2,12 +2,13 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { Blockly, compile, applyBlocklyLocale, setRemoteParams } from '../src/features/blocks/blocks.js';
 import { toolbox } from '../src/features/blocks/toolbox.js';
-import { EXAMPLES } from '../src/features/blocks/examples.js';
+import { EXAMPLES, TILE_EXAMPLES } from '../src/features/blocks/examples.js';
+import { projectToTiles } from '../src/features/blocks/tiles.js';
 
 describe('block programs', () => {
   beforeAll(() => applyBlocklyLocale('en'));
 
-  for (const [name, make] of Object.entries(EXAMPLES)) {
+  for (const [name, make] of [...Object.entries(EXAMPLES), ...Object.entries(TILE_EXAMPLES)]) {
     it(`compiles example "${name}" into valid async JS`, () => {
       const ws = new Blockly.Workspace();
       Blockly.serialization.workspaces.load(make(), ws);
@@ -16,6 +17,15 @@ describe('block programs', () => {
       const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
       expect(() => new AsyncFunction('api', code)).not.toThrow();
       ws.dispose();
+    });
+  }
+
+  for (const [name, make] of Object.entries(TILE_EXAMPLES)) {
+    it(`tile example "${name}" opens in the tile editor, sensor ports follow the model`, () => {
+      const tiles = projectToTiles(make({ usualPort: (p) => p + 10 }));
+      expect(tiles?.rows.length).toBeGreaterThan(0);
+      const flat = (l) => l.flatMap((x) => [x, ...flat(x.body ?? [])]);
+      for (const tile of flat(tiles.rows.flat())) if ('port' in tile) expect(tile.port).toBeGreaterThanOrEqual(10);
     });
   }
 

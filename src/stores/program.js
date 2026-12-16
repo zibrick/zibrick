@@ -17,6 +17,7 @@ import { useMatchStore } from './match.js';
 import { useControlsStore } from './controls.js';
 import { useFleetStore } from './fleet.js';
 import { irButtonsOf } from '@/lib/irbeacon.js';
+import { isClip } from '@/lib/clip.js';
 
 class StopError extends Error {}
 
@@ -46,6 +47,7 @@ export const useProgramStore = defineStore('program', () => {
   }
   // projects: { [name]: blocklyJson }, current: name
   const projects = persistedRef('projects', {});
+  let clip = null; // the recorded sound playing now (stop() silences it)
   const current = persistedRef('project.current', t('blocks.defaultProject'));
 
   let ctx = null;
@@ -297,6 +299,21 @@ export const useProgramStore = defineStore('program', () => {
         await nxt()?.playSound(clamp(n, 1, nxt()?.soundCount ?? 1));
         await wait(0.3);
       },
+      // a sound recorded in the "my sound" tile, played by the phone
+      async playClip(url) {
+        check();
+        if (!isClip(url)) return;
+        const a = new Audio(url);
+        clip = a;
+        await new Promise((r) => {
+          a.onended = r;
+          a.onerror = r;
+          a.play().catch(r);
+          setTimeout(r, 20000);
+        });
+        if (clip === a) clip = null;
+        check();
+      },
       async soundFile(name) {
         check();
         await files.playSound(name);
@@ -455,6 +472,8 @@ export const useProgramStore = defineStore('program', () => {
   function stop() {
     if (ctx) ctx.aborted = true;
     if ('speechSynthesis' in window) speechSynthesis.cancel();
+    clip?.pause();
+    clip = null;
   }
 
   /** What the MicroPython compiler needs on models that run programs on the hub, else null. */

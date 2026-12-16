@@ -107,3 +107,38 @@ describe('tile drag and drop', async () => {
     expect(holds(loop, row)).toBe(false);
   });
 });
+
+describe('"my sound" tile', () => {
+  const url = 'data:audio/webm;codecs=opus;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYEC';
+
+  it('accepts only audio data: URLs', async () => {
+    const { isClip } = await import('../src/lib/clip.js');
+    expect(isClip(url)).toBe(true);
+    expect(isClip('data:text/html;base64,PGI+')).toBe(false);
+    expect(isClip("data:audio/webm;base64,AA');alert(1)//")).toBe(false);
+    expect(isClip('https://example.com/a.mp3')).toBe(false);
+  });
+
+  it('keeps the recording through blocks and back, and plays it on the phone', () => {
+    const tile = makeTile('voice');
+    tile.clip = url;
+    const json = tilesProject({ rows: [[tile]] });
+    const back = projectToTiles({ blocks: json.blocks });
+    expect(back.rows[0][0]).toMatchObject({ type: 'voice', clip: url });
+    applyBlocklyLocale('en');
+    const ws = new Blockly.Workspace();
+    Blockly.serialization.workspaces.load(json, ws);
+    expect(compile(ws)).toContain(`api.playClip('${url}')`);
+    ws.dispose();
+  });
+
+  it('drops a clip that is not audio', () => {
+    expect(projectToTiles({ tiles: { rows: [[{ id: 'a', type: 'voice', clip: 'data:text/html;base64,PGI+' }]] } })).toBeNull();
+    const json = tilesProject({ rows: [[{ ...makeTile('voice'), clip: 'javascript:alert(1)' }]] });
+    expect(JSON.stringify(json.blocks)).not.toContain('javascript');
+  });
+
+  it('is offered only where programs run in the app', () => {
+    for (const b of Object.values(BRICKS)) expect(brickHas(b, 'phone'), b.id).toBe(!brickHas(b, 'hubPrograms'));
+  });
+});

@@ -3,15 +3,15 @@
 
 // every word form a child may say; matched as whole words, the last command in a phrase wins
 const WORDS = {
-  forward: ['вперёд', 'вперед', 'прямо', 'едь', 'поехали', 'forward', 'go', 'ahead', 'straight', 'pirmyn', 'važiuok', 'tiesiai', 'varom'],
-  back: ['назад', 'обратно', 'back', 'backward', 'backwards', 'reverse', 'atgal'],
-  left: ['налево', 'влево', 'лево', 'left', 'kairėn', 'kairę', 'kairė', 'kairen'],
-  right: ['направо', 'вправо', 'право', 'right', 'dešinėn', 'dešinę', 'dešinė', 'desinen'],
-  stop: ['стоп', 'стой', 'стоять', 'хватит', 'тормоз', 'stop', 'halt', 'wait', 'brake', 'sustok', 'stok', 'stabdyk', 'gana'],
-  horn: ['гудок', 'гуди', 'бибика', 'би-би', 'бип', 'сигнал', 'horn', 'beep', 'honk', 'pyptelk', 'pypt', 'signalas', 'bip'],
-  action: ['действие', 'огонь', 'action', 'fire', 'veiksmas', 'ugnis', 'šauk'],
-  faster: ['быстрее', 'быстро', 'faster', 'fast', 'greičiau', 'greitai'],
-  slower: ['медленнее', 'медленно', 'тише', 'slower', 'slow', 'lėčiau', 'lėtai'],
+  forward: ['вперёд', 'вперед', 'прямо', 'едь', 'поехали', 'forward', 'go', 'ahead', 'straight', 'pirmyn', 'važiuok', 'tiesiai', 'varom', 'їдь', 'поїхали', 'naprzód', 'przód', 'przodu', 'prosto', 'jedź', 'vorwärts', 'vorwarts', 'geradeaus', 'fahr', 'los', 'adelante', 'avanza', 'avanzar', 'recto'],
+  back: ['назад', 'обратно', 'back', 'backward', 'backwards', 'reverse', 'atgal', 'tyłu', 'tył', 'wstecz', 'cofnij', 'zurück', 'rückwärts', 'atrás', 'atras', 'retrocede'],
+  left: ['налево', 'влево', 'лево', 'left', 'kairėn', 'kairę', 'kairė', 'kairen', 'ліворуч', 'вліво', 'наліво', 'lewo', 'links', 'izquierda'],
+  right: ['направо', 'вправо', 'право', 'right', 'dešinėn', 'dešinę', 'dešinė', 'desinen', 'праворуч', 'prawo', 'rechts', 'derecha'],
+  stop: ['стоп', 'стой', 'стоять', 'хватит', 'тормоз', 'stop', 'halt', 'wait', 'brake', 'sustok', 'stok', 'stabdyk', 'gana', 'стій', 'досить', 'гальмуй', 'stój', 'hamuj', 'dość', 'stopp', 'anhalten', 'bremsen', 'alto', 'para', 'detente', 'frena', 'parar'],
+  horn: ['гудок', 'гуди', 'бибика', 'би-би', 'бип', 'сигнал', 'horn', 'beep', 'honk', 'pyptelk', 'pypt', 'signalas', 'bip', 'біп', 'klakson', 'trąb', 'hupe', 'hupen', 'tröt', 'bocina', 'claxon', 'pita'],
+  action: ['действие', 'огонь', 'action', 'fire', 'veiksmas', 'ugnis', 'šauk', 'дія', 'вогонь', 'akcja', 'ogień', 'ognia', 'aktion', 'feuer', 'acción', 'accion', 'fuego', 'dispara'],
+  faster: ['быстрее', 'быстро', 'faster', 'fast', 'greičiau', 'greitai', 'швидше', 'швидко', 'szybciej', 'szybko', 'schneller', 'schnell', 'rápido', 'rapido'],
+  slower: ['медленнее', 'медленно', 'тише', 'slower', 'slow', 'lėčiau', 'lėtai', 'повільніше', 'повільно', 'wolniej', 'wolno', 'langsamer', 'langsam', 'lento', 'despacio'],
 };
 const LOOKUP = new Map(Object.entries(WORDS).flatMap(([cmd, ws]) => ws.map((w) => [w, cmd])));
 

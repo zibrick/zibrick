@@ -41,6 +41,7 @@ export default {
   NXT_NOTE: '🎵 %1 ⏱️ %2',
   NXT_TONE: '🎵 %1 Hz ⏱️ %2',
   NXT_PLAY_SOUND: '🔊 %1',
+  NXT_PLAY_CLIP: '🎤',
   NXT_SOUND_FILE: '🔊 %1',
   NXT_SAY: '💬 %1',
   NXT_PRINT: '🖥️ %1',

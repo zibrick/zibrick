@@ -199,7 +199,7 @@
                   <q-tooltip>{{ $t('legoRemote.disconnect') }}</q-tooltip>
                 </q-btn>
               </template>
-              <q-btn v-else outline dense no-caps icon="bluetooth" :loading="legoRemote.state.connecting" :label="$t('legoRemote.connect')" @click="legoRemote.connect()" />
+              <q-btn v-else outline dense no-caps no-wrap class="col-auto" icon="bluetooth" :loading="legoRemote.state.connecting" :label="$t('legoRemote.connect')" @click="legoRemote.connect()" />
             </div>
             <div v-if="legoRemote.state.error" class="text-caption text-negative">{{ legoRemote.state.error }}</div>
             <template v-if="legoRemote.state.connected">

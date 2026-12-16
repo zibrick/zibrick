@@ -15,7 +15,7 @@ export const BLOCK_NEEDS = {
   nxt_touch: 'sensor:touch', nxt_distance: 'sensor:ultrasonic', nxt_gyro: 'sensor:gyro', nxt_infrared: 'sensor:infrared', nxt_beacon: 'sensor:irBeacon', nxt_beacon_seen: 'sensor:irBeacon', nxt_ir_button: 'sensor:irRemote', nxt_light: 'sensor:lightActive', nxt_on_line: 'sensor:lightActive',
   nxt_sound_level: 'sensor:soundDb', nxt_color_is: 'sensor:colorFull',
   nxt_battery: 'battery',
-  nxt_tone: 'tone', nxt_note: 'tone', nxt_sound_file: 'soundFiles', nxt_play_sound: 'sounds',
+  nxt_tone: 'tone', nxt_note: 'tone', nxt_sound_file: 'soundFiles', nxt_play_sound: 'sounds', nxt_play_clip: 'phone',
   nxt_mail_send: 'mailbox', nxt_mail_read: 'mailbox',
 };
 

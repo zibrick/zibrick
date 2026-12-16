@@ -63,12 +63,14 @@
           <div class="text-subtitle1">{{ conn.device?.name ?? tr(conn.brick.title) }}</div>
           <div class="text-caption text-grey">
             <template v-if="!conn.connected">{{ $t('common.notConnected') }}</template>
-            <template v-else-if="conn.can('battery|batteryPct')">{{ $t('brick.battery') }} {{ conn.battery?.short ?? '—' }}</template>
+            <template v-else-if="conn.can('battery|batteryPct')">{{ $t('brick.battery') }} <span class="no-wrap">{{ conn.battery?.short ?? '—' }}</span></template>
             <span v-if="lowBattery" class="text-negative text-weight-bold"> · {{ $t('test.lowBattery') }}</span>
           </div>
         </div>
         <q-space />
-        <q-btn v-if="conn.can('tone|sounds')" outline no-caps icon="volume_up" :label="$t('test.beep')" :disable="!conn.connected" @click="beep" />
+        <q-btn v-if="conn.can('tone|sounds')" outline no-caps no-wrap icon="volume_up" :round="$q.screen.xs" :label="$q.screen.xs ? undefined : $t('test.beep')" :aria-label="$t('test.beep')" :disable="!conn.connected" @click="beep">
+          <q-tooltip v-if="$q.screen.xs">{{ $t('test.beep') }}</q-tooltip>
+        </q-btn>
         <q-btn flat no-caps icon="cable" :round="$q.screen.xs" :label="$q.screen.xs ? undefined : $t('wiring.open')" @click="wizard.show()">
           <q-tooltip v-if="$q.screen.xs">{{ $t('wiring.open') }}</q-tooltip>
         </q-btn>
@@ -82,14 +84,14 @@
     <div v-if="conn.can('sensors')" class="row q-col-gutter-sm">
       <div v-for="p in sensors.settings.ports.length" :key="p" class="col-6 col-md-3">
         <q-card flat bordered class="full-height" :class="{ ok: checks[p - 1] }">
-          <q-card-section>
+          <q-card-section :class="{ 'q-pa-sm': $q.screen.xs }">
             <div class="row items-center no-wrap">
               <div class="port-badge">{{ portName(conn.brick, p - 1) }}</div>
-              <div class="q-ml-sm ellipsis">{{ sensorName(p - 1) }}</div>
+              <div class="q-ml-sm ellipsis" :class="{ 'text-body2': $q.screen.xs }" :title="sensorName(p - 1)">{{ sensorName(p - 1) }}</div>
               <q-space />
-              <q-icon :name="checks[p - 1] ? 'check_circle' : 'radio_button_unchecked'" :color="checks[p - 1] ? 'positive' : 'grey'" size="md" />
+              <q-icon :name="checks[p - 1] ? 'check_circle' : 'radio_button_unchecked'" :color="checks[p - 1] ? 'positive' : 'grey'" :size="$q.screen.xs ? 'sm' : 'md'" class="q-ml-xs" />
             </div>
-            <div class="text-h4 q-my-sm value">{{ sensors.values[p - 1]?.display ?? '—' }}</div>
+            <div class="q-my-sm value" :class="valueSize(sensors.values[p - 1]?.display)">{{ sensors.values[p - 1]?.display ?? '—' }}</div>
             <div class="text-caption">{{ checks[p - 1] ? $t('test.sensorOk') : instruction(p - 1) }}</div>
           </q-card-section>
         </q-card>
@@ -102,6 +104,7 @@
 <script setup>
 import { reactive, computed, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useQuasar } from 'quasar';
 import { useConnectionStore } from '@/stores/connection.js';
 import { beep as beepOnce } from '@/lib/robots.js';
 import { tr } from '@/i18n/index.js';
@@ -114,6 +117,7 @@ import { useWiringWizard } from '@/composables/useWiringWizard.js';
 import { useSensorChecks } from '@/composables/useSensorChecks.js';
 
 const { t, locale } = useI18n();
+const $q = useQuasar();
 const conn = useConnectionStore();
 const motors = useMotorsStore();
 const sensors = useSensorsStore();
@@ -180,6 +184,13 @@ function resetAll() {
   moved.splice(0);
   reset();
 }
+
+// the big reading shrinks for long words on a phone (two cards in a row)
+function valueSize(text) {
+  const n = String(text ?? '—').length;
+  if (!$q.screen.xs) return n > 10 ? 'text-h5' : 'text-h4';
+  return n > 7 ? 'text-h6' : n > 5 ? 'text-h5' : 'text-h4';
+}
 </script>
 
 <style scoped>
@@ -203,7 +214,9 @@ function resetAll() {
   -webkit-user-select: none;
 }
 .value {
-  word-break: break-word;
+  /* a long word ("atleista", "отпущено") gets a smaller font, never a break inside the word */
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .ok {
   border-color: var(--q-positive);

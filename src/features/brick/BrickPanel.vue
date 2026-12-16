@@ -23,7 +23,7 @@
           </q-markup-table>
         </q-card-section>
         <q-card-section v-if="conn.can('rename')" class="row q-gutter-sm items-center">
-          <q-input v-model="newName" dense outlined :label="$t('brick.newName', { n: conn.brick.nameMax ?? 15 })" :maxlength="2 * (conn.brick.nameMax ?? 15)" :hint="finalName && finalName !== newName.trim() ? $t('brick.nameAs', { name: finalName }) : undefined" class="col" />
+          <q-input v-model="newName" dense outlined :label="$t('brick.newName')" :maxlength="2 * (conn.brick.nameMax ?? 15)" :hint="finalName && finalName !== newName.trim() ? $t('brick.nameAs', { name: finalName }) : $t('brick.nameLimit', { n: conn.brick.nameMax ?? 15 })" class="col" />
           <q-btn color="primary" :label="$t('brick.rename')" :disable="!conn.connected || !finalName" @click="rename" />
         </q-card-section>
       </q-card>

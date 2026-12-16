@@ -107,7 +107,8 @@ export default {
     "model": "Model",
     "name": "Name",
     "nameAs": "The brick will be named “{name}”: it only knows Latin letters",
-    "newName": "New name (up to {n} characters)",
+    "nameLimit": "Up to {n} characters",
+    "newName": "New name",
     "packets": "Packet log",
     "packetsHint": "What goes to the robot (→) and comes back (←). Copy it and send it to the developers if something does not work.",
     "protocol": "Protocol",
@@ -351,7 +352,14 @@ export default {
     "line": "Line following (light sensor)",
     "ouch": "Ouch!",
     "square": "Square",
-    "squareSay": "Driving a square"
+    "squareSay": "Driving a square",
+    "tButton": "Go on a button press (touch sensor)",
+    "tDance": "Dance",
+    "tGreen": "Go on green (colour sensor)",
+    "tGuard": "Guard (distance sensor)",
+    "tSquare": "Square",
+    "tThereBack": "There and back",
+    "tTrain": "Train with stations"
   },
   "files": {
     "bytes": "{v} B",
@@ -551,7 +559,7 @@ export default {
   "mailbox": {
     "box": "Box",
     "boxN": "box {n}",
-    "message": "Message (up to 58 characters)",
+    "message": "Message",
     "nothing": "Nothing yet",
     "poll": "Poll",
     "receiveHint": "The program puts replies into boxes 11–20 (NXC <code>SendResponseString</code>); they are fetched from here by polling.",
@@ -903,6 +911,8 @@ export default {
     "addHere": "Put a tile here",
     "deleteRow": "Delete the row",
     "emptyLoop": "The repeat tile is empty: put tiles inside it (where it blinks)",
+    "listen": "Listen",
+    "micError": "No microphone: {msg}",
     "mode": "Tiles",
     "modeCaption": "For those who can’t read yet: a program of big pictures",
     "modeHint": "Tiles: big pictures in a row, for the youngest",
@@ -912,7 +922,24 @@ export default {
     "notTiles": "This program is made of blocks that have no tiles. Open it in the block editor or start a new one.",
     "noteNames": "C D E F G A B C",
     "openInBlocks": "Open in blocks",
+    "record": "Record (up to 5 s)",
+    "say": {
+      "ccw": "counterclockwise",
+      "cw": "clockwise",
+      "motor": "motor {p}",
+      "port": "port {p}",
+      "secs": "{n} second | {n} seconds",
+      "sound": "sound {n}",
+      "speed1": "slowly",
+      "speed2": "fast",
+      "speed3": "very fast",
+      "times": "{n} time | {n} times",
+      "turns": "{n} wheel turn | {n} wheel turns",
+      "voiceOff": "Tiles speak: off",
+      "voiceOn": "Tiles speak: on"
+    },
     "startRow": "Start of the row",
+    "stopRec": "Stop recording",
     "t": {
       "action": "Action",
       "back": "Back",
@@ -928,6 +955,7 @@ export default {
       "sound": "Play a sound",
       "stop": "Stop",
       "touch": "Wait for a press",
+      "voice": "My sound",
       "wait": "Wait"
     }
   },
@@ -975,6 +1003,23 @@ export default {
     "slow": "Slow down",
     "steam": "Steam sound",
     "stop": "Stop"
+  },
+  "translate": {
+    "base": "Translate from",
+    "continue": "Download to continue translating",
+    "coverage": "{n} of {total} texts",
+    "download": "Download file",
+    "error": "Not loaded: {msg}",
+    "load": "Load translation",
+    "loaded": "{name}: {n} of {total} texts",
+    "removeConfirm": "Remove the translation \"{name}\"?",
+    "share": "Want your translation built into ZiBrick? Send the file:",
+    "step1": "Download the file with all the texts.",
+    "step2": "Translate the texts in any text editor. Keep the keys, the words in {'{'}curly brackets{'}'} and the {'|'} signs.",
+    "step3": "Set \"lang\" (de, uk, pt-BR…) and \"name\" at the top, then load the file. Untranslated texts stay in English.",
+    "title": "My translation",
+    "tooBig": "the file is too big",
+    "use": "Use"
   },
   "wiring": {
     "attachment": "Attachment",

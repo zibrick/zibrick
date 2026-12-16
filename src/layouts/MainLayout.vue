@@ -105,6 +105,10 @@
                 <q-item-section avatar><q-icon :name="$i18n.locale === code ? 'radio_button_checked' : 'radio_button_unchecked'" size="xs" /></q-item-section>
                 <q-item-section>{{ l.name }}</q-item-section>
               </q-item>
+              <q-item clickable dense @click="translating = true">
+                <q-item-section avatar><q-icon name="translate" size="xs" /></q-item-section>
+                <q-item-section>{{ $t('translate.title') }}</q-item-section>
+              </q-item>
               <q-separator />
               <q-item-label caption class="q-px-md q-py-sm text-grey">ZiBrick {{ version }}</q-item-label>
             </q-list>
@@ -164,6 +168,7 @@
     </q-page-container>
 
     <HelpDialog v-model="help" />
+    <TranslationDialog v-model="translating" />
     <BatteryDialog v-model="batteryOpen" />
     <MatchDialog v-model="matchOpen" />
     <ProfilesDialog v-if="profiles.available" v-model="profilesOpen" />
@@ -174,6 +179,7 @@
 </template>
 
 <script setup>
+import { listenIncoming } from '@/lib/incoming.js';
 import { ref, computed, watch, onMounted } from 'vue';
 import { LOGO_VIEWBOX, logoMarkup as logo } from '@/lib/logo.js';
 // holes and gaps in the header colour
@@ -200,6 +206,7 @@ import ConnectButton from '@/components/ConnectButton.vue';
 import RobotChips from '@/components/RobotChips.vue';
 import { useFleetStore } from '@/stores/fleet.js';
 import HelpDialog from '@/components/HelpDialog.vue';
+import TranslationDialog from '@/components/TranslationDialog.vue';
 import MatchDialog from '@/components/MatchDialog.vue';
 import ProfilesDialog from '@/components/ProfilesDialog.vue';
 import { useProfilesStore } from '@/stores/profiles.js';
@@ -272,6 +279,17 @@ router.isReady().then(() =>
     { immediate: true },
   ),
 );
+// programs from outside: Android's "Share → ZiBrick", a file opened with the installed app (lib/incoming.js)
+router.isReady().then(() =>
+  listenIncoming({
+    openTab: () => visibleFeatures.value.some((f) => f.id === 'blocks') && router.push('/blocks'),
+    onShareCode: (code) => {
+      sessionStorage.setItem('webnxt.pendingShare', code);
+      window.dispatchEvent(new Event('zibrick-share'));
+      if (visibleFeatures.value.some((f) => f.id === 'blocks')) router.push('/blocks');
+    },
+  }),
+);
 // zibrick.app/#/drive?sim=ev3 — the same with that model (kit pages of the site)
 router.isReady().then(async () => {
   if (!('sim' in route.query)) return;
@@ -295,6 +313,7 @@ const moreOpen = ref(false);
 const chromeHeight = computed(() => (mobile.value ? 50 + 58 + ($q.screen.xs ? 16 : 32) : 50 + 36 + 32));
 
 const help = ref(!ui.helpShown);
+const translating = ref(false);
 watch(help, (v) => !v && (ui.helpShown = true));
 
 
@@ -321,6 +340,7 @@ const appCommands = computed(() => {
     { id: 'wiring', title: tr('wiring.open'), icon: 'cable', group: g, run: () => wizard.show() },
     ...(canVibrate.value ? [{ id: 'vibration', title: tr('app.vibration'), icon: 'vibration', group: g, keywords: 'haptic вибро', run: toggleHaptics }] : []),
     { id: 'dark', title: $q.dark.isActive ? tr('app.lightTheme') : tr('app.darkTheme'), icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', group: g, run: toggleDark },
+    { id: 'translate', title: tr('translate.title'), icon: 'translate', group: g, keywords: 'translation language перевод язык', run: () => (translating.value = true) },
     { id: 'discussions', title: tr('app.discussions'), icon: 'forum', group: g, run: () => window.open(DISCUSSIONS_URL, '_blank') },
     { id: 'report', title: tr('app.report'), icon: 'bug_report', group: g, run: () => window.open(ISSUES_URL, '_blank') },
   ];
@@ -349,7 +369,9 @@ const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platf
   min-height: 56px;
 }
 .bottom-nav .nav-tab .q-tab__label {
-  font-size: 11px;
+  /* five tabs on a 360 px phone: "Программы", "Vairavimas" must fit without letter spacing; smaller on 320 px */
+  font-size: min(11px, 3.1vw);
+  letter-spacing: 0;
   line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;

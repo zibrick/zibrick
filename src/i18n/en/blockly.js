@@ -78,6 +78,7 @@ export default {
   NXT_SAY: "💬 say %1",
   NXT_SAY_TOOLTIP: "The computer speaks the text aloud and shows it on screen",
   NXT_SHORT: "💥 short",
+  NXT_PLAY_CLIP: "🎤 my sound",
   NXT_PLAY_SOUND: "🔊 play sound №%1",
   NXT_SOUND_FILE: "🔊 play file %1",
   NXT_SOUND_LEVEL: "🎤 loudness (%%) port %1",

@@ -47,7 +47,7 @@ Questions, ideas and "it works with my robot" go to [Discussions](https://github
 - Motors, sensors (charts over time, CSV), sound (piano, melodies), files and programs on the brick, messages (NXT).
 - A **simulator** for every kit, so you can try everything without a robot.
 - **Profiles**: separate programs and settings per kit, child or class; save a profile to a file.
-- English, Russian and Lithuanian; phone, tablet and desktop layouts; installs as a PWA and works without internet.
+- English, Russian, Lithuanian, Ukrainian, Polish, German and Spanish (or load your own translation from a file); phone, tablet and desktop layouts; installs as a PWA and works without internet.
 
 The UI only shows what the selected kit can do — no greyed-out buttons for features it doesn't have.
 

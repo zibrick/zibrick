@@ -67,6 +67,8 @@ export default defineConfig(() => {
       extendPWAGenerateSWOptions(cfg) {
         cfg.maximumFileSizeToCacheInBytes = 4 * 1024 * 1024; // Blockly chunk is ~770 KB, keep headroom
         cfg.cleanupOutdatedCaches = true;
+        // Android "Share → ZiBrick": files and links (public/share-target-sw.js, src/lib/incoming.js)
+        cfg.importScripts = ['share-target-sw.js'];
         // a new version waits until the user presses "Update" (see src-pwa/register-sw.js)
         cfg.skipWaiting = false;
         cfg.clientsClaim = false;

@@ -27,6 +27,7 @@ const parts = computed(() => {
       case 'port': return { text: props.ports.sensor[v] ?? '?' };
       case 'color': return { color: DOT_COLORS[v] };
       case 'note': return { text: v.slice(0, 1) };
+      case 'clip': return v ? { icon: 'graphic_eq' } : { text: '?' };
       default: return { text: TILES[t.type].body ? `×${v}` : String(v) };
     }
   });

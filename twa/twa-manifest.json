@@ -28,7 +28,9 @@
   "webManifestUrl": "https://zibrick.app/manifest.json",
   "fallbackType": "customtabs",
   "features": {},
-  "alphaDependencies": { "enabled": false },
+  "alphaDependencies": {
+    "enabled": false
+  },
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
@@ -36,5 +38,32 @@
   "minSdkVersion": 21,
   "fingerprints": [],
   "additionalTrustedOrigins": [],
-  "retainedBundles": []
+  "retainedBundles": [],
+  "shareTarget": {
+    "action": "/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "files",
+          "accept": [
+            ".zibrick",
+            ".json",
+            ".llsp3",
+            ".llsp",
+            ".lms",
+            ".lmsp",
+            "application/json",
+            "application/zip",
+            "application/octet-stream",
+            "text/plain"
+          ]
+        }
+      ]
+    }
+  }
 }

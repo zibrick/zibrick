@@ -208,7 +208,7 @@ import { toolbox, BLOCK_NEEDS } from './toolbox.js';
 import { compilePython } from './python.js';
 import { isLegoFile } from '@/lib/legoimport.js';
 import { useDriveStore } from '../../stores/drive.js';
-import { EXAMPLES } from './examples.js';
+import { EXAMPLES, TILE_EXAMPLES, TILE_ONLY } from './examples.js';
 import { makeBackup, isBackup, mergeBackup, backupFileName, backupDue, projectsHash, SNOOZE_DAYS } from '@/lib/backup.js';
 import { useProgramStore } from '../../stores/program.js';
 import { useKitStore } from '../../stores/kit.js';
@@ -219,7 +219,7 @@ import { BRICKS } from '@/lib/bricks/index.js';
 import { onBlocksCommand } from '@/lib/commandBus.js';
 import ProgramSide from './ProgramSide.vue';
 import TileEditor from './TileEditor.vue';
-import { projectToTiles, tilesProject, emptyProgram, emptyLoops } from './tiles.js';
+import { TILES, projectToTiles, tilesProject, emptyProgram, emptyLoops } from './tiles.js';
 import { haptic } from '@/lib/haptics.js';
 
 const $q = useQuasar();
@@ -239,14 +239,25 @@ const onHub = computed(() => conn.can('hubPrograms'));
 const python = ref({ code: '', starts: 0 });
 // only the examples whose every block the model can run
 const blockTypesOf = (json) => JSON.stringify(json).match(/"type":"nxt_\w+"/g)?.map((m) => m.slice(8, -1)) ?? [];
-const examples = computed(() =>
-  Object.fromEntries(
-    Object.entries(EXAMPLES).filter(([, make]) => {
-      const json = make();
-      return blockTypesOf(json).every((ty) => canBlock(BLOCK_NEEDS[ty])) && (!tilesMode.value || projectToTiles(json));
-    }),
-  ),
-);
+const examples = computed(() => {
+  const ctx = { usualPort: tilePorts.value.usual };
+  const allTiles = (list = []) => list.flatMap((x) => [x, ...allTiles(x.body)]);
+  // a tile example also needs every tile in the palette (a kit without a colour sensor has no colour tile)
+  const fits = (json) =>
+    blockTypesOf(json).every((ty) => canBlock(BLOCK_NEEDS[ty])) && allTiles(json.tiles?.rows.flat()).every((x) => tileCan(TILES[x.type].needs));
+  // the tile editor offers the tile examples; the block editors, the block ones plus the tile ones that add something
+  const list = tilesMode.value
+    ? Object.entries(TILE_EXAMPLES)
+    : [...Object.entries(EXAMPLES), ...Object.entries(TILE_EXAMPLES).filter(([id]) => !TILE_ONLY.includes(id))];
+  return Object.fromEntries(
+    list
+      .map(([id, make]) => [id, () => make(ctx)])
+      .filter(([, make]) => {
+        const json = make();
+        return fits(json) && (!tilesMode.value || projectToTiles(json));
+      }),
+  );
+});
 
 // ---- tiles: the picture mode for the youngest (TileEditor), same projects ----
 // three editors for one project: blocks, blocks with emoji instead of words, tiles
@@ -505,7 +516,11 @@ function exportProject() {
 async function importProject(e) {
   const f = e.target.files[0];
   e.target.value = '';
-  if (!f) return;
+  if (f) await openFile(f);
+}
+
+// a file from "Open", from Android's "Share" menu or from the computer's file manager (lib/incoming.js)
+async function openFile(f) {
   try {
     if (isLegoFile(f.name)) return await importLego(f);
     const json = JSON.parse(await f.text());
@@ -741,6 +756,7 @@ onMounted(async () => {
   offCommands = onBlocksCommand((action, arg) => {
     if (action === 'run') runProgram();
     else if (action === 'open') switchProject(arg);
+    else if (action === 'openFile') openFile(arg);
     else if (action === 'new') newProject();
     else allActions.find((a) => a.id === action)?.run();
   });
@@ -850,6 +866,12 @@ onBeforeUnmount(() => {
   min-width: 120px;
   max-width: 260px;
   flex: 1 1 auto;
+}
+/* on a phone the project name shrinks first, so the buttons after it stay on the screen */
+@media (max-width: 599px) {
+  .project-select {
+    min-width: 72px;
+  }
 }
 .blockly-host {
   min-width: 0;
