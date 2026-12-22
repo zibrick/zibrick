@@ -1,5 +1,12 @@
 // Sphero robot balls: Mini and BOLT (Bluetooth LE, API v2), SPRK+ (Bluetooth LE, API v1),
-// Sphero 2.0 and SPRK (classic Bluetooth, the Serial Port Profile: API v1 straight over Web Serial).
+// Sphero 2.0 and SPRK (classic Bluetooth, the Serial Port Profile: API v1 straight over Web Serial),
+// the Star Wars droids: BB-8 (API v1, like SPRK+), BB-9E, R2-D2 and R2-Q5 (API v2 without processor ids,
+// lights through a 16-bit LED mask, animations of their own; spherov2 asks for 120 ms between commands),
+// Ollie (API v1, like SPRK+ and BB-8: spherov2 builds BB-8 on its Ollie), RVR / RVR+ (API v2 with source
+// and target ids: TID 0x11 Nordic for power, LEDs, the color sensor; 0x12 ST for driving; SID 0x01 —
+// facts from spherov2 and from Sphero's RVR SDK documents, whose code is not open: tools/research/sphero-ollie-rvr.md).
+// RVR is a tracked robot, not a ball: it drives with "tank normalized" (16/33 [left, right int8]), which the
+// robot drops after 2 s without a new one (its control timeout), so it goes again every 0.5 s while moving.
 // Bytes as spherov2.py, spherov2.js and Orbotix's sphero.js send them (all MIT); not yet tried on a ball.
 //
 // API v2: service 00010001-574f-4f20-5370-6865726f2121, characteristic 00010002 (write + notify);
@@ -41,9 +48,9 @@ const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0'
 const checksum = (bytes) => ~bytes.reduce((s, b) => s + b, 0) & 0xff;
 
 /** One API v2 packet. */
-export function encodeV2({ did, cid, seq, data = [], tid = null, reply = false }) {
-  const flags = FLAG.WANT_REPLY | FLAG.ACTIVITY | (tid != null ? FLAG.TID : 0) | (reply ? FLAG.REPLY : 0);
-  const body = [flags, ...(tid != null ? [tid] : []), did, cid, seq, ...data];
+export function encodeV2({ did, cid, seq, data = [], tid = null, sid = null, reply = false }) {
+  const flags = FLAG.WANT_REPLY | FLAG.ACTIVITY | (tid != null ? FLAG.TID : 0) | (sid != null ? FLAG.SID : 0) | (reply ? FLAG.REPLY : 0);
+  const body = [flags, ...(tid != null ? [tid] : []), ...(sid != null ? [sid] : []), did, cid, seq, ...data];
   const out = [SOP];
   for (const b of [...body, checksum(body)]) {
     if (b === SOP || b === EOP || b === ESC) out.push(ESC, b & ~0x88);
@@ -124,8 +131,19 @@ export class V1Reader {
 }
 
 // commands: [device id, command id]
-const V2 = { WAKE: [0x13, 0x0d], VOLTAGE: [0x13, 0x03], ROLL: [0x16, 0x07], RESET_YAW: [0x16, 0x06], STABILIZE: [0x16, 0x0c], MINI_LEDS: [0x1a, 0x0e], BOLT_LEDS: [0x1a, 0x1c], MATRIX_COLOR: [0x1a, 0x2f] };
+const V2 = { BATTERY_PCT: [0x13, 0x10], TANK: [0x16, 0x33], LEDS32: [0x1a, 0x1a], ANIMATION: [0x17, 0x05], LEG_ACTION: [0x17, 0x0d], LEDS16: [0x1a, 0x0e], WAKE: [0x13, 0x0d], VOLTAGE: [0x13, 0x03], ROLL: [0x16, 0x07], RESET_YAW: [0x16, 0x06], STABILIZE: [0x16, 0x0c], MINI_LEDS: [0x1a, 0x0e], BOLT_LEDS: [0x1a, 0x1c], MATRIX_COLOR: [0x1a, 0x2f] };
 const V1 = { ROLL: [0x02, 0x30], HEADING: [0x02, 0x01], STABILIZE: [0x02, 0x02], BACK_LED: [0x02, 0x21], RGB: [0x02, 0x20], POWER_STATE: [0x00, 0x20] };
+
+/** Kinds that speak API v1. */
+export const V1_KINDS = ['sprk', 'classic', 'bb8', 'ollie'];
+/** Droids (spherov2 toy LEDs): which bits of the 16-bit LED mask make the main color, values in bit order. */
+export const DROID_LEDS = {
+  bb9e: { color: 0x0007, rgb: (r, g, b) => [r, g, b], on: [[0x0010, [255]]] }, // body red, green, blue; the head light on
+  r2d2: { color: 0x0077, rgb: (r, g, b) => [r, g, b, r, g, b], on: [[0x0088, [255, 255]]] }, // front and back; logic displays, holo projector
+};
+DROID_LEDS.r2q5 = DROID_LEDS.r2d2;
+/** Animations the Action button plays, by droid (spherov2 enums: yes, excited, laugh, happy…). */
+export const DROID_ANIMATIONS = { bb9e: [4, 9, 11, 26, 28], r2d2: [21, 12, 15, 40, 22], r2q5: [21, 12, 15, 40, 22] };
 
 /** Degrees a second the heading turns with one wheel full forward and the other full back. */
 export const TURN_RATE = 180;
@@ -140,7 +158,7 @@ export function rollCommand(kind, speed, heading, stop = false) {
   const h = (((Math.round(heading) + (back ? 180 : 0)) % 360) + 360) % 360;
   const s = stop ? 0 : Math.round((Math.min(100, Math.abs(Number(speed) || 0)) * 255) / 100);
   if (kind === 'classic') return [V1.ROLL, [s, h >> 8, h & 0xff, stop ? 0 : 1]];
-  if (kind === 'sprk') return [V1.ROLL, [s, h >> 8, h & 0xff, stop ? 0 : 1, back ? 1 : 0]];
+  if (V1_KINDS.includes(kind)) return [V1.ROLL, [s, h >> 8, h & 0xff, stop ? 0 : 1, back ? 1 : 0]];
   return [V2.ROLL, [s, h >> 8, h & 0xff, back ? 1 : 0]];
 }
 
@@ -198,6 +216,43 @@ export class SpheroSprkBle extends SpheroBleTransport {
   static prefix = 'SK-';
   static api = 'v1';
 }
+export class SpheroBb8Ble extends SpheroBleTransport {
+  static prefix = 'BB-';
+  static api = 'v1';
+  static defaultName = 'BB-8';
+}
+export class SpheroBb9eBle extends SpheroBleTransport {
+  static prefix = 'GB-';
+  static defaultName = 'BB-9E';
+}
+export class SpheroR2d2Ble extends SpheroBleTransport {
+  static prefix = 'D2-';
+  static defaultName = 'R2-D2';
+}
+export class SpheroR2q5Ble extends SpheroBleTransport {
+  static prefix = 'Q5-';
+  static defaultName = 'R2-Q5';
+}
+export class SpheroOllieBle extends SpheroBleTransport {
+  static prefix = '2B-';
+  static api = 'v1';
+  static defaultName = 'Ollie';
+}
+export class SpheroRvrBle extends SpheroBleTransport {
+  static prefix = 'RV-';
+  static defaultName = 'RVR';
+
+  async setup(server) {
+    // spherov2 doesn't unlock RVR with "usetheforce…band": try it where the service exists, as the balls want it
+    try {
+      const dfu = await server.getPrimaryService(SPHERO_V2.dfu);
+      await (await dfu.getCharacteristic(SPHERO_V2.antiDos)).writeValue(new TextEncoder().encode('usetheforce...band'));
+    } catch {}
+    const api = await server.getPrimaryService(SPHERO_V2.service);
+    this.tx = this.rx = await api.getCharacteristic(SPHERO_V2.api);
+    await subscribe(this.rx, (b) => this.onbytes?.(b));
+  }
+}
 
 /** Web Serial: a paired Sphero 2.0 / SPRK over classic Bluetooth, raw API v1 bytes. */
 export class SpheroSerialTransport extends SerialTransport {
@@ -239,13 +294,18 @@ export class SpheroSerialTransport extends SerialTransport {
 
 /**
  * A Sphero ball (client contract: lib/bricks/registry.js). Motor ports 0, 1 = left, right wheel.
- * `kind`: 'mini' | 'bolt' | 'sprk' (BLE, API v1) | 'classic' (Sphero 2.0 / SPRK, serial, API v1).
+ * `kind`: 'mini' | 'bolt' | 'sprk' (BLE, API v1) | 'classic' (Sphero 2.0 / SPRK, serial, API v1) |
+ * 'bb8' | 'ollie' (BLE, API v1) | 'bb9e' | 'r2d2' | 'r2q5' (droids, BLE, API v2) | 'rvr' (tracks, API v2 with ids).
  */
 export class Sphero {
   constructor(transport, { kind = 'mini' } = {}) {
     this.t = transport;
     this.kind = kind;
-    this.api = kind === 'sprk' || kind === 'classic' ? 'v1' : 'v2';
+    this.api = V1_KINDS.includes(kind) ? 'v1' : 'v2';
+    this.droid = DROID_LEDS[kind] ?? null; // BB-9E, R2-D2, R2-Q5
+    this.rvr = kind === 'rvr';
+    this._gap = this.droid ? (transport.cmdGap ?? 120) : this.rvr ? (transport.cmdGap ?? 75) : 0; // ms between commands (the simulator needs none)
+    this._anim = 0;
     this.ondisconnect = null;
     this.onunsolicited = null;
     this.traffic = [];
@@ -279,9 +339,9 @@ export class Sphero {
   }
 
   /** Send a command; resolves with the reply ({ err, data }) or null after `ms`. */
-  _cmd([did, cid], data = [], { tid = null, ms = 600 } = {}) {
+  _cmd([did, cid], data = [], { tid = null, sid = null, ms = 600 } = {}) {
     const seq = (this._seq = (this._seq + 1) & 0xff);
-    const bytes = this.api === 'v2' ? encodeV2({ did, cid, seq, data, tid }) : encodeV1({ did, cid, seq, data });
+    const bytes = this.api === 'v2' ? encodeV2({ did, cid, seq, data, tid, sid }) : encodeV1({ did, cid, seq, data });
     const reply = new Promise((resolve) => {
       const timer = setTimeout(() => (this._pending.delete(seq), resolve(null)), ms);
       this._pending.set(seq, (p) => (clearTimeout(timer), this._pending.delete(seq), resolve(p)));
@@ -290,26 +350,33 @@ export class Sphero {
       this._log('tx', bytes);
       return this.t.send(bytes);
     });
-    this._chain = sent.catch(() => {});
+    this._chain = sent.then(() => this._gap && sleep(this._gap)).catch(() => {});
     return sent.then(() => reply);
   }
 
   // BOLT: power and LEDs go to the first processor, driving and the matrix to the second
+  // RVR: the same two processors, and the packets also say who sends them
   get _drive() {
-    return this.kind === 'bolt' ? { tid: 0x12 } : {};
+    return this.rvr ? { tid: 0x12, sid: 0x01 } : this.kind === 'bolt' ? { tid: 0x12 } : {};
   }
 
   get _power() {
-    return this.kind === 'bolt' ? { tid: 0x11 } : {};
+    return this.rvr ? { tid: 0x11, sid: 0x01 } : this.kind === 'bolt' ? { tid: 0x11 } : {};
   }
 
   async connect() {
     await this.t.open();
     // stabilization on (a raw motor command from another app leaves it off), heading 0 = now
-    if (this.api === 'v2') {
+    if (this.rvr) {
+      await this._cmd(V2.WAKE, [], this._power);
+      await sleep(this._gap ? 1000 : 0); // Sphero's examples wait after waking it
+      await this._cmd(V2.RESET_YAW, [], this._drive);
+    } else if (this.api === 'v2') {
       await this._cmd(V2.WAKE, [], this._power);
       await this._cmd(V2.STABILIZE, [1], this._drive);
       await this._cmd(V2.RESET_YAW, [], this._drive);
+      if (this.kind === 'r2d2' || this.kind === 'r2q5') await this._cmd(V2.LEG_ACTION, [1]); // three legs: it rolls only so
+      for (const [mask, values] of this.droid?.on ?? []) await this._cmd(V2.LEDS16, [mask >> 8, mask & 0xff, ...values]);
     } else {
       await this._cmd(V1.STABILIZE, [1]);
       await this._cmd(V1.HEADING, [0, 0]);
@@ -347,6 +414,7 @@ export class Sphero {
   async turnBy(deg) {
     this.power = [0, 0];
     this._stopTick();
+    if (this.rvr) return this._rvrTurn(Number(deg) || 0);
     this.heading = (((this.heading + (Number(deg) || 0)) % 360) + 360) % 360;
     await this._cmd(...rollCommand(this.kind, 0, this.heading), { ...this._drive, ms: 300 });
     await sleep(300 + Math.abs(deg) * 3);
@@ -361,7 +429,30 @@ export class Sphero {
     return this._steering;
   }
 
+  /** RVR: from where it faces now, by steps it turns the short way (its heading is from the last yaw reset). */
+  async _rvrTurn(deg) {
+    let left = deg;
+    while (Math.abs(left) > 0.5) {
+      const step = Math.max(-150, Math.min(150, left));
+      left -= step;
+      await this._cmd(V2.RESET_YAW, [], this._drive);
+      await this._cmd(...rollCommand(this.kind, 0, step), { ...this._drive, ms: 300 });
+      await sleep(250 + Math.abs(step) * 5);
+    }
+  }
+
+  _tank() {
+    const v = this.power.map((p) => Math.round((p * 127) / 100) & 0xff);
+    return this._cmd(V2.TANK, v, { ...this._drive, ms: 300 });
+  }
+
   _steerNow() {
+    if (this.rvr) {
+      const moving = this.power[0] || this.power[1];
+      if (!moving) this._stopTick();
+      else this._tick ??= setInterval(() => this._tank().catch(() => {}), 500); // before its 2 s control timeout
+      return this._tank();
+    }
     if (!this.power[0] && !this.power[1]) {
       this._stopTick();
       return this._roll(true);
@@ -391,6 +482,12 @@ export class Sphero {
   // ---- lights
   async setColor(r, g, b) {
     if (this.api === 'v1') return this._cmd(V1.RGB, [r, g, b, 0]);
+    // RVR: headlights, status lights and the battery door lights (bits 0–17), as Sphero Edu's main light
+    if (this.rvr) return this._cmd(V2.LEDS32, [0x00, 0x03, 0xff, 0xff, ...Array(6).fill([r, g, b]).flat()], this._power);
+    if (this.droid) {
+      const { color, rgb } = this.droid;
+      return this._cmd(V2.LEDS16, [color >> 8, color & 0xff, ...rgb(r, g, b)]);
+    }
     if (this.kind === 'bolt') {
       await this._cmd(V2.BOLT_LEDS, [0x3f, r, g, b, r, g, b], this._power);
       return this._cmd(V2.MATRIX_COLOR, [r, g, b], this._drive);
@@ -398,11 +495,23 @@ export class Sphero {
     return this._cmd(V2.MINI_LEDS, [0x00, 0x0e, r, g, b]); // body red, green, blue
   }
 
+  // ---- droids: the next of their animations (movement, lights and sound together)
+  async playAnimation() {
+    const list = DROID_ANIMATIONS[this.kind];
+    if (!list) return;
+    const n = list[this._anim++ % list.length];
+    return this._cmd(V2.ANIMATION, [n >> 8, n & 0xff]);
+  }
+
   // ---- battery
   async getBatteryPct() {
     if (this.api === 'v1') {
       const p = await this._cmd(V1.POWER_STATE);
       return p && p.data.length >= 4 ? batteryPctOf(((p.data[2] << 8) | p.data[3]) / 100, this.kind === 'classic' ? 2 : 1) : null;
+    }
+    if (this.rvr) {
+      const q = await this._cmd(V2.BATTERY_PCT, [], this._power);
+      return q && !q.err && q.data.length >= 1 ? q.data[0] : null;
     }
     const p = await this._cmd(V2.VOLTAGE, [], this._power);
     return p && !p.err && p.data.length >= 2 ? batteryPctOf(((p.data[0] << 8) | p.data[1]) / 100) : null;
@@ -434,8 +543,11 @@ export class SpheroSimTransport {
     this.ondisconnect = null;
     this.api = this.constructor.api;
     this.name = 'Sphero (sim)';
+    this.cmdGap = 0;
+    this.commands = []; // [did, cid, data] for tests
     this.color = null;
     this.target = null; // { speed −100..100, heading in degrees }, null = braking
+    this.tank = null; // RVR: [left, right] −100..100 straight to the tracks
     const onpacket = (p) => this._command(p);
     this.reader = this.api === 'v2' ? new V2Reader(onpacket) : null;
   }
@@ -465,6 +577,8 @@ export class SpheroSimTransport {
 
   _command({ did, cid, seq, data }) {
     let reply = [];
+    this.commands.push([did, cid, [...data]]);
+    if (this.commands.length > 50) this.commands.shift();
     const roll = (did === 0x16 && cid === 0x07) || (did === 0x02 && cid === 0x30);
     if (roll) {
       const v1 = did === 0x02;
@@ -472,8 +586,15 @@ export class SpheroSimTransport {
       const back = v1 ? !!data[4] : !!(data[3] & 1); // heading + 180 with the reverse flag: backward, facing the same way
       const heading = ((data[1] << 8) | data[2]) + (back ? 180 : 0);
       this.target = brake ? null : { speed: (back ? -1 : 1) * Math.round((data[0] * 100) / 255), heading }; // heading = where it faces
+      this.tank = null;
+      this._follow();
+    } else if (did === 0x16 && cid === 0x33) {
+      this.tank = [(data[0] << 24) >> 24, (data[1] << 24) >> 24].map((v) => Math.round((v * 100) / 127));
+      this.target = null;
       this._follow();
     } else if ((did === 0x16 && cid === 0x06) || (did === 0x02 && cid === 0x01)) this._zero = this.world.robot.heading;
+    else if (did === 0x13 && cid === 0x10) reply = [87];
+    else if (did === 0x1a && cid === 0x1a) this.color = data.slice(4, 7);
     else if (did === 0x13 && cid === 0x03) reply = [this.constructor.volts >> 8, this.constructor.volts & 0xff];
     else if (did === 0x00 && cid === 0x20) reply = [1, 2, this.constructor.volts >> 8, this.constructor.volts & 0xff, 0, 0, 0, 0];
     else if ((did === 0x1a && cid === 0x0e) || (did === 0x02 && cid === 0x20)) this.color = data;
@@ -491,7 +612,8 @@ export class SpheroSimTransport {
     if (!this.world) return;
     let left = 0;
     let right = 0;
-    if (this.target) {
+    if (this.tank) [left, right] = this.tank;
+    else if (this.target) {
       const facing = (((this.world.robot.heading - this._zero) * 180) / Math.PI) % 360;
       const off = ((((this.target.heading - facing) % 360) + 540) % 360) - 180;
       const turn = Math.max(-60, Math.min(60, off * 2));

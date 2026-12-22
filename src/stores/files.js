@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import { useConnectionStore } from './connection.js';
 import { useLogStore } from './log.js';
 import { t } from '../i18n/index.js';
+import { readZip, writeZip } from '../lib/zip.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -70,23 +71,63 @@ export const useFilesStore = defineStore('files', () => {
       log.info(t('log.programStopped'));
     });
 
+  // one file to the brick, replacing one with the same name
+  async function putFile(n, name, data) {
+    transfer.value = { name, done: 0, total: data.length, dir: 'up' };
+    try {
+      await n.deleteFile(name).catch(() => {}); // OPEN_WRITE fails if the file exists
+      await n.uploadFile(name, data, (done) => (transfer.value.done = done));
+      log.info(t('log.uploaded', { name, n: data.length }));
+    } finally {
+      transfer.value = null;
+    }
+  }
+
   async function upload(file) {
     const data = new Uint8Array(await file.arrayBuffer());
     const name = file.name.slice(0, 19);
+    await withBusy(() => conn.run((n) => putFile(n, name, data)));
+    await refresh();
+  }
+
+  /** A backup archive (.zip from backup()) → every file in it back onto the brick. */
+  async function restore(file) {
+    const entries = await readZip(await file.arrayBuffer());
     await withBusy(() =>
       conn.run(async (n) => {
-        transfer.value = { name, done: 0, total: data.length, dir: 'up' };
-        try {
-          await n.deleteFile(name).catch(() => {}); // OPEN_WRITE fails if the file exists
-          await n.uploadFile(name, data, (done) => (transfer.value.done = done));
-          log.info(t('log.uploaded', { name, n: data.length }));
-        } finally {
-          transfer.value = null;
-        }
+        for (const [name, data] of entries) await putFile(n, name, data);
+        log.info(t('files.restored', { n: entries.size }));
       }),
     );
     await refresh();
   }
+
+  /** Every file on the brick into one .zip, saved to the computer. */
+  const backup = () =>
+    withBusy(() =>
+      conn.run(async (n) => {
+        const list = await n.listFiles('*.*');
+        const out = {};
+        const skipped = [];
+        for (const [i, f] of list.entries()) {
+          transfer.value = { name: `${i + 1}/${list.length} ${f.name}`, done: 0, total: 1, dir: 'down' };
+          try {
+            out[f.name] = await n.downloadFile(f.name, (done, total) => Object.assign(transfer.value, { done, total: total ?? 1 }));
+          } catch (e) {
+            // the brick refused this one file (listed but cannot be opened): keep the rest
+            if (e?.name !== 'LcpError' && !/^LCP /.test(e?.message ?? '')) throw e;
+            skipped.push(f.name);
+            log.warn(t('files.skipped', { name: f.name, e: e.message }));
+          }
+        }
+        transfer.value = null;
+        const brick = (conn.device?.name || conn.brick.id).replace(/[^A-Za-z0-9_-]+/g, '_');
+        const d = new Date();
+        const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        saveBlob(`${brick}-files-${date}.zip`, writeZip(out), 'application/zip');
+        log.info(t('files.backedUp', { n: Object.keys(out).length }));
+      }).finally(() => (transfer.value = null)),
+    );
 
   const download = (name) =>
     withBusy(() =>
@@ -111,5 +152,5 @@ export const useFilesStore = defineStore('files', () => {
 
   const playSound = (name, loop = false) => conn.run((n) => n.playSoundFile(name, loop));
 
-  return { files, busy, transfer, currentProgram, refresh, startProgram, stopProgram, upload, download, remove, playSound };
+  return { files, busy, transfer, currentProgram, refresh, startProgram, stopProgram, upload, restore, backup, download, remove, playSound };
 });

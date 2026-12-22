@@ -5,6 +5,9 @@
       <q-select v-model="pattern" :options="patterns" dense outlined style="width: 110px" @update:model-value="files.refresh(pattern)" />
       <q-btn icon="upload" :label="$q.screen.xs ? $t('files.upload') : $t('files.uploadToBrick')" :disable="!conn.connected || files.busy" @click="fileInput.click()" />
       <input ref="fileInput" type="file" multiple hidden @change="onPick" />
+      <q-btn icon="archive" :label="$q.screen.xs ? undefined : $t('files.backup')" :aria-label="$t('files.backup')" :disable="!conn.connected || files.busy" @click="files.backup()">
+        <q-tooltip>{{ $t('files.backupHint') }}</q-tooltip>
+      </q-btn>
       <q-space />
       <div v-if="conn.can('programs') && files.currentProgram" class="row items-center q-gutter-sm">
         <q-badge color="positive">{{ $t('files.running', { name: files.currentProgram }) }}</q-badge>
@@ -97,10 +100,13 @@ const isProgram = (n) => (conn.brick.programExt ?? []).includes(n.split('.').pop
 const iconFor = (n) =>
   /\.rxe$|\.nxj$/i.test(n) ? 'smart_toy' : /\.rso$/i.test(n) ? 'music_note' : /\.ric$/i.test(n) ? 'image' : 'description';
 
+// a .zip (the "Backup" archive) puts all its files back onto the brick
+const isArchive = (f) => /\.zip$/i.test(f.name);
+
 async function uploadAll(list) {
   for (const f of list) {
     try {
-      await files.upload(f);
+      await (isArchive(f) ? files.restore(f) : files.upload(f));
     } catch {
       break;
     }

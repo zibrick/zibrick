@@ -59,6 +59,8 @@
 //   hubPrograms block programs are compiled to MicroPython and run on the brick:
 //               runPython(code), stopHubProgram(), waitProgramEnd(signal), programRunning,
 //               onconsole(text), onprogram(running); runsBlocksLocally: simulator runs them here
+//   microbitHex the car's program for the micro:bit (public/microbit/zibrick-car.hex): a download on the Brick tab
+//   firmware    firmware update over USB (lib/samba.js); bootSamba() reboots into update mode over USB
 //   packetLog   client.traffic: last packets [{ dir: 'tx'|'rx', hex, at }] (new protocols, debugging)
 //
 // `need` in can()/brickHas(): a feature, 'sensor:<id>', 'a|b' (any of them) or an array (all).
@@ -86,6 +88,8 @@ export const CONTRACT = {
   volume: ['setVolume'],
   balance: ['setBalancing'],
   packetLog: [],
+  firmware: ['bootSamba'],
+  microbitHex: ['setChassis'],
   turn: [],
   remote: [],
   imu: [],
@@ -100,10 +104,14 @@ export const FAMILIES = {
   spike: 'LEGO SPIKE',
   poweredup: 'LEGO Powered Up',
   wedo: 'LEGO Education WeDo',
+  microbit: 'micro:bit',
+  coral: 'LEGO Education Science',
   xiaomi: 'Xiaomi',
   sphero: 'Sphero',
   robotis: 'ROBOTIS',
   buwizz: 'BuWizz',
+  sbrick: 'SBrick',
+  circuitCubes: 'Circuit Cubes',
   clementoni: 'Clementoni',
 };
 

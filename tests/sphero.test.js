@@ -41,7 +41,7 @@ describe('Sphero packets', () => {
 describe('Sphero on the simulator', () => {
   beforeEach(() => clearField());
 
-  for (const [kind, T] of [['mini', SpheroSimTransport], ['bolt', SpheroSimTransport], ['sprk', SpheroV1SimTransport], ['classic', SpheroClassicSimTransport]]) {
+  for (const [kind, T] of [['mini', SpheroSimTransport], ['bolt', SpheroSimTransport], ['sprk', SpheroV1SimTransport], ['classic', SpheroClassicSimTransport], ['bb8', SpheroV1SimTransport], ['ollie', SpheroV1SimTransport], ['bb9e', SpheroSimTransport], ['r2d2', SpheroSimTransport]]) {
     it(`${kind}: rolls straight, turns by heading, lights up, reads the battery`, async () => {
       const tr = new T();
       const ball = new Sphero(tr, { kind });
@@ -101,9 +101,66 @@ describe('Sphero on the simulator', () => {
   });
 
   it('models', () => {
-    for (const id of ['spheroMini', 'spheroBolt', 'spheroSprk', 'spheroClassic']) {
+    for (const id of ['spheroMini', 'spheroBolt', 'spheroSprk', 'spheroClassic', 'spheroBb8', 'spheroBb9e', 'spheroR2d2', 'spheroR2q5', 'spheroOllie', 'spheroRvr']) {
       expect(brickHas(BRICKS[id], ['motors', 'turn', 'batteryPct'])).toBe(true);
       expect(brickHas(BRICKS[id], 'tacho|sensors')).toBe(false);
     }
+  });
+
+  it('droids: LED mask, three legs for R2-D2, animations', async () => {
+    const tr = new SpheroSimTransport();
+    const r2 = new Sphero(tr, { kind: 'r2d2' });
+    await r2.connect();
+    const cmds = tr.commands.map(([d, c, data]) => hex([d, c, ...data]));
+    expect(cmds).toContain('17 0d 01'); // three legs
+    expect(cmds).toContain('1a 0e 00 88 ff ff'); // logic displays and holo projector on
+    expect(cmds).toContain('1a 0e 00 77 00 ff 00 00 ff 00'); // green front and back
+    await r2.playAnimation();
+    await r2.playAnimation();
+    expect(tr.commands.slice(-2).map(([d, c, data]) => hex([d, c, ...data]))).toEqual(['17 05 00 15', '17 05 00 0c']);
+    await r2.disconnect();
+
+    const tr2 = new SpheroSimTransport();
+    const bb = new Sphero(tr2, { kind: 'bb9e' });
+    await bb.connect();
+    await bb.setColor(1, 2, 3);
+    expect(hex(tr2.commands.at(-1).flat())).toBe('1a 0e 00 07 01 02 03');
+    expect(tr2.commands.some(([d, c]) => d === 0x17 && c === 0x0d)).toBe(false); // no legs
+    await bb.disconnect();
+  });
+
+  it('droids wait between commands on a real link', async () => {
+    const sent = [];
+    const tr = { send: async (b) => sent.push(performance.now()), onbytes: null };
+    const bb = new Sphero(tr, { kind: 'bb9e' });
+    bb._cmd([0x1a, 0x0e], [0, 7, 1, 2, 3], { ms: 1 });
+    await bb._cmd([0x1a, 0x0e], [0, 7, 1, 2, 3], { ms: 1 });
+    expect(sent[1] - sent[0]).toBeGreaterThanOrEqual(110);
+  });
+
+  it('RVR: packets with target and source ids, tank driving repeated, turns by its heading', async () => {
+    // the example packets in tools/research/sphero-ollie-rvr.md (worked out from the published format)
+    expect(hex(encodeV2({ did: 0x13, cid: 0x0d, seq: 0, tid: 0x11, sid: 0x01 }))).toBe('8d 3a 11 01 13 0d 00 93 d8');
+    expect(hex(encodeV2({ did: 0x16, cid: 0x33, seq: 3, tid: 0x12, sid: 0x01, data: [0x40, 0xc0] }))).toBe('8d 3a 12 01 16 33 03 40 c0 66 d8');
+    const tr = new SpheroSimTransport();
+    const rvr = new Sphero(tr, { kind: 'rvr' });
+    await rvr.connect();
+    await Promise.all([rvr.setMotor(0, 100), rvr.setMotor(1, -50)]);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(hex(tr.commands.at(-1).flat())).toBe('16 33 7f c1'); // 127, −64
+    expect(tr.world.motors[0].power).toBe(100);
+    expect(tr.world.motors[1].power).toBe(-50);
+    await new Promise((r) => setTimeout(r, 560));
+    expect(tr.commands.filter(([d, c]) => d === 0x16 && c === 0x33).length).toBeGreaterThanOrEqual(2); // again before its 2 s timeout
+    await rvr.stopAllMotors();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(tr.world.motors[0].power).toBe(0);
+    expect(await rvr.getBatteryPct()).toBe(87);
+    await rvr.setColor(1, 2, 3);
+    expect(hex(tr.commands.at(-1).flat().slice(0, 9))).toBe('1a 1a 00 03 ff ff 01 02 03');
+    const before = (tr.world.robot.heading * 180) / Math.PI;
+    await rvr.turnBy(-90);
+    expect((tr.world.robot.heading * 180) / Math.PI - before).toBeCloseTo(-90, -1);
+    await rvr.disconnect();
   });
 });

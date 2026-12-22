@@ -24,8 +24,28 @@ export const BLOCK_NEEDS = {
  * `can(need)`: the brick model's capabilities (default: everything).
  * `color: false` hides the color sensor block (kits without that sensor).
  */
-export const toolbox = ({ icons = false, color = true, can = () => true } = {}) =>
-  filterBlocks(icons ? iconsToolbox() : fullToolbox(), (type) => (color || type !== 'nxt_color_is') && can(BLOCK_NEEDS[type]));
+export const toolbox = ({ icons = false, color = true, can = () => true, compact = false } = {}) => {
+  const tb = filterBlocks(icons ? iconsToolbox() : fullToolbox(), (type) => (color || type !== 'nxt_color_is') && can(BLOCK_NEEDS[type]));
+  return compact ? compactNames(tb) : tb;
+};
+
+// A narrow phone: categories show only an icon, so the column is narrow and the blocks get the
+// width. The category's id is its message key: the full name goes into the row's title
+// (categoryTitles in BlocksPanel).
+export const CATEGORY_ICONS = {
+  NXT_CAT_MOVE: '🚗', NXT_CAT_MOTORS: '⚙️', NXT_CAT_SENSORS: '👀', NXT_CAT_CONTROL: '🔁', NXT_CAT_SOUND: '🎵',
+  NXT_CAT_MESSAGES: '💬', NXT_CAT_LOGIC: '⚖️', NXT_CAT_MATH: '🔢', NXT_CAT_TEXT: '🔤', NXT_CAT_VARIABLES: '📦',
+  NXT_CAT_FUNCTIONS: '🧩',
+};
+function compactNames(tb) {
+  for (const c of tb.contents) {
+    const key = /^%\{BKY_(\w+)\}$/.exec(c.name ?? '')?.[1];
+    if (!key || !CATEGORY_ICONS[key]) continue;
+    c.name = CATEGORY_ICONS[key];
+    c.toolboxitemid = key;
+  }
+  return tb;
+}
 
 /** Keep blocks whose type passes `keep` (also the blocks nested in their inputs); drop emptied categories. */
 function filterBlocks(tb, keep) {

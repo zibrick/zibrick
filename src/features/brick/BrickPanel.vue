@@ -28,6 +28,31 @@
         </q-card-section>
       </q-card>
 
+      <!-- firmware update: shown for the NXT also when nothing is connected (a ticking brick cannot connect) -->
+      <q-card v-if="conn.can('firmware') && !conn.isSim" flat bordered>
+        <q-card-section class="row items-center no-wrap q-gutter-sm">
+          <q-icon name="system_update_alt" size="sm" color="primary" />
+          <div class="col">
+            <div class="text-subtitle1">{{ $t('firmware.title') }}</div>
+            <div class="text-caption text-grey">{{ $t('firmware.cardHint') }}</div>
+          </div>
+          <q-btn outline color="primary" :label="$t('firmware.open')" @click="fwOpen = true" />
+        </q-card-section>
+      </q-card>
+      <FirmwareDialog v-model="fwOpen" />
+
+      <!-- micro:bit cars: the program for the micro:bit, also before connecting (without it the car can't connect) -->
+      <q-card v-if="conn.can('microbitHex')" flat bordered>
+        <q-card-section class="row items-center no-wrap q-gutter-sm">
+          <q-icon name="memory" size="sm" color="primary" />
+          <div class="col">
+            <div class="text-subtitle1">{{ $t('microbitCar.title') }}</div>
+            <div class="text-caption text-grey">{{ $t('microbitCar.hint') }}</div>
+          </div>
+          <q-btn outline color="primary" icon="download" :label="$t('microbitCar.download')" :href="CAR_HEX" download="zibrick-car.hex" />
+        </q-card-section>
+      </q-card>
+
       <q-card v-if="conn.can('lejos')" flat bordered>
         <q-card-section>
           <div class="text-subtitle1">leJOS MINDdroid</div>
@@ -72,12 +97,14 @@
 </template>
 
 <script setup>
+import { CAR_HEX } from '../../lib/microbitcar.js';
 import { ref, computed } from 'vue';
 import { t, tr } from '@/i18n/index.js';
 import { useConnectionStore } from '../../stores/connection.js';
 import { useLogStore } from '../../stores/log.js';
 import { useLejosStore } from '../../stores/lejos.js';
 import PacketLog from '../../components/PacketLog.vue';
+import FirmwareDialog from '../../components/FirmwareDialog.vue';
 import { ISSUES_URL } from '../../lib/project.js';
 import { brickName } from '../../lib/names.js';
 import { persistedReactive } from '../../composables/persisted.js';
@@ -89,6 +116,7 @@ const conn = useConnectionStore();
 const log = useLogStore();
 const lejos = useLejosStore();
 const newName = ref('');
+const fwOpen = ref(false);
 const icons = { info: 'info', warn: 'warning', error: 'error' };
 const colors = { info: 'primary', warn: 'warning', error: 'negative' };
 

@@ -150,3 +150,8 @@ registerKit('duplo10874', {
   sensors: ['colorFull'],
   robot: 'duplotrain',
 });
+
+// micro:bit robot cars: each car has an ultrasonic sensor in front and two line sensors below
+for (const [id, robot] of [['microbitCutebot', 'cutebot'], ['microbitMaqueen', 'maqueen'], ['microbitMaqueenPlus', 'maqueenPlus'], ['microbitTinybit', 'tinybit']]) {
+  registerKit(id, { title: `kits.${id}`, brick: 'microbitCar', sensors: ['ultrasonic', 'lightActive', 'lineRight'], robot });
+}

@@ -1,5 +1,5 @@
 <template>
-  <div class="blocks-root column no-wrap" :class="{ focus, 'bg-page': focus }">
+  <div class="blocks-root column no-wrap" :class="{ focus, 'bg-page': focus, 'narrow-toolbox': narrowToolbox }">
     <div class="row items-center no-wrap q-gutter-sm q-pb-sm toolbar">
       <q-btn
         v-if="!program.running && !runChoice"
@@ -719,6 +719,26 @@ watch(
   () => ws?.setTheme(theme()),
 );
 
+// A narrow phone: categories as icons only (toolbox.js), the column takes ~60 px instead of a third
+// of the width. The full name is the row's title, for a long press / hover.
+const narrowToolbox = computed(() => $q.screen.lt.sm);
+const makeToolbox = (icons) => toolbox({ icons, color: kit.kit.color, can: canBlock, compact: narrowToolbox.value });
+function categoryTitles() {
+  for (const item of ws?.getToolbox()?.getToolboxItems() ?? []) {
+    const div = item.getDiv?.();
+    const name = Blockly.Msg[item.getId()];
+    if (div && name) {
+      div.title = name;
+      div.setAttribute('aria-label', name);
+    }
+  }
+}
+function refreshToolbox() {
+  ws?.updateToolbox(makeToolbox(wsEmoji));
+  categoryTitles();
+}
+watch(narrowToolbox, refreshToolbox);
+
 // (Re)create the workspace: block texts are resolved when blocks are created,
 // so a language or icons-mode change means a fresh workspace.
 async function mountWorkspace() {
@@ -728,7 +748,7 @@ async function mountWorkspace() {
   setBlockPorts(conn.brick);
   if (!blocklyDiv.value) return; // unmounted while loading
   ws = Blockly.inject(blocklyDiv.value, {
-    toolbox: toolbox({ icons, color: kit.kit.color, can: canBlock }),
+    toolbox: makeToolbox(icons),
     renderer: 'zelos',
     theme: theme(),
     trashcan: true,
@@ -737,6 +757,7 @@ async function mountWorkspace() {
     zoom: { controls: true, wheel: true, startScale: ($q.screen.lt.sm ? 0.55 : 0.7) * (icons ? 1.2 : 1), maxScale: 2.5, minScale: 0.3, pinch: true },
     move: { scrollbars: true, drag: true, wheel: false },
   });
+  categoryTitles();
   loadProject(program.current);
   ws.addChangeListener((e) => {
     if (e.isUiEvent) return;
@@ -773,7 +794,7 @@ watch(
   () => {
     setBlockPorts(conn.brick);
     saveNow();
-    ws?.updateToolbox(toolbox({ icons: wsEmoji, color: kit.kit.color, can: canBlock }));
+    refreshToolbox();
   },
 );
 
@@ -841,6 +862,20 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* a narrow phone: the category column holds only icons (toolbox.js compact) */
+.blocks-root.narrow-toolbox :deep(.blocklyToolboxCategory) {
+  padding: 0 4px 0 0 !important;
+  height: 40px; /* a finger-sized row */
+  line-height: 40px;
+}
+.blocks-root.narrow-toolbox :deep(.blocklyToolboxCategoryLabel) {
+  font-size: 22px;
+  padding: 0 6px;
+}
+.blocks-root.narrow-toolbox :deep(.blocklyToolboxCategoryIconClosed),
+.blocks-root.narrow-toolbox :deep(.blocklyToolboxCategoryIcon) {
+  display: none;
+}
 .blocks-root {
   height: calc(100dvh - var(--app-chrome, 150px) - var(--safe-top) - var(--safe-bottom));
   min-height: 360px;

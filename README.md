@@ -20,9 +20,14 @@ Drive and program robot construction kits straight from the browser — no insta
 | LEGO® Education WeDo 1.0 (USB hub 9581) | 🧪 beta: live driving, motors, motion and tilt sensor | USB (WebHID) |
 | Sphero Mini, BOLT, SPRK+ | 🧪 beta: live driving, light color | Bluetooth LE (Web Bluetooth) |
 | Sphero 2.0, SPRK | 🧪 beta: live driving, light color | Bluetooth (Web Serial) |
+| Sphero BB-8, BB-9E, R2-D2, R2-Q5 (Star Wars droids) | 🧪 beta: live driving, lights, droid animations (Action) | Bluetooth LE (Web Bluetooth) |
 | ROBOTIS DREAM II (CM-150 / CM-151) | 🧪 beta: live driving, geared motors, touch and ultrasonic sensor | USB cable or BT-210 (Web Serial) |
 | BuWizz 3.0 Pro, BuWizz 2.0 | 🧪 beta: live driving; on 3.0 Powered Up motors with rotation sensors (cars with steering) | Bluetooth LE (Web Bluetooth) |
 | Clementoni RoboMaker START, Evolution Robot, Cyber Robot | 🧪 beta: live driving, sounds, eyes and lights | Bluetooth LE (Web Bluetooth) |
+| LEGO Education Science / Computer Science & AI (Double Motor, Single Motor) | 🧪 beta: live driving, motor angles, tilt, tones | Bluetooth LE (Web Bluetooth) |
+| Sphero Ollie, Sphero RVR / RVR+ | 🧪 beta: live driving, light color | Bluetooth LE (Web Bluetooth) |
+| SBrick / SBrick Plus, Circuit Cubes | 🧪 beta: live driving (Power Functions / Circuit Cubes motors), battery | Bluetooth LE (Web Bluetooth) |
+| micro:bit cars: Elecfreaks Cutebot, DFRobot Maqueen Lite / Plus V2, Yahboom Tiny:bit | 🧪 beta: live driving, ultrasonic and line sensors, lights, buzzer; needs the ZiBrick program on the micro:bit (`microbit/`, built by `scripts/build-microbit.sh`) | Bluetooth LE (Web Bluetooth) |
 
 The LEGO Powered Up remote (88010) can drive any of these robots: connect it on the Drive tab.
 
@@ -45,6 +50,7 @@ Questions, ideas and "it works with my robot" go to [Discussions](https://github
 - **Test** screen and a **"What goes where?"** wizard: spin each motor, check each sensor, the app learns
   which wheel is which.
 - Motors, sensors (charts over time, CSV), sound (piano, melodies), files and programs on the brick, messages (NXT).
+- NXT firmware update over USB (Brick tab), with NXT Improved Firmware 1.29.8 built in or your own `.rfw` file (🧪 beta).
 - A **simulator** for every kit, so you can try everything without a robot.
 - **Profiles**: separate programs and settings per kit, child or class; save a profile to a file.
 - English, Russian, Lithuanian, Ukrainian, Polish, German and Spanish (or load your own translation from a file); phone, tablet and desktop layouts; installs as a PWA and works without internet.
@@ -103,11 +109,15 @@ Pushing a tag `vX.Y.Z` runs the tests, builds the PWA with that version and publ
 - NXT protocol from the LEGO MINDSTORMS NXT Bluetooth and Hardware Developer Kits; the idea comes from
   LEGO's MINDdroid app (no code copied).
 - EV3 protocol from the LEGO MINDSTORMS EV3 Communication Developer Kit.
+- NXT firmware update: SAM-BA commands and flash controller from the Atmel SAM-BA guide and AT91SAM7S datasheet; the page-writing routine is our own.
 - Mi Robot Builder protocol from [mi-robot-web-controller](https://github.com/goodteacher1online/mi-robot-web-controller) (MIT).
 
 ## License
 
 [MIT](LICENSE).
+
+`public/firmware/nxt-firmware-1.29.8.rfw` is [NXT Improved Firmware](https://nxt-firmware.ni.fr.eu.org/)
+by Nicolas Schodet, unchanged, under the LEGO Open Source License (`public/firmware/LICENSE.txt`, sources on its site).
 
 LEGO®, MINDSTORMS® and SPIKE™ are trademarks of the LEGO Group, which does not sponsor, authorize or endorse
 this project. Xiaomi and Mi are trademarks of Xiaomi Inc.; this project is not affiliated with Xiaomi.

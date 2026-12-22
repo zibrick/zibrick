@@ -201,6 +201,9 @@ export class PybricksHub {
     this.power = {};
     this.position = {};
     this.status = 0;
+    this.echoes = 0;
+    this._echoTail = '';
+    this.lastError = null;
     transport.onstdout = (b) => this._stdout(b);
     transport.onstatus = (s) => (this.status = s);
     transport.ondisconnect = () => this.ondisconnect?.();
@@ -217,6 +220,10 @@ export class PybricksHub {
     const text = this._decoder.decode(bytes, { stream: true });
     this._log('rx', JSON.stringify(text));
     this.out += text;
+    // paste mode answers every \r with "\r\n=== "
+    const seen = this._echoTail + text;
+    this.echoes += seen.split('=== ').length - 1;
+    this._echoTail = seen.slice(-3);
     if (this.waitingFor && this.out.includes(this.waitingFor.text)) this.waitingFor.done();
     let nl;
     while ((nl = this.out.indexOf('\n')) >= 0) {
@@ -227,6 +234,8 @@ export class PybricksHub {
   }
 
   _line(line) {
+    if (line.startsWith('===')) return; // paste mode echo
+    if (/Error|Traceback/.test(line)) this.lastError = line;
     const m = /^@(\d+) (.*)$/.exec(line);
     if (m) {
       const id = Number(m[1]);
@@ -270,6 +279,14 @@ export class PybricksHub {
     });
   }
 
+  async _waitEchoes(n, ms) {
+    for (const end = Date.now() + ms; this.echoes < n; ) {
+      if (Date.now() > end) return false;
+      await sleep(5);
+    }
+    return true;
+  }
+
   /** Run a helper function on the hub; `wait`: resolve with its result. */
   call(fn, args = [], { wait = true, ms = 3000 } = {}) {
     const id = ++this.seq;
@@ -295,9 +312,10 @@ export class PybricksHub {
 
   async connect() {
     await this.t.open();
+    // the hub's own complaint (a Traceback line) says more than ours
     const fail = async (msg) => {
       await this.t.close();
-      throw new Error(msg);
+      throw new Error(this.lastError ? `${msg} (${this.lastError})` : msg);
     };
     const v = this.t.protocol;
     if (v && !versionAtLeast(v, [1, 3])) await fail(t('pybricks.update'));
@@ -316,11 +334,23 @@ export class PybricksHub {
       await this.t.command(Uint8Array.of(CMD.START_REPL));
     }
     if (!(await this._waitText('>>> ', 4000))) await fail(t('pybricks.noRepl'));
-    // paste mode (Ctrl-E … Ctrl-D): the helper goes in without auto-indent
+    // paste mode (Ctrl-E … Ctrl-D): the helper goes in without auto-indent.
+    // One line at a time, each after the hub echoed the one before ("=== …"):
+    // the hub's stdin buffer is small and it echoes while it reads.
     this.out = '';
-    await this._stdin(`\x05${HELPER.replace(/\n/g, '\r\n')}\x04`);
+    this.lastError = null;
+    await this._stdin('\x05');
+    if (!(await this._waitText('=== ', 3000))) await fail(t('pybricks.noRepl'));
+    this.echoes = 0;
+    const lines = HELPER.trimEnd().split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      await this._stdin(`${lines[i]}\r\n`);
+      if (!(await this._waitEchoes(i + 1, 3000))) await fail(t('pybricks.noAnswer'));
+    }
+    this.out = '';
+    await this._stdin('\x04');
     if (!(await this._waitText('>>> ', 8000))) await fail(t('pybricks.noRepl'));
-    const [hub, ports, speaker] = (await this.call('I')).split(' ');
+    const [hub, ports, speaker] = (await this.call('I').catch(() => fail(t('pybricks.noAnswer')))).split(' ');
     this.hubName = hub;
     this.portCount = Number(ports);
     this.speaker = speaker === '1';
@@ -435,6 +465,14 @@ export class PybricksSim {
   _consume() {
     for (;;) {
       if (this.paste != null) {
+        // like MicroPython: every line is echoed after "=== "
+        let nl;
+        while ((nl = this.input.indexOf('\r\n')) >= 0 && this.input.indexOf('\x04') < 0) {
+          const line = this.input.slice(0, nl);
+          this.paste += `${line}\n`;
+          this.input = this.input.slice(nl + 2);
+          this.print(`${line}\r\n=== `);
+        }
         const end = this.input.indexOf('\x04');
         if (end < 0) return;
         this.paste += this.input.slice(0, end);

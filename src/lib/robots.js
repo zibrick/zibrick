@@ -19,6 +19,7 @@
 //   dirSteer: 1 | -1 (flip if positive power turns the wheels to the left),
 //   steerRange: motor degrees each side of the centre, used when no end stops are found,
 //   turnRadius: cm, the smallest circle the car drives (for turns by angle)
+//   train: true — forward and back only; trackSensor: false — a train without a color sensor below
 // }
 
 import { MOTOR } from './nxt.js';
@@ -244,6 +245,17 @@ const spheroAction = (client, { long }) => client.setColor(...(long ? [255, 255,
 for (const [id, brick] of [['spheroMiniBall', 'spheroMini'], ['spheroBoltBall', 'spheroBolt'], ['spheroSprkBall', 'spheroSprk'], ['spheroClassicBall', 'spheroClassic']]) {
   registerRobot(id, { title: 'robots.spheroBall', brick, left: 0, right: 1, wheel: 4.0, axle: 3.0, action: spheroAction });
 }
+// Star Wars droids: BB-8 changes color like the balls; BB-9E, R2-D2 and R2-Q5 play their animations
+// (a long press changes the color). R2-D2 rolls on its legs' wheels, so it gets a wider axle.
+registerRobot('spheroBb8Droid', { title: 'robots.spheroDroid', brick: 'spheroBb8', left: 0, right: 1, wheel: 4.0, axle: 3.0, action: spheroAction });
+const droidAction = (client, { long }) => (long ? spheroAction(client, { long: false }) : client.playAnimation());
+for (const [id, brick, axle] of [['spheroBb9eDroid', 'spheroBb9e', 3.0], ['spheroR2d2Droid', 'spheroR2d2', 8.0], ['spheroR2q5Droid', 'spheroR2q5', 8.0]]) {
+  registerRobot(id, { title: 'robots.spheroDroid', brick, left: 0, right: 1, wheel: 4.0, axle, action: droidAction });
+}
+
+// Ollie: two big wheels; RVR: tracks (sizes not published: guesses, turns by angle go by its own heading)
+registerRobot('spheroOllieRoller', { title: 'robots.spheroOllie', brick: 'spheroOllie', left: 0, right: 1, wheel: 5.5, axle: 8.0, action: spheroAction });
+registerRobot('spheroRvrTracks', { title: 'robots.spheroRvr', brick: 'spheroRvr', left: 0, right: 1, wheel: 6.0, axle: 16.0, action: spheroAction });
 
 // Clementoni RoboMaker START (lib/bricks/robomaker.js): motor 1 left, motor 2 right (a guess:
 // the wiring wizard fixes it). Wheel sizes are guesses too. Action: the eyes on / off.
@@ -270,6 +282,25 @@ registerRobot('dreambase', {
   action: (client, { long }) => beep(client, long),
 });
 
+// LEGO Education Science (lib/bricks/coral.js): the Double Motor drives on its own two wheels;
+// the Single Motor turns one thing (forward and back, like a train). Action: the next light color.
+// Sizes are guesses: no device to measure.
+const coralLight = (client) => client.nextLight();
+registerRobot('coralCar', {
+  title: 'robots.coralCar',
+  brick: 'coralDouble',
+  left: 0, right: 1, dirLeft: -1,
+  wheel: 4.4, axle: 8.0,
+  action: coralLight,
+});
+registerRobot('coralSingleMotor', {
+  title: 'robots.coralSingleMotor',
+  brick: 'coralSingle',
+  left: 0, right: 0, train: true, trackSensor: false, // no color sensor looking at the floor
+  wheel: 4.4,
+  action: coralLight,
+});
+
 // BuWizz: ports 1 and 2 drive; a tank base, or a car with the steering motor on port 3 (a Powered
 // Up motor with a rotation sensor, found by the end stops like on a Technic Hub). Action: a turn
 // of the motor on port 4 (back with a long press). Not tried on a real BuWizz; sizes are guesses.
@@ -293,6 +324,39 @@ registerRobot('buwizz2base', {
   brick: 'buwizz2',
   left: 0, right: 1, actionMotor: 2,
   action: (client, { long, robot }) => client.setMotor(robot.actionMotor, long ? -80 : 80, 180),
+});
+
+// micro:bit cars (lib/bricks/microbitcar.js): the robot model is the chassis, it tells the program on the
+// micro:bit which motor driver and pins to use. Action: the lights change color. Sizes from the makers' pages (rounded).
+const CAR_COLORS = [[255, 0, 0], [0, 255, 0], [0, 80, 255], [255, 255, 255], [0, 0, 0]];
+let carColor = 0;
+const carLights = (client) => client.setLights(...CAR_COLORS[carColor++ % CAR_COLORS.length]);
+for (const [id, chassis, wheel, axle] of [['cutebot', 1, 4.3, 8.0], ['maqueen', 2, 4.3, 7.5], ['maqueenPlus', 3, 4.3, 9.0], ['tinybit', 4, 4.3, 8.0]]) {
+  registerRobot(id, {
+    title: `robots.${id}`,
+    brick: 'microbitCar',
+    left: 0, right: 1,
+    wheel, axle,
+    setup: (client) => client.setChassis(chassis),
+    action: carLights,
+  });
+}
+
+// SBrick: Power Functions motors on A (left) and B (right), Action turns the motor on C for a moment.
+// Circuit Cubes: a (left) and b (right), Action on c. No rotation sensors: turns by angle go by time.
+const pulse = (client, port, long) => client.setMotor(port, long ? -80 : 80).then(() => sleep(600)).then(() => client.setMotor(port, 0));
+registerRobot('sbrickbase', {
+  title: 'robots.sbrickbase',
+  brick: 'sbrick',
+  left: 0, right: 1, actionMotor: 2,
+  action: (client, { long, robot }) => pulse(client, robot.actionMotor, long),
+});
+registerRobot('cubesbase', {
+  title: 'robots.cubesbase',
+  brick: 'circuitCubes',
+  left: 0, right: 1, actionMotor: 2,
+  wheel: 4.0, axle: 9.0,
+  action: (client, { long, robot }) => pulse(client, robot.actionMotor, long),
 });
 
 // Cars with steering (Technic CONTROL+ sets): the drive motors turn together, the steering

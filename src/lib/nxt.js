@@ -44,6 +44,7 @@ export const CMD = {
   FIND_NEXT: 0x87,
   GET_FIRMWARE_VERSION: 0x88,
   GET_DEVICE_INFO: 0x9b,
+  BOOT: 0x97, // USB only: reboot into the SAM-BA boot monitor (firmware update)
 };
 
 export const MOTOR = { A: 0, B: 1, C: 2, ALL: 0xff };
@@ -112,7 +113,11 @@ export class LcpError extends Error {
 
 function asciiz(str, size) {
   const out = new Uint8Array(size);
-  for (let i = 0; i < Math.min(str.length, size - 1); i++) out[i] = str.charCodeAt(i) & 0x7f;
+  // byte for byte as the brick reported it (readString), so listed names open again; other characters → '?'
+  for (let i = 0; i < Math.min(str.length, size - 1); i++) {
+    const c = str.charCodeAt(i);
+    out[i] = c < 256 ? c : 0x3f;
+  }
   return out;
 }
 
@@ -412,6 +417,18 @@ export class Nxt {
       if (e instanceof LcpError && e.status === 0x40) return null; // mailbox empty
       throw e;
     }
+  }
+
+  /**
+   * Reboot into firmware update mode (SAM-BA, lib/samba.js). Works over USB only;
+   * the brick drops the connection right away, so the reply is not awaited.
+   */
+  async bootSamba() {
+    const m = new Uint8Array(21);
+    m[0] = SYSTEM_REPLY;
+    m[1] = CMD.BOOT;
+    m.set(asciiz("Let's dance: SAMBA", 19), 2);
+    this.request(m, 1500).catch(() => {});
   }
 
   async setBrickName(name) {

@@ -1,0 +1,26 @@
+{
+  "name": "zibrick-car",
+  "version": "1.0.0",
+  "description": "ZiBrick: micro:bit robot car over Bluetooth UART",
+  "dependencies": {
+    "core": "*",
+    "bluetooth": "*"
+  },
+  "files": [
+    "main.ts"
+  ],
+  "yotta": {
+    "config": {
+      "microbit-dal": {
+        "bluetooth": {
+          "open": 1,
+          "whitelist": 0,
+          "security_level": null
+        }
+      }
+    }
+  },
+  "targetVersions": {
+    "targetId": "microbit"
+  }
+}

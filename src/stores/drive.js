@@ -421,7 +421,7 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
     const p = sensors.settings.ports.indexOf('colorFull');
     return p < 0 ? null : p;
   });
-  const floorKind = computed(() => (robot.value.train ? 'lego' : colorPort.value != null ? 'nxt' : null));
+  const floorKind = computed(() => (robot.value.train ? (robot.value.trackSensor === false ? null : 'lego') : colorPort.value != null ? 'nxt' : null));
   let floorValue = null;
   const floorWatchers = ref(0); // the color list is open: show the color even when standing
   /** Open the color list on the Drive tab: poll the sensor while it's shown. Returns the stop function. */
