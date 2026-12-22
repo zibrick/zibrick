@@ -235,7 +235,8 @@ export class PybricksHub {
 
   _line(line) {
     if (line.startsWith('===')) return; // paste mode echo
-    if (/Error|Traceback/.test(line)) this.lastError = line;
+    // the first error says why (a NameError later only follows from it)
+    if (/^\w*(Error|Exception)\b/.test(line) && !this.lastError) this.lastError = line;
     const m = /^@(\d+) (.*)$/.exec(line);
     if (m) {
       const id = Number(m[1]);
