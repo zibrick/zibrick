@@ -47,15 +47,18 @@ export function parseCapabilities(dv) {
   };
 }
 
-// The helper pasted into the REPL (Pybricks API: docs.pybricks.com).
+// The helper pasted into the REPL (Pybricks API: docs.pybricks.com). MicroPython on the hub has
+// no __name__ on classes: the hub's class name comes from str(type(H)) = "<class 'PrimeHub'>".
 // R(id, f, args…) runs f and prints "@id value" (or "@id !error") on its own line.
 // Ports by index: 0 = A … The devices are found on first use and remembered.
 export const HELPER = `from pybricks.hubs import ThisHub
 from pybricks.parameters import Port, Stop, Color
 from pybricks.pupdevices import Motor, DCMotor, ColorSensor, UltrasonicSensor, ForceSensor, ColorDistanceSensor
 H = ThisHub()
-_N = type(H).__name__
-_P = [getattr(Port, n) for n in {'PrimeHub': 'ABCDEF', 'InventorHub': 'ABCDEF', 'TechnicHub': 'ABCD'}.get(_N, 'AB')]
+_N = str(type(H))
+_N = _N[_N.find("'") + 1:_N.rfind("'")] if "'" in _N else _N
+_N = _N.split('.')[-1]
+_P = [getattr(Port, n) for n in {'PrimeHub': 'ABCDEF', 'InventorHub': 'ABCDEF', 'TechnicHub': 'ABCD'}.get(_N, 'AB') if hasattr(Port, n)]
 _D = {}
 _KS = ((Motor, 'motor'), (ColorSensor, 'color'), (UltrasonicSensor, 'distance'), (ForceSensor, 'force'), (ColorDistanceSensor, 'cds'), (DCMotor, 'dc'))
 _C = ((Color.BLACK, 1), (Color.BLUE, 2), (Color.GREEN, 3), (Color.YELLOW, 4), (Color.RED, 5), (Color.WHITE, 6))
