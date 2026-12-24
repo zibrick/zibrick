@@ -35,14 +35,19 @@ export function recordingToTiles(samples, { robot = {}, isCar = false } = {}) {
 
   // runs of the same move
   const runs = [];
+  // the time of the next drive sample after each sample (events in between don't count)
+  const nextT = new Array(samples.length);
+  for (let i = samples.length - 1, t = null; i >= 0; i--) {
+    nextT[i] = t;
+    if (!samples[i].event) t = samples[i].t;
+  }
   for (let i = 0; i < samples.length; i++) {
     const s = samples[i];
     if (s.event) {
       runs.push({ kind: s.event });
       continue;
     }
-    const next = samples.slice(i + 1).find((n) => !n.event);
-    const dt = next ? next.t - s.t : 100;
+    const dt = nextT[i] != null ? nextT[i] - s.t : 100;
     const kind = classify(s, isCar);
     let run = runs[runs.length - 1];
     if (!run || run.kind !== kind) runs.push((run = { kind, ms: 0, dist: 0, angle: 0, power: 0 }));

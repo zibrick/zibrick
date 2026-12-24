@@ -1,5 +1,6 @@
 <template>
-  <div class="row" :class="$q.screen.xs ? 'q-col-gutter-sm' : 'q-col-gutter-md'">
+  <ConnectPrompt v-if="!conn.connected" />
+  <div v-else class="row" :class="$q.screen.xs ? 'q-col-gutter-sm' : 'q-col-gutter-md'">
     <div v-for="(m, i) in motors.motors" :key="m.name" class="col-12 col-md-4">
       <q-card flat bordered>
         <q-card-section>
@@ -58,6 +59,14 @@
               <div class="text-caption text-grey">{{ $t('motors.rotations') }}</div>
               <div class="text-h5">{{ (m.state.rotationCount / 360).toFixed(2) }}</div>
             </div>
+            <!-- the hub measures how hard the motor works (Pybricks: mN·m) -->
+            <div v-if="m.state.load != null" class="col">
+              <div class="text-caption text-grey">{{ $t('motors.load') }}</div>
+              <div class="text-h5">
+                {{ Math.abs(m.state.load) }}<span class="text-caption"> mN·m</span>
+                <q-badge v-if="m.state.stalled" color="negative" class="q-ml-xs" :label="$t('motors.stalled')" />
+              </div>
+            </div>
             <q-btn :aria-label="$t('motors.resetTacho')" flat round icon="restart_alt" :disable="!conn.connected" @click="motors.resetTacho(i)">
               <q-tooltip>{{ $t('motors.resetTacho') }}</q-tooltip>
             </q-btn>
@@ -74,6 +83,7 @@
 </template>
 
 <script setup>
+import ConnectPrompt from '@/components/ConnectPrompt.vue';
 import { reactive } from 'vue';
 import { useMotorsStore } from '../../stores/motors.js';
 import { useConnectionStore } from '../../stores/connection.js';

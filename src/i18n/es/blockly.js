@@ -61,6 +61,8 @@ export default {
   NXT_MOTOR_RESET: "⚙️ motor %1 reiniciar contador",
   NXT_MOTOR_ROTATE: "⚙️ girar motor %1 %2 ° potencia %3",
   NXT_MOTOR_ROTATE_TOOLTIP: "Espera hasta que el motor gire ese ángulo. 360° es una vuelta.",
+  NXT_MOTOR_STALL: "⚙️ girar motor %1 hasta el tope, potencia %2",
+  NXT_MOTOR_STALL_TOOLTIP: "Gira el motor hasta que algo lo detiene (un tope, una pinza cerrada) y luego lo para. Como mucho 10 segundos.",
   NXT_MOTOR_STOP: "⚙️ parar motor %1",
   NXT_NOTE: "🎵 tocar nota %1 %2 ms",
   NXT_NOTE_A: "La",

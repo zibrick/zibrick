@@ -393,7 +393,10 @@ export class Spike {
 
   async connect() {
     this.transport.onmessage = (bytes) => this._reader.push(bytes);
-    this.transport.ondisconnect = () => this.ondisconnect?.();
+    this.transport.ondisconnect = () => {
+      this.programRunning = false; // or waitProgramEnd() would wait for a hub that is gone
+      this.ondisconnect?.();
+    };
     await this.transport.open();
     this.info = await this.request(REQ.info());
     this.telemetryOn = await this.request(REQ.deviceNotifications(200))
@@ -407,6 +410,7 @@ export class Spike {
 
   async disconnect() {
     await this.request(REQ.deviceNotifications(0), { timeout: 500 }).catch(() => {});
+    this.programRunning = false;
     await this.transport.close();
   }
 

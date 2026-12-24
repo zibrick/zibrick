@@ -6,7 +6,7 @@
         <q-icon :name="conn.battery?.icon ?? 'battery_unknown'" size="md" :color="conn.battery?.color" />
         <div class="q-ml-sm">
           <div class="text-h6">{{ $t('battery.title') }}</div>
-          <div class="text-caption text-grey">{{ conn.device?.name ?? tr(conn.brick.title) }}</div>
+          <div class="text-caption text-grey">{{ fleet.many ? $t('fleet.robotN', { n: robot }) + ' · ' : '' }}{{ conn.device?.name ?? tr(conn.brick.title) }}</div>
         </div>
         <q-space />
         <div class="now text-mono" :class="'text-' + (conn.battery?.color ?? 'grey')">{{ conn.battery?.text ?? '—' }}</div>
@@ -54,21 +54,25 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { tr } from '@/i18n/index.js';
 import { useConnectionStore } from '@/stores/connection.js';
+import { useFleetStore } from '@/stores/fleet.js';
 import { seriesPath } from '@/lib/chart.js';
 
 const model = defineModel({ type: Boolean });
+const props = defineProps({ robot: { type: Number, default: 1 } });
 const { t } = useI18n();
-const conn = useConnectionStore();
+const fleet = useFleetStore();
+// the robot whose battery is shown (several robots: each has its own tag in the header)
+const conn = computed(() => useConnectionStore(props.robot));
 const W = 600;
 const H = 140;
 const grid = [H / 4, H / 2, (H * 3) / 4];
 
-const volts = computed(() => conn.can('battery'));
-const points = computed(() => conn.batteryLog);
+const volts = computed(() => conn.value.can('battery'));
+const points = computed(() => conn.value.batteryLog);
 const chart = computed(() => {
   const p = points.value;
   if (!p.length) return { d: '', lo: null, hi: null };
@@ -98,12 +102,18 @@ function duration(ms) {
 
 let unwatch = null;
 function onShow() {
-  unwatch = conn.watchBattery();
+  unwatch = conn.value.watchBattery();
 }
 function onHide() {
   unwatch?.();
   unwatch = null;
 }
+// another robot's tag while open: read that one often instead
+watch(conn, (c) => {
+  if (!unwatch) return;
+  unwatch();
+  unwatch = c.watchBattery();
+});
 </script>
 
 <style scoped>

@@ -188,6 +188,13 @@ const BLOCKS = [
     tooltip: '%{BKY_NXT_MOTOR_ROTATE_TOOLTIP}',
   },
   {
+    type: 'nxt_motor_stall',
+    message0: '%{BKY_NXT_MOTOR_STALL}',
+    args0: [{ type: 'field_dropdown', name: 'PORT', options: MOTOR_OPTS }, num('POWER')],
+    previousStatement: null, nextStatement: null, colour: COLORS.motor, inputsInline: true,
+    tooltip: '%{BKY_NXT_MOTOR_STALL_TOOLTIP}',
+  },
+  {
     type: 'nxt_motor_stop',
     message0: '%{BKY_NXT_MOTOR_STOP}',
     args0: [{ type: 'field_dropdown', name: 'PORT', options: MOTOR_OPTS }],
@@ -465,6 +472,7 @@ const GENERATORS = {
 
   nxt_motor_on: (b) => `await api.motor(${f(b, 'PORT')}, ${val(b, 'POWER', '75')});\n`,
   nxt_motor_rotate: (b) => `await api.rotate(${f(b, 'PORT')}, ${val(b, 'DEG', '360')}, ${val(b, 'POWER', '75')});\n`,
+  nxt_motor_stall: (b) => `await api.untilStalled(${f(b, 'PORT')}, ${val(b, 'POWER', '30')});\n`,
   nxt_motor_stop: (b) => `await api.motor(${f(b, 'PORT')}, 0);\n`,
   nxt_motor_reset: (b) => `await api.resetMotor(${f(b, 'PORT')});\n`,
   nxt_motor_degrees: (b) => [`(await api.motorDegrees(${f(b, 'PORT')}))`, Order.AWAIT],

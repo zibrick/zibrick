@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { PybricksHub, PybricksSimTransport, PybricksEssentialSimTransport, parseCapabilities, HELPER, CAP_REPL } from '../src/lib/pybricks.js';
+import { PybricksHub, PybricksSimTransport, PybricksEssentialSimTransport, parseCapabilities, HELPER, CAP_REPL, programBytes } from '../src/lib/pybricks.js';
+import { PROGRAM_SOURCE } from '../src/lib/pybricksHub.js';
+import { PROGRAM_HASH } from '../src/lib/pybricksProgram.js';
+import { createHash } from 'node:crypto';
 import { clearField } from '../src/lib/simulator.js';
 import { BRICKS, brickHas } from '../src/lib/bricks/index.js';
 
@@ -22,15 +25,76 @@ describe('Pybricks protocol', () => {
   });
 });
 
-describe('Pybricks hub client on the simulated REPL', () => {
+describe('Pybricks program for the hub', () => {
+  it('is compiled from the current source (else: node scripts/build-pybricks.mjs)', () => {
+    expect(createHash('sha256').update(PROGRAM_SOURCE).digest('hex').slice(0, 16)).toBe(PROGRAM_HASH);
+  });
+
+  it('is in the multi-mpy6 format: size, "__main__", an mpy v6 file', () => {
+    const b = programBytes();
+    const size = new DataView(b.buffer, b.byteOffset).getUint32(0, true);
+    expect(new TextDecoder().decode(b.slice(4, 13))).toBe('__main__\0');
+    expect(b.length).toBe(4 + 9 + size);
+    expect([b[13], b[14]]).toEqual([0x4d, 6]); // 'M', version 6
+  });
+});
+
+describe('Pybricks hub client with its program on the simulated hub', () => {
   let hub;
   beforeEach(async () => {
     clearField();
     hub = new PybricksHub(new PybricksSimTransport());
+  });
+
+  it('downloads the program with progress, starts it in the selected slot', async () => {
+    const steps = [];
+    hub.onprogress = (p) => steps.push(p);
+    hub.slot = 2;
+    const sent = [];
+    const command = hub.t.command.bind(hub.t);
+    hub.t.command = (b) => (sent.push(Array.from(b)), command(b));
+    await hub.connect();
+    expect(hub.mode).toBe('program');
+    expect(hub.hubName).toBe('PrimeHub');
+    expect(steps.at(-1)).toEqual({ step: 'start' });
+    expect(steps.filter((s) => s.step === 'upload').at(-1).done).toBe(programBytes().length);
+    expect(sent.find((b) => b[0] === 1)).toEqual([1, 2]); // START, slot 2
+    expect(hub.t.sim.programSize).toBe(programBytes().length);
+    expect(await hub.read(3, 'c')).toBe(6);
+    await hub.disconnect();
+  });
+
+  it('the hub stops the motors when the app goes quiet', async () => {
+    await hub.connect();
+    clearInterval(hub.keepAlive); // the app hangs
+    await hub.setMotor(0, 60);
+    await sleep(100);
+    expect(hub.t.sim.world.motors[0].power).toBe(60);
+    await sleep(1300);
+    expect(hub.t.sim.world.motors[0].power).toBe(0);
+    await hub.t.close();
+  });
+
+  it('keeps the motors going while the app is there', async () => {
+    await hub.connect();
+    await hub.setMotor(0, 60);
+    await sleep(1400);
+    expect(hub.t.sim.world.motors[0].power).toBe(60);
+    await hub.disconnect();
+  });
+});
+
+describe('Pybricks hub client on the simulated REPL (hubs without programs)', () => {
+  let hub;
+  beforeEach(async () => {
+    clearField();
+    hub = new PybricksHub(new PybricksSimTransport());
+    hub.t.caps = { maxWrite: 158, flags: CAP_REPL, maxProgram: 0, slots: 0 };
     await hub.connect();
   });
 
   it('starts the REPL, pastes the helper, learns the hub', async () => {
+    expect(hub.mode).toBe('repl');
     expect(hub.hubName).toBe('PrimeHub');
     expect(hub.speaker).toBe(true);
     expect(hub.t.sim.helper).toBe(true);

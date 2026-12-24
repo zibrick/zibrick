@@ -127,7 +127,7 @@ async function toggleRecord() {
   if (recording.value) return recording.value.stop();
   const tile = selected.value;
   try {
-    speechSynthesis?.cancel?.();
+    globalThis.speechSynthesis?.cancel?.();
     recording.value = await recordClip();
     haptic('press');
     const url = await recording.value.done;

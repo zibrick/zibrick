@@ -179,7 +179,12 @@ export class WedoHub {
     if (d.mode !== mode) {
       d.mode = mode;
       d.value = null;
-      await this._write('input', REQ.subscribe(id, type, mode));
+      try {
+        await this._write('input', REQ.subscribe(id, type, mode));
+      } catch (e) {
+        d.mode = null; // not subscribed: the next read tries again
+        throw e;
+      }
       await this._until(() => d.value != null, 500);
     }
     return d.value;

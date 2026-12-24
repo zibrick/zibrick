@@ -1,5 +1,5 @@
-// Brick model registry: one entry per generation of programmable LEGO brick
-// (NXT now; EV3, SPIKE… later). Everything in the UI that only works on some
+// Brick model registry: one entry per kind of brick, hub or controller (LEGO, Xiaomi, Sphero,
+// micro:bit cars…; the list: lib/bricks/index.js). Everything in the UI that only works on some
 // models is gated by what the model declares here, so a model never shows a
 // tab, button, block, sensor or port it doesn't have.
 //
@@ -39,6 +39,9 @@
 // FEATURES
 //   motors      motor ports, driving, Motors tab
 //   turn        (automatic with motors, unless straightOnly: true) turning — blocks, tiles, the joystick's x
+//   remote      (automatic with motors, unless hubPrograms) programs can read "My remote" values
+//   phone       (automatic unless hubPrograms) programs can use the phone itself (a recorded sound)
+//   stall       (automatic: tacho, not hubPrograms) "turn a motor until it stops" in programs
 //   imu         the hub's own tilt sensor: client.tilt → { yaw, pitch, roll } (gyro assist)
 //   tacho       motors with rotation sensors: turn by degrees, angle readout
 //   sensors     sensor ports, Sensors tab
@@ -48,6 +51,7 @@
 //   soundFiles  playSoundFile(name, loop) — sound files stored on the brick
 //   files       listFiles, uploadFile, downloadFile, deleteFile — Files tab
 //   programs    startProgram, stopProgram, getCurrentProgramName
+//   rxePrograms / rbfPrograms  "Write to brick": block programs compiled to an NXT .rxe / EV3 .rbf file
 //   mailbox     messageWrite, messageRead — Mailbox tab and blocks
 //   rename      setBrickName(name)
 //   lejos       leJOS MINDdroid program on the brick (sendAction, SAY_TEXT…)
@@ -74,8 +78,8 @@ export const CONTRACT = {
   battery: ['getBatteryMv'],
   batteryPct: ['getBatteryPct'],
   hubPrograms: ['runPython', 'stopHubProgram', 'waitProgramEnd'],
-  rxePrograms: ['uploadFile', 'deleteFile', 'startProgram'],
-  rbfPrograms: ['uploadFile', 'deleteFile', 'startProgram'], // block programs compiled to .rxe (features/blocks/nxtcode.js)
+  rxePrograms: ['uploadFile', 'deleteFile', 'startProgram'], // NXT: block programs compiled to .rxe (features/blocks/nxtcode.js)
+  rbfPrograms: ['uploadFile', 'deleteFile', 'startProgram'], // EV3: block programs compiled to .rbf (features/blocks/ev3code.js)
   soundFiles: ['playSoundFile'],
   files: ['listFiles', 'uploadFile', 'downloadFile', 'deleteFile'],
   programs: ['startProgram', 'stopProgram', 'getCurrentProgramName'],
@@ -94,6 +98,7 @@ export const CONTRACT = {
   remote: [],
   imu: [],
   phone: [],
+  stall: [],
 };
 
 export const BRICKS = {};
@@ -124,7 +129,9 @@ export function registerBrick(id, def) {
   const remote = (list) => (list.includes('motors') && !list.includes('hubPrograms') ? [...list, 'remote'] : list);
   // 'phone': the program runs in the app, so it can use the phone itself (play a recorded sound)
   const phone = (list) => (!list.includes('hubPrograms') ? [...list, 'phone'] : list);
-  BRICKS[id].features = new Set(phone(remote(turn([...BRICKS[id].features]))));
+  // 'stall': "turn a motor until it stops" — the app watches the motor's position while it turns
+  const stall = (list) => (list.includes('tacho') && !list.includes('hubPrograms') ? [...list, 'stall'] : list);
+  BRICKS[id].features = new Set(stall(phone(remote(turn([...BRICKS[id].features])))));
   if (def.programFeatures) BRICKS[id].programFeatures = turn(def.programFeatures);
 }
 

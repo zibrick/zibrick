@@ -59,6 +59,8 @@ export default {
   NXT_MOTOR_RESET: "⚙️ silnik %1 wyzeruj licznik",
   NXT_MOTOR_ROTATE: "⚙️ silnik %1 obróć o %2 ° moc %3",
   NXT_MOTOR_ROTATE_TOOLTIP: "Czeka, aż silnik obróci się o podany kąt. 360° to jeden obrót.",
+  NXT_MOTOR_STALL: "⚙️ silnik %1 kręć do oporu, moc %2",
+  NXT_MOTOR_STALL_TOOLTIP: "Kręci silnikiem, aż coś go zatrzyma (ogranicznik, zamknięty chwytak), potem go wyłącza. Najdłużej 10 sekund.",
   NXT_MOTOR_STOP: "⚙️ silnik %1 stop",
   NXT_NOTE: "🎵 graj nutę %1 %2 ms",
   NXT_NOTE_A: "A",

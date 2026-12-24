@@ -15,6 +15,7 @@
 </template>
 
 <script setup>
+import { onBeforeUnmount } from 'vue';
 import { useRobot } from './useRobot.js';
 import { haptic } from '@/lib/haptics.js';
 
@@ -45,6 +46,8 @@ function cancel() {
   clearTimeout(timer);
   timer = null;
 }
+// the button gone while held (the remote closed): no long press after it
+onBeforeUnmount(cancel);
 </script>
 
 <style scoped>

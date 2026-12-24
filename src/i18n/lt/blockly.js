@@ -59,6 +59,8 @@ export default {
   NXT_MOTOR_RESET: "⚙️ variklis %1 nunulinti skaitiklį",
   NXT_MOTOR_ROTATE: "⚙️ variklis %1 pasukti %2 ° galia %3",
   NXT_MOTOR_ROTATE_TOOLTIP: "Laukia, kol variklis pasisuks nurodytu kampu. 360° – vienas apsisukimas.",
+  NXT_MOTOR_STALL: "⚙️ variklis %1 sukti iki atramos, galia %2",
+  NXT_MOTOR_STALL_TOOLTIP: "Suka variklį, kol kas nors jį sustabdo (atrama, uždarytas griebtuvas), tada išjungia. Ne ilgiau nei 10 sekundžių.",
   NXT_MOTOR_STOP: "⚙️ variklis %1 stop",
   NXT_NOTE: "🎵 groti natą %1 %2 ms",
   NXT_NOTE_A: "la",

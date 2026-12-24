@@ -7,14 +7,22 @@
         <q-toolbar-title class="gt-xs app-title">ZiBrick</q-toolbar-title>
         <q-space class="lt-sm" />
 
-        <template v-if="conn.connected">
-          <span class="hud-tag gt-sm"><span class="hud-dot"></span>{{ conn.device?.name ?? tr(conn.brick.title) }}</span>
-          <button v-if="conn.battery" type="button" class="hud-tag hud-battery cursor-pointer" :class="'text-' + conn.battery.color" :aria-label="$t('battery.title') + ': ' + conn.battery.text" @click="batteryOpen = true">
-            <q-icon :name="conn.battery.icon" size="16px" />
-            {{ conn.battery.short }}
-          </button>
-        </template>
-        <span v-else class="hud-tag hud-off gt-xs"><q-icon name="link_off" size="16px" />{{ $t('common.notConnected') }}</span>
+        <span v-if="conn.connected" class="hud-tag gt-sm"><span class="hud-dot"></span>{{ conn.device?.name ?? tr(conn.brick.title) }}</span>
+        <!-- a battery per connected robot; on a phone with several robots they move onto the robot chips (RobotChips) -->
+        <button
+          v-for="b in batteries"
+          :key="b.slot"
+          type="button"
+          class="hud-tag hud-battery cursor-pointer"
+          :class="['text-' + b.battery.color, { 'gt-xs': fleet.many }]"
+          :aria-label="(fleet.many ? $t('fleet.robotN', { n: b.slot }) + ', ' : '') + $t('battery.title') + ': ' + b.battery.text"
+          @click="openBattery(b.slot)"
+        >
+          <span v-if="fleet.many" class="hud-robot" :style="{ color: b.color }">{{ b.slot }}</span>
+          <q-icon :name="b.battery.icon" size="16px" />
+          {{ b.battery.short }}
+        </button>
+        <span v-if="!fleet.connectedSlots.length" class="hud-tag hud-off gt-xs"><q-icon name="link_off" size="16px" />{{ $t('common.notConnected') }}</span>
         <q-icon v-if="!online" name="cloud_off" size="sm" class="q-mx-xs">
           <q-tooltip>{{ $t('pwa.offline') }}</q-tooltip>
         </q-icon>
@@ -23,9 +31,14 @@
         <q-btn flat round icon="emergency" :aria-label="$t('app.stopAll')" :disable="!fleet.connectedSlots.length" @click="fleet.stopAll()">
           <q-tooltip>{{ $t('app.stopAll') }}</q-tooltip>
         </q-btn>
-        <RobotChips class="q-mr-xs" />
+        <!-- one robot: how its link is (several robots: their chips show it) -->
+        <span v-if="!fleet.many && connState" class="conn-dot q-mr-xs" :class="connState" role="status" :aria-label="$t(CONN_STATE_LABEL[connState])">
+          <q-tooltip>{{ $t(CONN_STATE_LABEL[connState]) }}</q-tooltip>
+        </span>
+        <RobotChips class="q-mr-xs" @battery="openBattery" />
         <ConnectButton />
-        <q-btn flat round icon="more_vert" :aria-label="$t('app.menu')">
+        <KidLock v-if="kid.on" />
+        <q-btn v-else flat round icon="more_vert" :aria-label="$t('app.menu')">
           <q-menu auto-close>
             <q-list style="min-width: 200px">
               <q-item-label header class="q-pb-xs">{{ $t('app.accent') }}</q-item-label>
@@ -54,6 +67,10 @@
               <q-item v-if="canFullscreen" clickable @click="toggleFullscreen">
                 <q-item-section avatar><q-icon :name="$q.fullscreen.isActive ? 'fullscreen_exit' : 'fullscreen'" /></q-item-section>
                 <q-item-section>{{ $q.fullscreen.isActive ? $t('app.exitFullscreen') : $t('app.fullscreen') }}</q-item-section>
+              </q-item>
+              <q-item clickable @click="enterKid">
+                <q-item-section avatar><q-icon name="child_care" /></q-item-section>
+                <q-item-section>{{ $t('kid.mode') }}</q-item-section>
               </q-item>
               <q-item v-if="install.available" clickable @click="install.prompt()">
                 <q-item-section avatar><q-icon name="install_mobile" /></q-item-section>
@@ -126,7 +143,7 @@
       <!-- explicit model: with the extra "More" tab QTabs doesn't pick the route tab itself -->
       <q-tabs :model-value="isSecondary ? '__more' : tab" dense no-caps active-color="primary" indicator-color="primary" class="full-width">
         <q-route-tab v-for="f in primaryFeatures" :key="f.id" :name="f.id" :to="'/' + f.id" :icon="f.icon" :label="$t(f.title)" class="nav-tab" />
-        <q-tab name="__more" icon="apps" :label="$t('app.more')" class="nav-tab" @click.stop="moreOpen = true" />
+        <q-tab v-if="secondaryFeatures.length" name="__more" icon="apps" :label="$t('app.more')" class="nav-tab" @click.stop="moreOpen = true" />
       </q-tabs>
     </q-footer>
     <q-dialog v-model="moreOpen" position="bottom">
@@ -169,12 +186,14 @@
 
     <HelpDialog v-model="help" />
     <TranslationDialog v-model="translating" />
-    <BatteryDialog v-model="batteryOpen" />
+    <BatteryDialog v-model="batteryOpen" :robot="batteryRobot" />
     <MatchDialog v-model="matchOpen" />
     <ProfilesDialog v-if="profiles.available" v-model="profilesOpen" />
-    <CommandPalette v-model="paletteOpen" :extra="appCommands" />
+    <CommandPalette v-if="!kid.on" v-model="paletteOpen" :extra="appCommands" />
     <CookieBanner v-if="!help" />
     <WiringWizard />
+    <BigAlert />
+    <ConnectProgress />
   </q-layout>
 </template>
 
@@ -185,8 +204,7 @@ import { LOGO_VIEWBOX, logoMarkup as logo } from '@/lib/logo.js';
 // holes and gaps in the header colour
 const logoMarkup = logo({ bg: 'var(--header-bg)' });
 // the browser warnings at the top: closed until the tab is reopened
-import { ref as bannerRef } from 'vue';
-const bannerClosed = bannerRef(sessionStorage.getItem('webnxt.bannerClosed') === '1');
+const bannerClosed = ref(sessionStorage.getItem('webnxt.bannerClosed') === '1');
 function closeBanner() {
   bannerClosed.value = true;
   sessionStorage.setItem('webnxt.bannerClosed', '1');
@@ -196,7 +214,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { features, featuresFor } from '@/features/index.js';
 import { LANGUAGES, setLanguage, tr, t, locale } from '@/i18n/index.js';
 import { useConnectionStore } from '@/stores/connection.js';
-import { useDriveStore } from '@/stores/drive.js';
 import { persistedReactive } from '@/composables/persisted.js';
 import { useInputSources } from '@/composables/useInputSources.js';
 import { useWakeLock } from '@/composables/useWakeLock.js';
@@ -204,13 +221,17 @@ import { useInstallPrompt } from '@/composables/useInstallPrompt.js';
 import { useOnline } from '@/composables/useOnline.js';
 import ConnectButton from '@/components/ConnectButton.vue';
 import RobotChips from '@/components/RobotChips.vue';
-import { useFleetStore } from '@/stores/fleet.js';
+import { useFleetStore, ROBOT_COLORS } from '@/stores/fleet.js';
 import HelpDialog from '@/components/HelpDialog.vue';
 import TranslationDialog from '@/components/TranslationDialog.vue';
 import MatchDialog from '@/components/MatchDialog.vue';
 import ProfilesDialog from '@/components/ProfilesDialog.vue';
 import { useProfilesStore } from '@/stores/profiles.js';
 import BatteryDialog from '@/components/BatteryDialog.vue';
+import KidLock from '@/components/KidLock.vue';
+import BigAlert from '@/components/BigAlert.vue';
+import ConnectProgress from '@/components/ConnectProgress.vue';
+import { useKidStore, KID_TABS } from '@/stores/kid.js';
 import CommandPalette from '@/components/CommandPalette.vue';
 import { useMatchStore, clock } from '@/stores/match.js';
 import CookieBanner from '@/components/CookieBanner.vue';
@@ -225,7 +246,6 @@ import { useThemeStore } from '@/stores/theme.js';
 
 const $q = useQuasar();
 const conn = useConnectionStore();
-const drive = useDriveStore();
 useInputSources(); // global keyboard / gamepad / tilt driving
 useWakeLock(() => conn.connected); // keep the phone screen on while driving
 const install = useInstallPrompt();
@@ -250,12 +270,20 @@ function toggleHaptics() {
   setHaptics(haptics.value);
   haptic('press');
 }
+const kid = useKidStore();
+function enterKid() {
+  $q.dialog({ title: t('kid.mode'), message: t('kid.enterText'), cancel: { flat: true, label: t('common.cancel') }, ok: { label: t('kid.turnOn'), unelevated: true } }).onOk(() => {
+    kid.enter();
+    router.push('/' + visibleFeatures.value[0].id);
+  });
+}
 const route = useRoute();
 const router = useRouter();
 const tab = computed(() => route.meta.feature);
 const current = computed(() => features.find((f) => f.id === tab.value));
 // only the tabs the selected brick model supports
-const visibleFeatures = computed(() => featuresFor(conn.can));
+// kids mode keeps only driving, tile programs and the brick
+const visibleFeatures = computed(() => featuresFor(conn.can).filter((f) => !kid.on || KID_TABS.includes(f.id)));
 // on a tab the model can't use (another model chosen, old link): go to the first one it can
 watch(
   [tab, visibleFeatures],
@@ -305,7 +333,8 @@ watch(tab, (id) => id && localStorage.setItem('webnxt.lastTab', id), { immediate
 
 // < 1024 px: phones and tablets in portrait get the bottom navigation
 const mobile = computed(() => $q.screen.lt.md);
-const primaryFeatures = computed(() => visibleFeatures.value.filter((f) => f.primary).slice(0, $q.screen.xs ? 4 : 5));
+// kids mode: its three tabs all fit, without "More"
+const primaryFeatures = computed(() => (kid.on ? visibleFeatures.value : visibleFeatures.value.filter((f) => f.primary).slice(0, $q.screen.xs ? 4 : 5)));
 const secondaryFeatures = computed(() => visibleFeatures.value.filter((f) => !primaryFeatures.value.includes(f)));
 const isSecondary = computed(() => secondaryFeatures.value.some((f) => f.id === tab.value));
 const moreOpen = ref(false);
@@ -322,6 +351,19 @@ const match = useMatchStore();
 const matchOpen = ref(false);
 const profiles = useProfilesStore();
 const fleet = useFleetStore();
+const batteryRobot = ref(1);
+// the link of robot 1: looking for it, connected, or dropped by itself
+const CONN_STATE_LABEL = { connecting: 'conn.connecting', connected: 'conn.connected', lost: 'alert.lost' };
+const connState = computed(() => (conn.status === 'connecting' ? 'connecting' : conn.connected ? 'connected' : conn.lost ? 'lost' : null));
+function openBattery(slot) {
+  batteryRobot.value = slot;
+  batteryOpen.value = true;
+}
+const batteries = computed(() =>
+  fleet.connectedSlots
+    .map((slot) => ({ slot, color: ROBOT_COLORS[slot], battery: fleet.conn(slot).battery }))
+    .filter((b) => b.battery),
+);
 const profilesOpen = ref(false);
 const paletteOpen = ref(false);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);

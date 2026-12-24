@@ -14,6 +14,15 @@ export function shareCodeIn(text) {
   return m ? m[1] : null;
 }
 
+// the name the service worker kept (URI-encoded); a broken one must not lose the shared files
+function fileName(raw) {
+  try {
+    return decodeURIComponent(raw || 'shared.zibrick');
+  } catch {
+    return 'shared.zibrick';
+  }
+}
+
 /**
  * Start listening. `openTab()` shows the Programs tab, `onShareCode(code)` handles a shared link.
  * Call once, after the router is ready.
@@ -45,7 +54,7 @@ export async function listenIncoming({ openTab, onShareCode }) {
   for (const req of keys) {
     const res = await cache.match(req);
     if (new URL(req.url).pathname === '/shared/text') text = await res.text();
-    else files.push(new File([await res.blob()], decodeURIComponent(res.headers.get('x-name') || 'shared.zibrick')));
+    else files.push(new File([await res.blob()], fileName(res.headers.get('x-name'))));
   }
   await caches.delete(SHARE_CACHE);
   const code = shareCodeIn(text);

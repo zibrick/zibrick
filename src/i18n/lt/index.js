@@ -1,5 +1,16 @@
 // Lithuanian translation. Must have exactly the same keys as en/index.js (see tests/i18n.test.js).
 export default {
+  "alert": {
+    "battery": "Baterija senka",
+    "batteryHint": "Įkrauk robotą arba pakeisk baterijas.",
+    "lost": "Ryšys nutrūko",
+    "motorsStopped": "Varikliai sustabdyti.",
+    "reconnect": "Prijungti iš naujo",
+    "rollover": "Robotas virsta",
+    "stuck": "Robotas įstrigo",
+    "stuckHint": "Pavažiuok atgal arba į šoną.",
+    "tap": "Paspausk, kad uždarytum"
+  },
   "app": {
     "accent": "Akcento spalva",
     "accent_amber": "Gintarinė",
@@ -166,6 +177,10 @@ export default {
     "volts": "{v} V",
     "yes": "taip"
   },
+  "conn": {
+    "connected": "Prijungta",
+    "connecting": "Jungiuosi…"
+  },
   "connect": {
     "beta": "beta",
     "ble": "Bluetooth LE",
@@ -263,12 +278,15 @@ export default {
     "setZero": "Tai 0°",
     "spring": "Grįžta atgal",
     "stepAngle": "Žingsnis",
+    "tiltHint": "Rodo, kaip pasviręs robotas: pagal hubo polinkio jutiklį.",
+    "tiltRobot": "Robotas",
     "title": "Mano pultas",
     "types": {
       "button": "Mygtukas",
       "cycle": "Padėtys",
       "program": "Programa",
       "slider": "Slankiklis",
+      "tilt": "Polinkis",
       "toggle": "Jungiklis"
     },
     "waitAxis": "Pastumk žaidimų pulto svirtelę kryptimi „pirmyn“…",
@@ -314,6 +332,7 @@ export default {
     "robot": "Robotas",
     "rollover": "Robotas virsta! Varikliai sustabdyti.",
     "sensitivity": "Jautrumas",
+    "settings": "Vairavimo nustatymai",
     "smooth": "Sklandus įsibėgėjimas",
     "smoothHint": "Greitis didėja palaipsniui: robotas netrūkčioja, ratai neprasisuka",
     "source": "Šaltinis: {v}",
@@ -342,6 +361,11 @@ export default {
     "voiceHintCar": "Sakyk „pirmyn“ arba „atgal“, ir mašina važiuos, kol pasakysi „sustok“. „Kairėn“ ir „dešinėn“ pasuka ratus važiuojant, „pirmyn“ juos ištiesina. „Greičiau“ ir „lėčiau“ keičia greitį, „signalas“ supypsi. Kalbą atpažįsta naršyklė: Chrome siunčia garsą į Google.",
     "voiceHintTrain": "Sakyk „pirmyn“ arba „atgal“, ir traukinys važiuos, kol pasakysi „sustok“ (arba kol privažiuos raudoną kaladėlę). „Greičiau“ ir „lėčiau“ keičia greitį važiuojant, „signalas“ supypsi. Kalbą atpažįsta naršyklė: Chrome siunčia garsą į Google.",
     "voiceListening": "Klausausi…"
+  },
+  "empty": {
+    "text": "Šis skirtukas veikia su prijungtu robotu.",
+    "title": "Prijunk robotą",
+    "trySim": "Išbandyti simuliatoriuje"
   },
   "examples": {
     "avoid": "Kliūčių apvažiavimas (atstumo jutiklis)",
@@ -501,6 +525,15 @@ export default {
     "redUp": "raudonas aukštyn",
     "remote": "IR švyturys kaip pultas",
     "remoteHint": "Raudoni mygtukai – kairė pusė, mėlyni – dešinė, didysis mygtukas – stop. Bet kuris kanalas."
+  },
+  "kid": {
+    "enterText": "Lieka tik vairavimas, programos plytelėmis ir blokas, o nustatymai ir meniu pasislepia. Norėdamas išeiti, laikyk spynelę viršuje ir išspręsk pavyzdį.",
+    "exit": "Išeiti",
+    "holdToExit": "Laikyk, kad išeitum iš vaikų režimo",
+    "mode": "Vaikų režimas",
+    "question": "Kiek bus {a} × {b}?",
+    "turnOn": "Įjungti",
+    "wrong": "Neteisingai, bandyk dar"
   },
   "kits": {
     "applied": "Rinkinys: {kit}. Jutiklių prievadai ir roboto modelis nustatyti",
@@ -697,6 +730,7 @@ export default {
     "connectHint": "Prisijunk, kad matytum tachometrą",
     "degrees": "Laipsniai",
     "idle": "stovi",
+    "load": "Apkrova",
     "motor": "Variklis {name}",
     "power": "Galia",
     "powerValue": "Galia: {v}",
@@ -705,6 +739,7 @@ export default {
     "rotateHint": "Neigiamas kampas suka atgal. Variklis gali pasisukti šiek tiek toliau nei tikslas.",
     "rotations": "Apsisukimai",
     "running": "veikia",
+    "stalled": "įstrigo",
     "stateLine": "galia {power} · nuo paskutinės komandos {tacho}° · riba {limit}"
   },
   "music": {
@@ -777,6 +812,12 @@ export default {
     "stopped": "Sustabdyta",
     "uploading": "Įkeliama programa į hubą…"
   },
+  "progress": {
+    "link": "Jungiuosi prie roboto",
+    "start": "Paleidžiu ją",
+    "title": "Jungiamasi",
+    "upload": "Siunčiu ZiBrick programą į bloką"
+  },
   "pwa": {
     "later": "Vėliau",
     "offline": "Nėra interneto: viskas veikia, įskaitant ryšį su robotu",
@@ -800,6 +841,9 @@ export default {
     "start": "Kartok paskui mane",
     "stay": "Likti čia",
     "stop": "Baigti įrašymą · {s} s"
+  },
+  "remote": {
+    "rotate": "Pasuk telefoną šonu: taip pultas didesnis"
   },
   "robotis": {
     "noReply": "Valdiklis neatsako. Įjunk jį, patikrink laidą arba BT-210 ir bandyk dar kartą."
@@ -972,14 +1016,18 @@ export default {
     "again": "Tikrinti iš naujo",
     "back": "Sukti atgal",
     "beep": "Pyptelėti",
-    "connectFirst": "Prijunk robotą (mygtukas „Prisijungti“ viršuje), kad galėtum jį patikrinti. Tinka ir simuliatorius.",
     "forward": "Sukti pirmyn",
+    "heading": "kryptis",
     "holdHint": "Laikyk mygtuką: variklis sukasi, kol jį laikai",
     "lowBattery": "baterijos senka, varikliai gali būti silpni",
     "motor": "variklis",
     "motorOk": "Sukasi: tachometras užfiksavo apsisukimą",
+    "pitch": "posvyris",
+    "roll": "pasvirimas",
     "sensorOk": "Veikia!",
-    "sensorsHint": "Nėra varnelės? Greičiausiai jutiklis kitame prievade arba atsijungė laidas. „Ką kur jungti?“ parodys teisingus prievadus."
+    "sensorsHint": "Nėra varnelės? Greičiausiai jutiklis kitame prievade arba atsijungė laidas. „Ką kur jungti?“ parodys teisingus prievadus.",
+    "tilt": "Pokrypis",
+    "tiltHint": "Pakreipk bloką: horizontas pasvirs taip pat."
   },
   "tiles": {
     "addHere": "Dėti plytelę čia",

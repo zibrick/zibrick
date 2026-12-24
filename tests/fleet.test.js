@@ -9,6 +9,7 @@ import { useDriveStore } from '../src/stores/drive.js';
 import { useProgramStore } from '../src/stores/program.js';
 import { useMissionsStore } from '../src/stores/missions.js';
 import { slotKey } from '../src/stores/robotSlot.js';
+import { robotsFor } from '../src/lib/robots.js';
 import { fieldBrick, clearField, FIELD_ROBOTS, START } from '../src/lib/simulator.js';
 
 async function twoRobots() {
@@ -30,6 +31,13 @@ describe('fleet', () => {
     expect(slotKey('drive', 3)).toBe('drive@3');
     expect(useDriveStore(1)).not.toBe(useDriveStore(2));
     expect(useDriveStore(9)).toBe(useDriveStore(1)); // a bad slot is robot 1
+  });
+
+  it('a new robot of another model keeps a robot of its own model (not the NXT kit\'s)', async () => {
+    const fleet = useFleetStore();
+    fleet.add('technichub');
+    await new Promise((r) => setTimeout(r, 0)); // its kit store is made by a watcher
+    expect(robotsFor('technichub')).toContain(fleet.drive(2).settings.robot);
   });
 
   it('the stick drives the target: one robot, or all', async () => {

@@ -1,7 +1,7 @@
 // Voice driving: the browser's speech recognition listens, lib/voice.js turns words into
-// commands, the drive store moves the robot for a moment (each command is a short step,
-// so a robot never drives away on a misheard word). Chrome sends the audio to Google's
-// servers for recognition: the Drive tab says so next to the switch, and it is off by default.
+// commands for the robots the Drive tab drives. A tank's command is a short step, so it never
+// drives away on a misheard word; a train or a car goes on until "stop". Chrome sends the audio
+// to Google's servers for recognition: the microphone button is off until pressed.
 import { ref, watch, getCurrentInstance, onBeforeUnmount } from 'vue';
 import { parseCommand, voiceMove, carVoice, carInput, SPEEDS } from '@/lib/voice.js';
 import { useDriveStore } from '@/stores/drive.js';

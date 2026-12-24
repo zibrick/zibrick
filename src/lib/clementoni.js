@@ -293,7 +293,7 @@ export class EvolutionRobot extends ClementoniRobot {
   async connect() {
     await this.t.open();
     // the robot is fed the current message every 100 ms, as the app does
-    this._timer = setInterval(() => this._sendMove(true), 100);
+    this._timer = setInterval(() => this._sendMove(true).catch(() => {}), 100);
   }
 
   _sendMove(droppable = false) {
@@ -329,7 +329,7 @@ export class CyberRobot extends ClementoniRobot {
   async connect() {
     await this.t.open();
     // a move command is repeated while driving (how long one lasts is not known)
-    this._timer = setInterval(() => this.direction.dir && this._sendMove(true), 200);
+    this._timer = setInterval(() => this.direction.dir && this._sendMove(true).catch(() => {}), 200);
   }
 
   _text(s, opts) {

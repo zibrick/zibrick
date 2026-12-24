@@ -246,6 +246,32 @@ export const useProgramStore = defineStore('program', () => {
           await sleep(40);
         }
       },
+      /** Turn a motor until it stops moving (an end stop, a closed claw), at most 10 s. */
+      async untilStalled(port, power) {
+        check();
+        const n = nxt();
+        if (!n) return;
+        await n.setMotor(port, clamp(Number(power) || 30));
+        const deadline = performance.now() + 10000;
+        let last = null;
+        let since = performance.now();
+        await sleep(250); // getting going
+        try {
+          while (performance.now() < deadline) {
+            check();
+            const s = await n.getOutputState(port);
+            if (s.stalled) break; // the hub says so (Pybricks)
+            // otherwise: the position stays within a few degrees for 300 ms
+            if (last == null || Math.abs(s.rotationCount - last) > 3) {
+              last = s.rotationCount;
+              since = performance.now();
+            } else if (performance.now() - since > 300) break;
+            await sleep(40);
+          }
+        } finally {
+          await n.setMotor(port, 0).catch(() => {});
+        }
+      },
       async resetMotor(port) {
         check();
         await nxt()?.resetMotorPosition(port, false);

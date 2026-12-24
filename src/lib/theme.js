@@ -7,7 +7,7 @@ export const ACCENTS = {
   cyan: { dark: '#00e5ff', light: '#007a8a' },
   magenta: { dark: '#ff2e88', light: '#c2185b' },
   violet: { dark: '#b26bff', light: '#7c3aed' },
-  amber: { dark: '#ffb000', light: '#946800' },
+  amber: { dark: '#ffb000', light: '#8a6100' },
 };
 export const DEFAULT_ACCENT = 'lime';
 

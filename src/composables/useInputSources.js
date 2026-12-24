@@ -118,6 +118,8 @@ export function useInputSources() {
   // ---------- gamepad ----------
   let raf = 0;
   const prevButtons = {}; // gamepad index → buttons pressed last time
+  const triggerMem = {}; // gamepad index → the way its triggers drove (gamepadMap.js triggerDrive)
+  let padSlots = []; // per player: the robots a gamepad drove last time
   function pollGamepad() {
     raf = requestAnimationFrame(pollGamepad);
     if (!store.settings.gamepad || controls.active || gamepadMapping.value) return;
@@ -133,15 +135,23 @@ export function useInputSources() {
     gamepadStandard.value = pads[0].mapping === 'standard';
     // one gamepad drives the target robots; per player, gamepad i drives robot i
     if (!fleet.settings.perPlayer) return readPad(pads[0], null);
+    const now = [];
     pads.forEach((gp, i) => {
       const slot = fleet.playerSlot(i);
-      if (slot) readPad(gp, slot);
+      if (slot) {
+        readPad(gp, slot);
+        now.push(slot);
+      }
     });
+    // a gamepad unplugged: its robot doesn't drive on to the last stick position
+    for (const s of padSlots) if (!now.includes(s)) fleet.inputTo(s, 'gamepad', 0, 0);
+    padSlots = now;
   }
   function readPad(gp, slot) {
     const send = (x, y) => (slot ? fleet.inputTo(slot, 'gamepad', x, y) : fleet.input('gamepad', x, y));
     // the stick (or the triggers: gas / reverse, and the d-pad), with the user's button mapping
-    const st = readPadState(gp, padMap(store.settings.gamepadMap), store.settings.gamepadStick);
+    triggerMem[gp.index] ??= {};
+    const st = readPadState(gp, padMap(store.settings.gamepadMap), store.settings.gamepadStick, triggerMem[gp.index]);
     send(st.x, st.y);
     const prev = prevButtons[gp.index] ?? [];
     const edge = (a) => st.pressed.includes(a) && !prev.includes(a);

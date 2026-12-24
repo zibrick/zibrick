@@ -1,5 +1,6 @@
 <template>
   <div class="row q-col-gutter-md">
+    <div v-if="!conn.connected" class="col-12"><ConnectPrompt /></div>
     <div class="col-12 col-md-5 q-gutter-md">
       <q-card flat bordered>
         <q-card-section>
@@ -22,14 +23,14 @@
             </tbody>
           </q-markup-table>
         </q-card-section>
-        <q-card-section v-if="conn.can('rename')" class="row q-gutter-sm items-center">
+        <q-card-section v-if="conn.can('rename') && !kid.on" class="row q-gutter-sm items-center">
           <q-input v-model="newName" dense outlined :label="$t('brick.newName')" :maxlength="2 * (conn.brick.nameMax ?? 15)" :hint="finalName && finalName !== newName.trim() ? $t('brick.nameAs', { name: finalName }) : $t('brick.nameLimit', { n: conn.brick.nameMax ?? 15 })" class="col" />
           <q-btn color="primary" :label="$t('brick.rename')" :disable="!conn.connected || !finalName" @click="rename" />
         </q-card-section>
       </q-card>
 
       <!-- firmware update: shown for the NXT also when nothing is connected (a ticking brick cannot connect) -->
-      <q-card v-if="conn.can('firmware') && !conn.isSim" flat bordered>
+      <q-card v-if="conn.can('firmware') && !conn.isSim && !kid.on" flat bordered>
         <q-card-section class="row items-center no-wrap q-gutter-sm">
           <q-icon name="system_update_alt" size="sm" color="primary" />
           <div class="col">
@@ -42,7 +43,7 @@
       <FirmwareDialog v-model="fwOpen" />
 
       <!-- micro:bit cars: the program for the micro:bit, also before connecting (without it the car can't connect) -->
-      <q-card v-if="conn.can('microbitHex')" flat bordered>
+      <q-card v-if="conn.can('microbitHex') && !kid.on" flat bordered>
         <q-card-section class="row items-center no-wrap q-gutter-sm">
           <q-icon name="memory" size="sm" color="primary" />
           <div class="col">
@@ -53,7 +54,7 @@
         </q-card-section>
       </q-card>
 
-      <q-card v-if="conn.can('lejos')" flat bordered>
+      <q-card v-if="conn.can('lejos') && !kid.on" flat bordered>
         <q-card-section>
           <div class="text-subtitle1">leJOS MINDdroid</div>
           <q-toggle v-model="lejos.settings.speak" :label="$t('brick.speak')" />
@@ -70,10 +71,11 @@
         </template>
       </q-banner>
 
-      <PacketLog v-if="conn.can('packetLog')" />
+      <PacketLog v-if="conn.can('packetLog') && !kid.on" />
     </div>
 
-    <div class="col-12 col-md-7">
+    <!-- kids mode: only what the brick is and its battery -->
+    <div v-if="!kid.on" class="col-12 col-md-7">
       <q-card flat bordered>
         <q-card-section class="row items-center">
           <div class="text-subtitle1">{{ $t('brick.log') }}</div>
@@ -97,7 +99,9 @@
 </template>
 
 <script setup>
+import ConnectPrompt from '@/components/ConnectPrompt.vue';
 import { CAR_HEX } from '../../lib/microbitcar.js';
+import { useKidStore } from '@/stores/kid.js';
 import { ref, computed } from 'vue';
 import { t, tr } from '@/i18n/index.js';
 import { useConnectionStore } from '../../stores/connection.js';
@@ -108,6 +112,7 @@ import FirmwareDialog from '../../components/FirmwareDialog.vue';
 import { ISSUES_URL } from '../../lib/project.js';
 import { brickName } from '../../lib/names.js';
 import { persistedReactive } from '../../composables/persisted.js';
+const kid = useKidStore();
 
 // the "beta" note, closed per model
 const betaClosed = persistedReactive('betaClosed', {});

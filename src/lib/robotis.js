@@ -9,7 +9,7 @@
 //              (0..1023 one way, +1024 the other), 204 / 205 touch, 244 / 245 ultrasonic on port 3 / 4
 // No battery reading, no rotation sensors. Tones: the browser plays them.
 import { t } from '../i18n/index.js';
-import { SerialTransport, serialRequestOptions } from './transport.js';
+import { RawSerialTransport } from './transport.js';
 import { fieldBrick } from './simulator.js';
 import { playBrowserTone, stopBrowserTone } from './webaudio.js';
 
@@ -97,11 +97,8 @@ export function motorValue(p) {
 }
 
 /** Web Serial at 57600 baud, raw bytes (the USB cable or a paired BT-210). */
-export class RobotisSerialTransport extends SerialTransport {
-  constructor() {
-    super();
-    this.onbytes = null;
-  }
+export class RobotisSerialTransport extends RawSerialTransport {
+  static baudRate = 57600;
 
   get label() {
     const info = this.port?.getInfo?.() ?? {};
@@ -110,25 +107,6 @@ export class RobotisSerialTransport extends SerialTransport {
 
   get name() {
     return 'ROBOTIS';
-  }
-
-  async open() {
-    this.port = await navigator.serial.requestPort(serialRequestOptions());
-    await this.port.open({ baudRate: 57600 });
-    this.writer = this.port.writable.getWriter();
-    this._readLoop();
-  }
-
-  send(bytes) {
-    return this.writer.write(bytes);
-  }
-
-  _feed(chunk) {
-    try {
-      this.onbytes?.(chunk);
-    } catch (e) {
-      console.warn('bad reply', e);
-    }
   }
 }
 

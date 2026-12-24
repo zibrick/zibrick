@@ -1,7 +1,8 @@
 <template>
-  <div>
+  <ConnectPrompt v-if="!conn.connected" />
+  <div v-else>
     <div class="row items-center q-gutter-sm q-mb-md">
-      <q-btn color="primary" icon="refresh" :label="$q.screen.xs ? undefined : $t('common.refresh')" :loading="files.busy && !files.transfer" :disable="!conn.connected" @click="files.refresh(pattern)" />
+      <q-btn color="primary" icon="refresh" :label="$q.screen.xs ? undefined : $t('common.refresh')" :aria-label="$t('common.refresh')" :loading="files.busy && !files.transfer" :disable="!conn.connected" @click="files.refresh(pattern)" />
       <q-select v-model="pattern" :options="patterns" dense outlined style="width: 110px" @update:model-value="files.refresh(pattern)" />
       <q-btn icon="upload" :label="$q.screen.xs ? $t('files.upload') : $t('files.uploadToBrick')" :disable="!conn.connected || files.busy" @click="fileInput.click()" />
       <input ref="fileInput" type="file" multiple hidden @change="onPick" />
@@ -13,7 +14,7 @@
         <q-badge color="positive">{{ $t('files.running', { name: files.currentProgram }) }}</q-badge>
         <q-btn dense color="negative" icon="stop" :label="$t('common.stop')" @click="files.stopProgram()" />
       </div>
-      <q-btn v-else-if="conn.can('programs')" flat dense icon="stop" :label="$q.screen.xs ? undefined : $t('files.stopProgram')" :disable="!conn.connected" @click="files.stopProgram()" />
+      <q-btn v-else-if="conn.can('programs')" flat dense icon="stop" :label="$q.screen.xs ? undefined : $t('files.stopProgram')" :aria-label="$t('files.stopProgram')" :disable="!conn.connected" @click="files.stopProgram()" />
     </div>
 
     <q-linear-progress v-if="files.transfer" :value="files.transfer.done / files.transfer.total" size="20px" class="q-mb-md" rounded>
@@ -74,7 +75,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import ConnectPrompt from '@/components/ConnectPrompt.vue';
+import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { useConnectionStore } from '../../stores/connection.js';
@@ -87,7 +89,12 @@ const files = useFilesStore();
 const fileInput = ref(null);
 const dragOver = ref(false);
 const pattern = ref('*.*');
-const patterns = ['*.*', '*.rxe', '*.rso', '*.ric', '*.nxj', '*.txt', '*.log'];
+// the model's program files, and on the NXT its sounds, pictures and texts (not NXT patterns on an EV3)
+const patterns = computed(() => [
+  '*.*',
+  ...[...(conn.brick.programExt ?? []), ...(conn.can('soundFiles') ? ['rso', 'ric', 'txt', 'log'] : [])].map((e) => '*.' + e),
+]);
+watch(patterns, (list) => !list.includes(pattern.value) && (pattern.value = '*.*'));
 
 const { t } = useI18n();
 const columns = computed(() => [
@@ -98,7 +105,7 @@ const columns = computed(() => [
 
 const isProgram = (n) => (conn.brick.programExt ?? []).includes(n.split('.').pop().toLowerCase());
 const iconFor = (n) =>
-  /\.rxe$|\.nxj$/i.test(n) ? 'smart_toy' : /\.rso$/i.test(n) ? 'music_note' : /\.ric$/i.test(n) ? 'image' : 'description';
+  isProgram(n) ? 'smart_toy' : /\.rso$/i.test(n) ? 'music_note' : /\.ric$/i.test(n) ? 'image' : 'description';
 
 // a .zip (the "Backup" archive) puts all its files back onto the brick
 const isArchive = (f) => /\.zip$/i.test(f.name);

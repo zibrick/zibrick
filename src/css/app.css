@@ -391,3 +391,38 @@ button.hud-tag:focus-visible {
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+.hud-robot {
+  /* the robot's number on its battery tag (several robots) */
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+/* the header's link state of one robot (MainLayout): looking, connected, dropped */
+.conn-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.conn-dot.connected {
+  background: var(--q-primary);
+  box-shadow: 0 0 8px var(--q-primary);
+}
+.conn-dot.connecting {
+  background: #ffb300;
+  animation: conn-dot-pulse 0.8s ease-in-out infinite;
+}
+.conn-dot.lost {
+  background: var(--stop);
+  animation: conn-dot-pulse 1s ease-in-out infinite;
+}
+@keyframes conn-dot-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .conn-dot {
+    animation: none !important;
+  }
+}

@@ -17,7 +17,9 @@ const audio = () => {
 export function playBrowserTone(hz, ms) {
   const a = audio();
   stopBrowserTone();
-  if (!a || !(hz > 0) || !(ms > 0)) return Promise.resolve();
+  hz = Number(hz);
+  ms = Number(ms);
+  if (!a || !(hz > 0 && Number.isFinite(hz)) || !(ms > 0 && Number.isFinite(ms))) return Promise.resolve(); // Web Audio throws on Infinity
   const osc = a.createOscillator();
   const gain = a.createGain();
   osc.type = 'triangle';

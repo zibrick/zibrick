@@ -96,7 +96,12 @@ export class Wedo1HidTransport {
       if (v.byteLength >= 6) this.onreport?.(new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice());
     };
     device.addEventListener('inputreport', this._onReport);
-    this._onGone = (e) => e.device === this.device && this.ondisconnect?.();
+    // unplugged: nobody calls close() after a lost link, so the listeners go here
+    this._onGone = (e) => {
+      if (e.device !== this.device) return;
+      this.close();
+      this.ondisconnect?.();
+    };
     navigator.hid.addEventListener('disconnect', this._onGone);
   }
 

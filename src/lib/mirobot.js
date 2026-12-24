@@ -208,7 +208,7 @@ export class MiRobot {
     // keep the wheel values flowing: often while moving, slowly while standing
     this._timer = setInterval(() => {
       const moving = this.power.some(Boolean);
-      if (performance.now() - this._lastDrive >= (moving ? 100 : 400)) this._sendDrive(true);
+      if (performance.now() - this._lastDrive >= (moving ? 100 : 400)) this._sendDrive(true).catch(() => {});
     }, 50);
   }
 

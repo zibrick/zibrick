@@ -38,7 +38,7 @@ export const useFleetStore = defineStore('fleet', () => {
   const robots = computed(() =>
     settings.robots.map((slot) => {
       const c = conn(slot);
-      return { slot, color: ROBOT_COLORS[slot], model: c.brick, connected: c.connected, status: c.status, name: c.device?.name ?? tr(c.brick.title) };
+      return { slot, color: ROBOT_COLORS[slot], model: c.brick, connected: c.connected, status: c.status, lost: !!c.lost, battery: c.connected ? c.battery : null, name: c.device?.name ?? tr(c.brick.title) };
     }),
   );
   /** Some robot is on the simulator's field: the field is worth showing. */

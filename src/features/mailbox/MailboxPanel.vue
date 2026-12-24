@@ -1,5 +1,6 @@
 <template>
-  <div class="row q-col-gutter-md">
+  <ConnectPrompt v-if="!conn.connected" />
+  <div v-else class="row q-col-gutter-md">
     <div class="col-12 col-md-6">
       <q-card flat bordered>
         <q-card-section>
@@ -64,6 +65,7 @@
 </template>
 
 <script setup>
+import ConnectPrompt from '@/components/ConnectPrompt.vue';
 import { ref } from 'vue';
 import { useConnectionStore } from '../../stores/connection.js';
 import { useMailboxStore } from '../../stores/mailbox.js';

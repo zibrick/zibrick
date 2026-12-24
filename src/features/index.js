@@ -52,7 +52,6 @@ export const features = [
   {
     id: 'motors',
     requires: 'motors',
-    primary: true,
     title: 'tabs.motors',
     icon: 'settings',
     component: () => import('./motors/MotorsPanel.vue'),

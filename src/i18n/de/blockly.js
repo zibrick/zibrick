@@ -61,6 +61,8 @@ export default {
   NXT_MOTOR_RESET: "⚙️ Motor %1 Zähler zurücksetzen",
   NXT_MOTOR_ROTATE: "⚙️ drehe Motor %1 um %2 ° Kraft %3",
   NXT_MOTOR_ROTATE_TOOLTIP: "Wartet, bis sich der Motor um den Winkel gedreht hat. 360° ist eine Umdrehung.",
+  NXT_MOTOR_STALL: "⚙️ drehe Motor %1 bis zum Anschlag, Kraft %2",
+  NXT_MOTOR_STALL_TOOLTIP: "Dreht den Motor, bis ihn etwas aufhält (ein Anschlag, ein geschlossener Greifer), dann hält er an. Höchstens 10 Sekunden.",
   NXT_MOTOR_STOP: "⚙️ Motor %1 stopp",
   NXT_NOTE: "🎵 spiele Note %1 %2 ms",
   NXT_NOTE_A: "A",

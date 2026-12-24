@@ -24,6 +24,7 @@ export const PROFILE_KEYS = [
   'connection', 'drive', 'sensors', 'kit', 'program', 'projects', 'project.current', 'controls',
   'macros', 'missions', 'match', 'mailbox', 'irRemote', 'legoRemote', 'tiltControllers', 'lejos', 'backup',
   'fleet', // the robots of the profile (stores/fleet.js)
+  'kid', // kids mode (stores/kid.js): one profile per child
   'version', // of the profile's data (lib/migrations.js)
 ];
 // a robot's own key ('drive@2', stores/robotSlot.js) belongs where its base key does

@@ -161,6 +161,19 @@ describe('controls', () => {
     expect(calls.map((k) => k[2])).toEqual([5, 20]);
   });
 
+  it('ramp: a slow ramp (steps under 0.5) still moves, also backwards', async () => {
+    const c = control({ id: 'x', outputs: [output({ ramp: 10 })] });
+    const { r, calls, advance } = rig({ id: 's', controls: [c] });
+    r.set('x', -1);
+    for (let i = 0; i < 10; i++) {
+      r.tick();
+      await flush();
+      advance(40);
+    }
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.at(-1)[2]).toBeLessThan(0);
+  });
+
   it('stop: everything off and nothing moves until touched again', async () => {
     const c = control({ id: 'x', spring: false, outputs: [output({ hub: 2 })] });
     const { r, hubs, calls } = rig({ id: 's', controls: [c] });
@@ -210,5 +223,22 @@ describe('controls', () => {
     expect(planHubSlots([{ key: 'h1', model: 'buwizz3' }, { key: 'h2', model: 'technichub' }], robots)).toEqual({ slots: { h1: 2, h2: 3 }, added: [{ slot: 3, model: 'technichub' }] });
     // two hubs of one model in one scheme are two robots; past 4 robots a hub is left out
     expect(planHubSlots([{ key: 'h1', model: 'boost' }, { key: 'h2', model: 'boost' }, { key: 'h3', model: 'boost' }], robots).slots).toEqual({ h1: 3, h2: 4, h3: null });
+  });
+});
+
+describe('tilt control', () => {
+  it('shows a robot, drives nothing', async () => {
+    const { control, cleanScheme, ControlsRunner } = await import('../src/lib/controls.js');
+    const c = control({ type: 'tilt', robot: 3, outputs: [{ hub: 1, port: 0 }] });
+    expect(c.type).toBe('tilt');
+    expect(c.robot).toBe(3);
+    expect(c.outputs).toEqual([]);
+    expect(control({ type: 'tilt', robot: 9 }).robot).toBe(1);
+    const s = cleanScheme({ controls: [c] });
+    const sent = [];
+    const r = new ControlsRunner({ clientOf: () => ({ setMotor: (...a) => sent.push(a) }) });
+    r.setScheme(s);
+    r.press(c.id);
+    expect(r.tick()).toEqual([]);
   });
 });

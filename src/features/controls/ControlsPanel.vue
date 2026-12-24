@@ -51,7 +51,7 @@
 
       <div v-if="editing" class="row items-center q-gutter-sm q-mb-md">
         <span class="text-caption">{{ $t('controls.addControl') }}:</span>
-        <q-btn v-for="type in CONTROL_TYPES" :key="type" outline dense no-caps :icon="TYPE_ICONS[type]" :label="$t('controls.types.' + type)" @click="addControl(type)" />
+        <q-btn v-for="type in CONTROL_TYPES.filter((v) => v !== 'tilt' || controls.tiltSlots.length)" :key="type" outline dense no-caps :icon="TYPE_ICONS[type]" :label="$t('controls.types.' + type)" @click="addControl(type)" />
       </div>
 
       <!-- the remote itself -->
@@ -81,26 +81,23 @@
 import { ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
-import { tr } from '@/i18n/index.js';
 import { CONTROL_TYPES } from '@/lib/controls.js';
 import { safeName } from '@/lib/names.js';
 import { useControlsStore } from '@/stores/controls.js';
 import { ROBOT_COLORS } from '@/stores/fleet.js';
-import { useConnectionStore } from '@/stores/connection.js';
 import { saveBlob } from '@/stores/files.js';
 import { useWhileMounted } from '@/composables/useWhileMounted.js';
 import ControlTile from './ControlTile.vue';
 import ControlEditor from './ControlEditor.vue';
+import { TYPE_ICONS } from './colors.js';
 
 const controls = useControlsStore();
-const conn = useConnectionStore();
 const $q = useQuasar();
 const { t } = useI18n();
 const editing = ref(false);
 const editorOpen = ref(false);
 const editorId = ref(null);
 const fileInput = ref(null);
-const TYPE_ICONS = { slider: 'height', button: 'radio_button_checked', toggle: 'toggle_on', cycle: 'settings_backup_restore', program: 'play_circle' };
 
 function open(id) {
   editorId.value = id;

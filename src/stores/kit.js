@@ -23,9 +23,12 @@ export const useKitStore = slotStore('kit', (slot) => () => {
   function apply(id = settings.id) {
     settings.id = KITS[id] ? id : 'other';
     const k = kit.value;
+    // the default kit at first start may be of another model (a new robot 2–4, a new profile for
+    // a Technic Hub): its NXT ports and robot don't apply there — the model's own defaults stay
+    settings.applied = true;
+    if (!kitsFor(conn.brick.id).includes(settings.id)) return;
     if (k.sensors) k.sensors.forEach((s, p) => sensors.configure(p, s).catch(() => {}));
     if (k.robot) drive.settings.robot = k.robot;
-    settings.applied = true;
     log.info(t('kits.applied', { kit: tr(k.title) }));
   }
   // first start: set the ports up for the default kit

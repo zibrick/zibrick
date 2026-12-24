@@ -1,5 +1,6 @@
 <template>
   <div>
+    <ConnectPrompt v-if="!conn.connected" class="q-mb-md" />
     <!-- the LEGO set: configures ports and hides sensors the set doesn't have -->
     <div class="row items-center q-gutter-sm q-mb-md">
       <q-select
@@ -76,6 +77,7 @@
 </template>
 
 <script setup>
+import ConnectPrompt from '@/components/ConnectPrompt.vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';

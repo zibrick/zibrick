@@ -17,6 +17,8 @@
 //                    numbers in −100..100, percent of the output's power or angle
 //          'program' each press runs the saved program `program` (by name) on the main brick,
 //                    a press while it runs stops it; no outputs (the program drives the motors)
+//          'tilt'    shows how robot `robot` (1..4) leans: its hub's tilt sensor (feature imu) as a
+//                    horizon with roll and pitch; no outputs, keys or gamepad
 //   param   a name: a program reads the control's value with the block "remote value" (paramValue)
 //   output  = { hub: robot 1..4, port, mode, dir: 1 | -1, power: 0..100, angle: degrees, ramp: seconds to full power }
 //     mode 'speed'  power = value × power
@@ -27,7 +29,9 @@
 // on stop(). It talks to robots through `clientOf(robot)`, which returns the robot's client (the
 // same client contract as the main brick: setMotor, getOutputState, stopAllMotors).
 
-export const CONTROL_TYPES = ['slider', 'button', 'toggle', 'cycle', 'program'];
+export const CONTROL_TYPES = ['slider', 'button', 'toggle', 'cycle', 'program', 'tilt'];
+/** Types that only show something: nothing to press, nothing to drive. */
+export const DISPLAY_TYPES = ['tilt'];
 export const MODES = ['speed', 'angle', 'step'];
 /** Modes that need a motor with a rotation sensor. */
 export const TACHO_MODES = ['angle', 'step'];
@@ -81,7 +85,8 @@ export function control(c = {}) {
     keys: { ...(c.keys ?? {}) },
     pad: c.pad ? { ...c.pad } : null,
     program: typeof c.program === 'string' ? c.program.slice(0, 100) : '',
-    outputs: type === 'program' ? [] : (c.outputs ?? []).map(output),
+    robot: Number.isInteger(c.robot) && c.robot >= 1 && c.robot <= MAX_ROBOTS ? c.robot : 1,
+    outputs: type === 'program' || DISPLAY_TYPES.includes(type) ? [] : (c.outputs ?? []).map(output),
   };
 }
 
@@ -200,7 +205,7 @@ export class ControlsRunner {
     this.onError = onError;
     this.now = now;
     this.scheme = null;
-    this.values = {}; // control id → value
+    this.values = Object.create(null); // control id → value (ids come from files: no prototype keys)
     this.sent = new Map(); // 'hub:port' → last command sent
     this.ramped = new Map(); // 'hub:port' → current power on the way to the target
     this.lastTick = null;
@@ -213,7 +218,7 @@ export class ControlsRunner {
 
   setScheme(scheme) {
     this.scheme = scheme;
-    this.values = {};
+    this.values = Object.create(null);
     this.sent.clear();
     this.ramped.clear();
   }
@@ -285,7 +290,7 @@ export class ControlsRunner {
     // several controls may drive one motor: the strongest speed wins, the last angle wins
     const want = new Map();
     for (const c of this.scheme.controls) {
-      if (c.type === 'program') continue;
+      if (c.type === 'program' || DISPLAY_TYPES.includes(c.type)) continue;
       const v = this.value(c.id);
       for (const o of c.outputs) {
         const cmd = target(c, o, v);
@@ -304,9 +309,10 @@ export class ControlsRunner {
       if (w.power != null && w.o.ramp > 0) {
         const cur = this.ramped.get(key) ?? 0;
         const stepMax = (100 / w.o.ramp) * dt;
-        const next = Math.round(cur + clamp(w.power - cur, -stepMax, stepMax));
+        // kept unrounded: rounding every step would stall a slow ramp (a step under 0.5 rounds back)
+        const next = cur + clamp(w.power - cur, -stepMax, stepMax);
         this.ramped.set(key, next);
-        cmd = { ...w, power: next };
+        cmd = { ...w, power: Math.round(next) || 0 };
       } else if (w.power != null) this.ramped.set(key, w.power);
       const last = this.sent.get(key);
       if (cmd.power != null && last?.power === cmd.power) continue;

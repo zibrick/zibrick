@@ -34,7 +34,7 @@ export async function readLegoFile(bytes, fileName = '') {
   }
   const manifest = zipJson(files, 'manifest.json');
   if (!manifest) throw new LegoImportError('notLego');
-  const name = (manifest.name || fileName.replace(/\.[^.]+$/, '') || 'LEGO').trim();
+  const name = String(manifest.name || fileName.replace(/\.[^.]+$/, '') || 'LEGO').trim();
   const family = fileName.toLowerCase().endsWith('.lmsp') ? 'ev3' : 'spike';
   if (files.has('projectbody.json')) {
     return { name, family, kind: 'python', python: JSON.parse(zipText(files, 'projectbody.json')).main ?? '' };
@@ -75,12 +75,12 @@ export function scratchToBlockly(project, { motorPorts = 6, sensorPorts = 6 } = 
   if (!target) throw new LegoImportError('empty');
   const B = target.blocks;
   const comments = target.comments ?? {};
-  const stats = { total: 0, converted: 0, missing: {} };
+  const stats = { total: 0, converted: 0, missing: Object.create(null) }; // opcodes from the file: no prototype keys
   const variables = new Map(); // id → name
   for (const [id, v] of Object.entries(target.variables ?? {})) variables.set(id, v[0]);
 
   // ---- reading Scratch inputs
-  const blockOf = (id) => (typeof id === 'string' ? B[id] : null);
+  const blockOf = (id) => (typeof id === 'string' && Object.hasOwn(B, id) ? B[id] : null);
   /** an input → { block } (a reporter covering it) | { value } (a typed-in value or a menu choice) */
   function inputOf(b, name) {
     const inp = b.inputs?.[name];
@@ -161,13 +161,21 @@ export function scratchToBlockly(project, { motorPorts = 6, sensorPorts = 6 } = 
   const sensorPort = (b, name = 'PORT') => portIndex(valueOf(b, name));
   const not = (block) => ({ type: 'logic_negate', inputs: { BOOL: { block } } });
 
+  // a crafted file could make reporters inputs of themselves (endless) or of each other many
+  // times over (exponential work): a reporter met again inside itself is not converted, and
+  // there is a cap on the work in all (real programs need a few hundred conversions)
+  const reporting = new Set();
+  let work = 0;
   /** a reporter / boolean block → Blockly block JSON (null: not convertible) */
   function reporter(id) {
     const b = blockOf(id);
-    if (!b) return null;
+    if (!b || reporting.has(id)) return null;
+    if (++work > 100000) throw new LegoImportError('notLego', 'too many blocks');
     stats.total++;
     const op = b.opcode;
+    reporting.add(id);
     const r = reporterOf(b, op);
+    reporting.delete(id);
     if (r) stats.converted++;
     else missing(op);
     if (r && b.comment && comments[b.comment]) r.icons = { comment: { text: comments[b.comment].text, pinned: false, height: 80, width: 160 } };
@@ -256,7 +264,7 @@ export function scratchToBlockly(project, { motorPorts = 6, sensorPorts = 6 } = 
   const block = (type, fields = {}, inputs = {}) => ({ type, fields, inputs });
   const unknown = (op) => {
     missing(op);
-    return block('lego_unknown', { OP: op.replace(/^(flipper|horizontal|ev3)/, '') });
+    return block('lego_unknown', { OP: String(op ?? '').replace(/^(flipper|horizontal|ev3)/, '') });
   };
   const dirOf = (d) => ({ forward: 1, back: -1, backward: -1, clockwise: 1, counterclockwise: -1 })[String(d).toLowerCase()];
 
@@ -534,15 +542,16 @@ export function scratchToBlockly(project, { motorPorts = 6, sensorPorts = 6 } = 
     state.move = 50;
     state.motor = {};
     let stack = null;
-    const op = b.opcode;
+    const op = String(b.opcode ?? '');
+    const cond = eventCondition(b); // once: converting an input twice would count it twice
     if (HATS.has(op)) {
       stats.total++;
       stats.converted++;
       stack = block('nxt_start', {}, { DO: chain([], b.next) });
-    } else if (eventCondition(b)) {
+    } else if (cond) {
       stats.total++;
       stats.converted++;
-      stack = eventLoop(eventCondition(b), b.next);
+      stack = eventLoop(cond, b.next);
     } else if (/^(flipper|horizontal|ev3)events_/.test(op) || op.startsWith('event_')) {
       // a hat with no counterpart (messages, timers…): kept, but it doesn't run
       stats.total++;

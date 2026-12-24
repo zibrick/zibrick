@@ -1,5 +1,6 @@
 // Backup of all block programs in one .zibrick file.
 // A single program is saved as plain Blockly JSON; a backup is recognised by its `zibrick` field.
+import { safeName } from './names.js';
 
 export const BACKUP_KIND = 'backup';
 
@@ -31,8 +32,10 @@ export function mergeBackup(projects, backup) {
       skipped++;
       continue;
     }
-    let target = name;
-    for (let i = 2; target in projects; i++) target = `${name} ${i}`;
+    // names from a file: trimmed and never a prototype key, as names typed in (lib/names.js)
+    const base = safeName(name) || 'backup';
+    let target = base;
+    for (let i = 2; Object.hasOwn(projects, target); i++) target = `${base} ${i}`;
     projects[target] = json;
     added.push(target);
   }

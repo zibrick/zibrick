@@ -1,5 +1,16 @@
 // Polish translation (machine, not checked by a native speaker). Same keys as en/index.js.
 export default {
+  "alert": {
+    "battery": "Bateria się wyczerpuje",
+    "batteryHint": "Naładuj robota albo wymień baterie.",
+    "lost": "Utracono połączenie",
+    "motorsStopped": "Silniki zatrzymane.",
+    "reconnect": "Połącz ponownie",
+    "rollover": "Robot się przewraca",
+    "stuck": "Robot się zablokował",
+    "stuckHint": "Wycofaj albo objedź przeszkodę.",
+    "tap": "Dotknij, aby zamknąć"
+  },
   "app": {
     "accent": "Kolor akcentu",
     "accent_amber": "Bursztynowy",
@@ -166,6 +177,10 @@ export default {
     "volts": "{v} V",
     "yes": "tak"
   },
+  "conn": {
+    "connected": "Połączono",
+    "connecting": "Łączę…"
+  },
   "connect": {
     "beta": "beta",
     "ble": "Bluetooth LE",
@@ -263,12 +278,15 @@ export default {
     "setZero": "To jest 0°",
     "spring": "Wraca do zera",
     "stepAngle": "Krok",
+    "tiltHint": "Pokazuje, jak przechylił się robot: z czujnika przechyłu w hubie.",
+    "tiltRobot": "Robot",
     "title": "Mój pilot",
     "types": {
       "button": "Przycisk",
       "cycle": "Położenia",
       "program": "Program",
       "slider": "Suwak",
+      "tilt": "Przechył",
       "toggle": "Przełącznik"
     },
     "waitAxis": "Wychyl gałkę gamepada w stronę „do przodu”…",
@@ -314,6 +332,7 @@ export default {
     "robot": "Robot",
     "rollover": "Robot się przewraca! Silniki zatrzymane.",
     "sensitivity": "Czułość",
+    "settings": "Ustawienia jazdy",
     "smooth": "Płynny start",
     "smoothHint": "Prędkość rośnie stopniowo: robot nie szarpie, a koła się nie ślizgają",
     "source": "Źródło: {v}",
@@ -342,6 +361,11 @@ export default {
     "voiceHintCar": "Powiedz „do przodu” lub „do tyłu”, a auto jedzie, dopóki nie powiesz „stop”. „W lewo” i „w prawo” skręcają koła w czasie jazdy, „do przodu” je prostuje. „Szybciej” i „wolniej” zmieniają prędkość, „klakson” trąbi. Mowę rozpoznaje przeglądarka: Chrome wysyła dźwięk do Google.",
     "voiceHintTrain": "Powiedz „do przodu” lub „do tyłu”, a pociąg jedzie, dopóki nie powiesz „stop” (albo nie dojedzie do czerwonego klocka). „Szybciej” i „wolniej” zmieniają prędkość w trakcie jazdy, „klakson” trąbi. Mowę rozpoznaje przeglądarka: Chrome wysyła dźwięk do Google.",
     "voiceListening": "Słucham…"
+  },
+  "empty": {
+    "text": "Ta karta działa z połączonym robotem.",
+    "title": "Połącz robota",
+    "trySim": "Wypróbuj w symulatorze"
   },
   "examples": {
     "avoid": "Omijanie przeszkód (czujnik odległości)",
@@ -501,6 +525,15 @@ export default {
     "redUp": "czerwony w górę",
     "remote": "Nadajnik podczerwieni jako pilot",
     "remoteHint": "Czerwone przyciski: lewa strona, niebieskie: prawa, duży przycisk: stop. Dowolny kanał."
+  },
+  "kid": {
+    "enterText": "Zostaje tylko jazda, programy z kafelków i kostka, a ustawienia i menu się chowają. Żeby wyjść, przytrzymaj kłódkę u góry i rozwiąż działanie.",
+    "exit": "Wyjdź",
+    "holdToExit": "Przytrzymaj, aby wyjść z trybu dziecięcego",
+    "mode": "Tryb dziecięcy",
+    "question": "Ile to jest {a} × {b}?",
+    "turnOn": "Włącz",
+    "wrong": "Źle, spróbuj jeszcze raz"
   },
   "kits": {
     "applied": "Zestaw: {kit}. Porty czujników i model robota ustawione",
@@ -697,6 +730,7 @@ export default {
     "connectHint": "Połącz się, aby zobaczyć obrotomierz",
     "degrees": "Stopnie",
     "idle": "stoi",
+    "load": "Obciążenie",
     "motor": "Silnik {name}",
     "power": "Moc",
     "powerValue": "Moc: {v}",
@@ -705,6 +739,7 @@ export default {
     "rotateHint": "Ujemny kąt obraca w drugą stronę. Silnik może lekko przekroczyć cel.",
     "rotations": "Obroty",
     "running": "pracuje",
+    "stalled": "zablokowany",
     "stateLine": "moc {power} · od ostatniego polecenia {tacho}° · limit {limit}"
   },
   "music": {
@@ -777,6 +812,12 @@ export default {
     "stopped": "Zatrzymano",
     "uploading": "Wysyłanie programu do huba…"
   },
+  "progress": {
+    "link": "Łączę się z robotem",
+    "start": "Uruchamiam go",
+    "title": "Łączenie",
+    "upload": "Wysyłam program ZiBrick do huba"
+  },
   "pwa": {
     "later": "Później",
     "offline": "Brak internetu: wszystko działa, także połączenie z robotem",
@@ -800,6 +841,9 @@ export default {
     "start": "Powtarzaj za mną",
     "stay": "Zostań tutaj",
     "stop": "Zatrzymaj nagrywanie · {s} s"
+  },
+  "remote": {
+    "rotate": "Obróć telefon bokiem: wtedy pilot jest większy"
   },
   "robotis": {
     "noReply": "Sterownik nie odpowiada. Włącz go, sprawdź kabel lub BT-210 i spróbuj ponownie."
@@ -972,14 +1016,18 @@ export default {
     "again": "Sprawdź ponownie",
     "back": "Kręć do tyłu",
     "beep": "Piśnij",
-    "connectFirst": "Połącz robota (przycisk Połącz u góry), aby go sprawdzić. Symulator też się nada.",
     "forward": "Kręć do przodu",
+    "heading": "kurs",
     "holdHint": "Przytrzymaj przycisk: silnik kręci się, dopóki go trzymasz",
     "lowBattery": "baterie się wyczerpują, silniki mogą być słabe",
     "motor": "silnik",
     "motorOk": "Kręci się: tachometr policzył obrót",
+    "pitch": "pochylenie",
+    "roll": "przechył",
     "sensorOk": "Działa!",
-    "sensorsHint": "Nie ma ptaszka? Pewnie czujnik jest w innym porcie albo poluzował się kabel. „Co gdzie podłączyć?” pokaże właściwe porty."
+    "sensorsHint": "Nie ma ptaszka? Pewnie czujnik jest w innym porcie albo poluzował się kabel. „Co gdzie podłączyć?” pokaże właściwe porty.",
+    "tilt": "Przechył",
+    "tiltHint": "Przechyl hub: horyzont przechyli się tak samo."
   },
   "tiles": {
     "addHere": "Postaw tu kafelek",

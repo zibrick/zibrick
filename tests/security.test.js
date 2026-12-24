@@ -106,6 +106,16 @@ describe('files', () => {
     expect(scratchToBlockly(project).total).toBeLessThanOrEqual(3); // the hat and the two blocks, once each
   });
 
+  it('a LEGO reporter inside itself, or shared many times over, ends', () => {
+    const wait = (input) => ({ h: { opcode: 'flipperevents_whenProgramStarts', topLevel: true, next: 'w' }, w: { opcode: 'control_wait', inputs: { DURATION: [3, input, [4, '1']] } } });
+    const self = { targets: [{ isStage: false, blocks: { ...wait('r'), r: { opcode: 'operator_add', inputs: { NUM1: [3, 'r', [4, '1']], NUM2: [1, [4, '2']] } } } }] };
+    expect(scratchToBlockly(self).total).toBe(3);
+    // r0 = r1 + r1, r1 = r2 + r2 … : 2^40 conversions without a cap
+    const blocks = wait('r0');
+    for (let i = 0; i < 40; i++) blocks[`r${i}`] = { opcode: 'operator_add', inputs: { NUM1: [3, `r${i + 1}`, [4, '1']], NUM2: [3, `r${i + 1}`, [4, '1']] } };
+    expect(() => scratchToBlockly({ targets: [{ isStage: false, blocks }] })).toThrow(/too many/);
+  });
+
   it('tiles of unknown types are not tiles', () => {
     expect(projectToTiles({ tiles: { rows: [[{ type: 'constructor', id: 'x' }]] } })).toBe(null);
     expect(projectToTiles({ tiles: { rows: 'no' } })).toBe(null);

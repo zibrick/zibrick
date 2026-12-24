@@ -39,6 +39,8 @@ export const useControlsStore = defineStore('controls', () => {
   const hubConnected = (slot) => fleet.conn(slot).connected;
   /** The robots a control can drive: every robot of the fleet. */
   const hubSlots = computed(() => fleet.settings.robots);
+  // robots whose model has the hub's own tilt sensor (a "Tilt" control can show them)
+  const tiltSlots = computed(() => hubSlots.value.filter((slot) => fleet.conn(slot).can('imu')));
 
   const runner = markRaw(
     new ControlsRunner({
@@ -115,7 +117,7 @@ export const useControlsStore = defineStore('controls', () => {
 
   function addControl(type) {
     const s = scheme.value;
-    const c = makeControl({ type, outputs: [] });
+    const c = makeControl({ type, outputs: [], robot: type === 'tilt' ? tiltSlots.value[0] ?? 1 : 1 });
     s.controls.push(c);
     return c;
   }
@@ -312,8 +314,8 @@ export const useControlsStore = defineStore('controls', () => {
 
 
   return {
-    settings, scheme, values, learning, active, hubSlots,
-    modelOf, clientOf, canTacho, portsOf, hubConnected, hubLabel,
+    settings, scheme, values, learning, active, hubSlots, tiltSlots,
+    clientOf, canTacho, portsOf, hubConnected, hubLabel,
     create, remove, duplicate, importScheme, exportScheme,
     addControl, removeControl, moveControl,
     set, press, release, stopAll, programRunning, paramValue: (name) => runner.paramValue(name),

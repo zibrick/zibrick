@@ -32,7 +32,7 @@ import { t } from '../i18n/index.js';
 import { fieldBrick } from './simulator.js';
 import { playBrowserTone, stopBrowserTone } from './webaudio.js';
 import { BleTransport, subscribe, writeAck } from './ble.js';
-import { SerialTransport, serialRequestOptions } from './transport.js';
+import { RawSerialTransport } from './transport.js';
 
 const v2uuid = (n) => `000${n}-574f-4f20-5370-6865726f2121`;
 const v1uuid = (n) => `22bb746f-${n}-7554-2d6f-726568705327`;
@@ -255,12 +255,11 @@ export class SpheroRvrBle extends SpheroBleTransport {
 }
 
 /** Web Serial: a paired Sphero 2.0 / SPRK over classic Bluetooth, raw API v1 bytes. */
-export class SpheroSerialTransport extends SerialTransport {
+export class SpheroSerialTransport extends RawSerialTransport {
   static api = 'v1';
 
   constructor() {
     super();
-    this.onbytes = null;
     this.api = 'v1';
   }
 
@@ -270,25 +269,6 @@ export class SpheroSerialTransport extends SerialTransport {
 
   get name() {
     return 'Sphero';
-  }
-
-  async open() {
-    this.port = await navigator.serial.requestPort(serialRequestOptions());
-    await this.port.open({ baudRate: 115200 }); // ignored over RFCOMM, required by the API
-    this.writer = this.port.writable.getWriter();
-    this._readLoop();
-  }
-
-  send(bytes) {
-    return this.writer.write(bytes);
-  }
-
-  _feed(chunk) {
-    try {
-      this.onbytes?.(chunk);
-    } catch (e) {
-      console.warn('bad reply', e);
-    }
   }
 }
 
@@ -324,7 +304,10 @@ export class Sphero {
       this._log('rx', b);
       this.reader.push(b);
     };
-    transport.ondisconnect = () => this.ondisconnect?.();
+    transport.ondisconnect = () => {
+      this._stopTick(); // the drive command would go on to a ball that is gone
+      this.ondisconnect?.();
+    };
   }
 
   _log(dir, bytes) {

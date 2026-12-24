@@ -73,5 +73,5 @@ export const useProfilesStore = defineStore('profiles', () => {
     return id;
   }
 
-  return { available, list, current, switchTo, create, duplicate, rename, remove, download, importFile, isProfileFile };
+  return { available, list, current, switchTo, create, duplicate, rename, remove, download, importFile };
 });

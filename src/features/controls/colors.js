@@ -1,4 +1,4 @@
-// Colors of the remote's controls (the accent follows the theme).
+// Colors and icons of the remote's controls (the accent follows the theme).
 export const CONTROL_COLORS = {
   accent: 'var(--q-primary)',
   red: '#ff5a6e',
@@ -8,6 +8,9 @@ export const CONTROL_COLORS = {
   blue: '#4aa8ff',
   violet: '#a77bff',
 };
+
+/** The icon of each control type (lib/controls.js CONTROL_TYPES). */
+export const TYPE_ICONS = { slider: 'height', button: 'radio_button_checked', toggle: 'toggle_on', cycle: 'settings_backup_restore', program: 'play_circle', tilt: 'flight' };
 
 /** A key code as it is printed on the key: KeyQ → Q, ArrowUp → ↑, Digit1 → 1. */
 export function keyName(code) {

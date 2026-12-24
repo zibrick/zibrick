@@ -1,10 +1,7 @@
 <template>
   <!-- Laid out like the brick itself: motor ports on top, sensor ports at the bottom -->
   <div class="test-panel">
-    <q-banner v-if="!conn.connected" rounded class="bg-grey-3 text-dark q-mb-md">
-      <template #avatar><q-icon name="link_off" /></template>
-      {{ $t('test.connectFirst') }}
-    </q-banner>
+    <ConnectPrompt v-if="!conn.connected" class="q-mb-md" />
 
     <!-- motor ports (A, B, C… as the brick model has them) -->
     <div v-if="conn.can('motors')" class="row q-col-gutter-sm">
@@ -71,14 +68,17 @@
         <q-btn v-if="conn.can('tone|sounds')" outline no-caps no-wrap icon="volume_up" :round="$q.screen.xs" :label="$q.screen.xs ? undefined : $t('test.beep')" :aria-label="$t('test.beep')" :disable="!conn.connected" @click="beep">
           <q-tooltip v-if="$q.screen.xs">{{ $t('test.beep') }}</q-tooltip>
         </q-btn>
-        <q-btn flat no-caps icon="cable" :round="$q.screen.xs" :label="$q.screen.xs ? undefined : $t('wiring.open')" @click="wizard.show()">
+        <q-btn flat no-caps icon="cable" :round="$q.screen.xs" :label="$q.screen.xs ? undefined : $t('wiring.open')" :aria-label="$t('wiring.open')" @click="wizard.show()">
           <q-tooltip v-if="$q.screen.xs">{{ $t('wiring.open') }}</q-tooltip>
         </q-btn>
-        <q-btn flat no-caps icon="restart_alt" :round="$q.screen.xs" :label="$q.screen.xs ? undefined : $t('test.again')" @click="resetAll">
+        <q-btn flat no-caps icon="restart_alt" :round="$q.screen.xs" :label="$q.screen.xs ? undefined : $t('test.again')" :aria-label="$t('test.again')" @click="resetAll">
           <q-tooltip v-if="$q.screen.xs">{{ $t('test.again') }}</q-tooltip>
         </q-btn>
       </q-card-section>
     </q-card>
+
+    <!-- the hub's own tilt sensor -->
+    <TiltHorizon v-if="conn.connected && conn.can('imu')" class="q-mb-sm" />
 
     <!-- sensor ports -->
     <div v-if="conn.can('sensors')" class="row q-col-gutter-sm">
@@ -102,6 +102,8 @@
 </template>
 
 <script setup>
+import ConnectPrompt from '@/components/ConnectPrompt.vue';
+import TiltHorizon from '@/components/TiltHorizon.vue';
 import { reactive, computed, watch, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';

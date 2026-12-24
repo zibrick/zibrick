@@ -34,7 +34,7 @@ export const useLegoRemoteStore = defineStore('legoRemote', () => {
   function gone() {
     remote.value = null;
     state.connected = false;
-    fleet.input('legoRemote', 0, 0);
+    fleet.release('legoRemote'); // every robot: the target may have changed since
   }
 
   /** `transport`: for tests (the simulated remote); Bluetooth otherwise. */

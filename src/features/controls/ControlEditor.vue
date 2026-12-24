@@ -16,7 +16,7 @@
           no-caps
           unelevated
           toggle-color="primary"
-          :options="CONTROL_TYPES.map((v) => ({ value: v, label: $t('controls.types.' + v), icon: TYPE_ICONS[v] }))"
+          :options="types.map((v) => ({ value: v, label: $t('controls.types.' + v), icon: TYPE_ICONS[v] }))"
         />
         <q-input v-model="c.label" dense outlined maxlength="30" :label="$t('controls.label')" />
         <div class="row items-center q-gutter-sm">
@@ -42,8 +42,19 @@
           <q-input :model-value="c.max" type="number" dense outlined :label="$t('controls.max')" style="width: 110px" @change="(e) => setRange('max', e.target.value)" />
           <div class="text-caption text-grey col-grow" style="min-width: 160px">{{ $t('controls.rangeHint') }}</div>
         </div>
+        <q-select
+          v-if="c.type === 'tilt'"
+          v-model="c.robot"
+          :options="tiltRobots.map((value) => ({ value, label: controls.hubLabel(value) }))"
+          emit-value
+          map-options
+          dense
+          outlined
+          :label="$t('controls.tiltRobot')"
+          :hint="$t('controls.tiltHint')"
+        />
         <q-input
-          v-if="c.type !== 'program' && conn.can('remote')"
+          v-if="!DISPLAY_TYPES.includes(c.type) && c.type !== 'program' && conn.can('remote')"
           v-model="c.param"
           dense
           outlined
@@ -74,8 +85,8 @@
         />
       </q-card-section>
 
-      <q-separator />
-      <q-card-section>
+      <q-separator v-if="!DISPLAY_TYPES.includes(c.type)" />
+      <q-card-section v-if="!DISPLAY_TYPES.includes(c.type)">
         <div class="text-subtitle1 q-mb-sm">{{ $t('controls.bindings') }}</div>
         <div class="row items-center q-gutter-sm">
           <template v-if="c.type === 'slider'">
@@ -90,8 +101,8 @@
         </div>
       </q-card-section>
 
-      <q-separator v-if="c.type !== 'program'" />
-      <q-card-section v-if="c.type !== 'program'">
+      <q-separator v-if="c.type !== 'program' && !DISPLAY_TYPES.includes(c.type)" />
+      <q-card-section v-if="c.type !== 'program' && !DISPLAY_TYPES.includes(c.type)">
         <div class="text-subtitle1 q-mb-sm">{{ $t('controls.outputs') }}</div>
         <div v-if="!c.outputs.length" class="text-caption text-grey q-mb-sm">{{ $t('controls.noOutputs') }}</div>
         <div v-for="(o, i) in c.outputs" :key="i" class="out q-mb-md">
@@ -132,9 +143,9 @@ import { useI18n } from 'vue-i18n';
 import { useControlsStore } from '@/stores/controls.js';
 import { useProgramStore } from '@/stores/program.js';
 import { useConnectionStore } from '@/stores/connection.js';
-import { CONTROL_TYPES, TACHO_MODES, output } from '@/lib/controls.js';
+import { CONTROL_TYPES, DISPLAY_TYPES, TACHO_MODES, output } from '@/lib/controls.js';
 import BindButton from './BindButton.vue';
-import { CONTROL_COLORS, keyName } from './colors.js';
+import { CONTROL_COLORS, TYPE_ICONS, keyName } from './colors.js';
 
 const props = defineProps({ id: { type: String, default: null } });
 const model = defineModel({ type: Boolean });
@@ -151,7 +162,9 @@ function setRange(which, text) {
   const next = { min: c.value.min, max: c.value.max, [which]: Math.max(-100000, Math.min(100000, v)) };
   if (next.min < next.max) Object.assign(c.value, next);
 }
-const TYPE_ICONS = { slider: 'height', button: 'radio_button_checked', toggle: 'toggle_on', cycle: 'settings_backup_restore', program: 'play_circle' };
+// "Tilt" only when a robot of this remote has a tilt sensor (or the control already is one)
+const tiltRobots = computed(() => controls.tiltSlots);
+const types = computed(() => CONTROL_TYPES.filter((v) => v !== 'tilt' || tiltRobots.value.length || c.value?.type === 'tilt'));
 const programNames = computed(() => Object.keys(program.projects).sort((a, b) => a.localeCompare(b)));
 const RAMPS = [0, 0.5, 1, 2, 3];
 

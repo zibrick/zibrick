@@ -58,7 +58,7 @@ export const useTiltControllersStore = defineStore('tiltControllers', () => {
   function gone(kind) {
     delete ctl[kind];
     state[kind].connected = false;
-    fleet.input(kind, 0, 0);
+    fleet.release(kind); // every robot: the target may have changed since
   }
 
   async function connect(kind) {

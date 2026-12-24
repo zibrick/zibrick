@@ -6,6 +6,7 @@
         color="positive"
         icon="flag"
         :label="compact ? undefined : $t('blocks.start')"
+        :aria-label="$t('blocks.start')"
         unelevated
         :round="compact"
         :size="compact ? 'md' : undefined"
@@ -29,7 +30,7 @@
           </q-item>
         </q-list>
       </q-btn-dropdown>
-      <q-btn v-else color="negative" icon="stop" :label="compact ? undefined : $t('common.stop')" unelevated :round="compact" @click="program.stop()" />
+      <q-btn v-else color="negative" icon="stop" :label="compact ? undefined : $t('common.stop')" :aria-label="$t('common.stop')" unelevated :round="compact" @click="program.stop()" />
 
       <q-select
         :model-value="program.current"
@@ -42,7 +43,7 @@
         @update:model-value="switchProject"
       />
 
-      <q-btn-dropdown v-if="Object.keys(examples).length" flat dense icon="auto_stories" :label="compact ? undefined : $t('blocks.examples')" no-caps>
+      <q-btn-dropdown v-if="Object.keys(examples).length" flat dense icon="auto_stories" :label="compact ? undefined : $t('blocks.examples')" :aria-label="$t('blocks.examples')" no-caps>
         <q-list>
           <q-item v-for="(make, id) in examples" :key="id" v-close-popup clickable @click="loadExample($t('examples.' + id), make())">
             <q-item-section>{{ $t('examples.' + id) }}</q-item-section>
@@ -52,8 +53,8 @@
 
       <q-space />
 
-      <!-- wide screens: every action as an icon button -->
-      <template v-if="!compact">
+      <!-- wide screens: every action as an icon button (kids mode: none, only tiles) -->
+      <template v-if="!compact && !kid.on">
         <div v-if="!onHub" class="row items-center no-wrap" style="width: 180px">
           <q-icon name="speed" class="q-mr-sm" />
           <q-slider v-model="program.settings.stepDelay" :min="0" :max="1000" :step="50" dense />
@@ -79,7 +80,7 @@
         <q-btn :aria-label="$t('blocks.output')" flat dense round icon="terminal" @click="sheet = true">
           <q-badge v-if="unread" color="negative" floating rounded>{{ unread }}</q-badge>
         </q-btn>
-        <q-btn :aria-label="$t('common.more')" flat dense round icon="more_vert">
+        <q-btn v-if="!kid.on" :aria-label="$t('common.more')" flat dense round icon="more_vert">
           <q-menu>
             <q-list style="min-width: 240px">
               <q-item v-if="!onHub">
@@ -118,7 +119,7 @@
     </div>
 
     <!-- programs live only in this browser: now and then suggest a backup file -->
-    <q-banner v-if="remindBackup" dense class="backup-banner q-mb-sm">
+    <q-banner v-if="remindBackup && !kid.on" dense class="backup-banner q-mb-sm">
       <template #avatar><q-icon name="inventory_2" color="primary" /></template>
       {{ $t('blocks.backupReminder') }}
       <template #action>
@@ -142,7 +143,7 @@
         <q-banner v-else rounded class="bg-grey-3 text-dark q-ma-md">
           {{ $t('tiles.notTiles') }}
           <template #action>
-            <q-btn flat no-caps :label="$t('tiles.openInBlocks')" @click="program.settings.editor = 'blocks'" />
+            <q-btn v-if="!kid.on" flat no-caps :label="$t('tiles.openInBlocks')" @click="program.settings.editor = 'blocks'" />
             <q-btn flat no-caps icon="add" :label="$t('blocks.new')" @click="newProject" />
           </template>
         </q-banner>
@@ -211,6 +212,7 @@ import { useDriveStore } from '../../stores/drive.js';
 import { EXAMPLES, TILE_EXAMPLES, TILE_ONLY } from './examples.js';
 import { makeBackup, isBackup, mergeBackup, backupFileName, backupDue, projectsHash, SNOOZE_DAYS } from '@/lib/backup.js';
 import { useProgramStore } from '../../stores/program.js';
+import { useKidStore } from '../../stores/kid.js';
 import { useKitStore } from '../../stores/kit.js';
 import { saveBlob } from '../../stores/files.js';
 import { useConnectionStore } from '../../stores/connection.js';
@@ -225,6 +227,7 @@ import { haptic } from '@/lib/haptics.js';
 const $q = useQuasar();
 const { t, locale } = useI18n();
 const program = useProgramStore();
+const kid = useKidStore();
 const kit = useKitStore();
 const conn = useConnectionStore();
 const fleet = useFleetStore();
@@ -532,7 +535,7 @@ async function openFile(f) {
     program.projects[name] = json;
     program.current = name;
     // the tile editor shows only programs made of tiles; others open in blocks
-    if (tilesMode.value && !projectToTiles(json)) program.settings.editor = 'blocks';
+    if (tilesMode.value && !kid.on && !projectToTiles(json)) program.settings.editor = 'blocks';
     else loadJson(json);
   } catch (err) {
     $q.notify({ type: 'negative', message: t('blocks.openError', { msg: err.message }) });
@@ -549,7 +552,7 @@ async function importLego(f) {
   }
   const { json, total, converted, missing, badPorts } = scratchToBlockly(lego.project, {
     motorPorts: conn.brick.motorPorts.length,
-    sensorPorts: conn.brick.sensorPorts.length,
+    sensorPorts: conn.brick.sensorPorts,
   });
   clearTimeout(saveTimer);
   saveNow();
@@ -557,7 +560,7 @@ async function importLego(f) {
   program.projects[name] = json;
   program.current = name;
   // the tile editor shows only programs made of tiles; LEGO programs open in blocks
-  if (tilesMode.value && !projectToTiles(json)) program.settings.editor = 'blocks';
+  if (tilesMode.value && !kid.on && !projectToTiles(json)) program.settings.editor = 'blocks';
   else loadJson(json);
   const lost = Object.entries(missing).map(([op, n]) => `${op.replace(/^(flipper|horizontal|ev3)[a-z]*_/, '')}${n > 1 ? ` ×${n}` : ''}`);
   $q.dialog({
@@ -674,7 +677,7 @@ async function openPendingShare() {
     if (shared.task) shared.project.task = shared.task;
     program.projects[name] = shared.project;
     program.current = name;
-    if (tilesMode.value && !projectToTiles(shared.project)) program.settings.editor = 'blocks';
+    if (tilesMode.value && !kid.on && !projectToTiles(shared.project)) program.settings.editor = 'blocks';
     else loadJson(shared.project);
   });
 }

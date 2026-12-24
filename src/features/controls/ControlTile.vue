@@ -1,8 +1,9 @@
 <template>
   <div class="ctile column items-center" :style="{ '--c': color }">
     <div class="label ellipsis">{{ c.label || $t('controls.types.' + c.type) }}</div>
+    <TiltHorizon v-if="c.type === 'tilt'" :robot="c.robot" compact />
     <SpringSlider
-      v-if="c.type === 'slider'"
+      v-else-if="c.type === 'slider'"
       :value="value"
       :spring="c.spring"
       :horizontal="c.horizontal"
@@ -33,7 +34,7 @@
       <div v-if="c.type === 'program' && c.program" class="pos ellipsis prog">{{ c.program }}</div>
       <div v-if="c.type === 'cycle'" class="pos">{{ c.positions.indexOf(value) + 1 }}/{{ c.positions.length }}</div>
     </button>
-    <div class="hint">
+    <div v-if="c.type !== 'tilt'" class="hint">
       <span v-if="c.type === 'slider'" class="num">{{ shown }}</span>
       <span v-if="c.param" class="param">{{ c.param }}</span>
       <span v-if="keys" class="kbd">{{ keys }}</span>
@@ -49,6 +50,7 @@
 import { computed, ref } from 'vue';
 import { useControlsStore } from '@/stores/controls.js';
 import SpringSlider from './SpringSlider.vue';
+import TiltHorizon from '@/components/TiltHorizon.vue';
 import { CONTROL_COLORS, keyName } from './colors.js';
 import { haptic } from '@/lib/haptics.js';
 import { sliderValue, restPos } from '@/lib/controls.js';

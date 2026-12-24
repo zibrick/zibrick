@@ -3,6 +3,8 @@
 // the program on the micro:bit has to start these services (MakeCode, extension "bluetooth",
 // project settings → "No Pairing Required"):
 //   bluetooth.startAccelerometerService(); bluetooth.startButtonService(); bluetooth.startLEDService()
+import { BleTransport } from './ble.js';
+
 const uuid = (s) => `e95d${s}-251d-470a-a062-fa1922dfa9a8`;
 export const MB = {
   ACCEL_SERVICE: uuid('0753'),
@@ -26,9 +28,29 @@ export function parseAccel(dv) {
   return { x: dv.getInt16(0, true) / 1000, y: dv.getInt16(2, true) / 1000, z: dv.getInt16(4, true) / 1000 };
 }
 
+/** The Bluetooth link (lib/ble.js: chooser, "link gone", letting the device go after a failed setup). */
+class MicrobitLink extends BleTransport {
+  static defaultName = 'micro:bit';
+
+  constructor(owner) {
+    super();
+    this.owner = owner;
+  }
+
+  requestOptions() {
+    return { filters: [{ namePrefix: 'BBC micro:bit' }], optionalServices: [MB.ACCEL_SERVICE, MB.BUTTON_SERVICE, MB.LED_SERVICE] };
+  }
+
+  // e.g. no accelerometer service (the MakeCode program lacks it): open() lets the micro:bit go
+  setup(server) {
+    return this.owner._setup(server);
+  }
+}
+
 export class Microbit {
   constructor() {
     this.device = null;
+    this.link = null;
     this.accel = null;
     this.buttons = { a: 0, b: 0 };
     this.onchange = null;
@@ -37,27 +59,14 @@ export class Microbit {
   }
 
   static isSupported() {
-    return typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+    return BleTransport.isSupported();
   }
 
   async connect() {
-    this.device = await navigator.bluetooth.requestDevice({
-      filters: [{ namePrefix: 'BBC micro:bit' }],
-      optionalServices: [MB.ACCEL_SERVICE, MB.BUTTON_SERVICE, MB.LED_SERVICE],
-    });
-    const gone = () => {
-      this.device.removeEventListener('gattserverdisconnected', gone);
-      this.ondisconnect?.();
-    };
-    this.device.addEventListener('gattserverdisconnected', gone);
-    try {
-      await this._setup(await this.device.gatt.connect());
-    } catch (e) {
-      // e.g. no accelerometer service (the MakeCode program lacks it): let the micro:bit go
-      this.device.removeEventListener('gattserverdisconnected', gone);
-      if (this.device.gatt.connected) this.device.gatt.disconnect();
-      throw e;
-    }
+    this.link = new MicrobitLink(this);
+    this.link.ondisconnect = () => this.ondisconnect?.();
+    await this.link.open();
+    this.device = this.link.device;
   }
 
   async _setup(server) {
@@ -94,7 +103,7 @@ export class Microbit {
   }
 
   get name() {
-    return this.device?.name ?? 'micro:bit';
+    return this.link?.name ?? 'micro:bit';
   }
 
   showText(text) {
@@ -102,6 +111,6 @@ export class Microbit {
   }
 
   async disconnect() {
-    if (this.device?.gatt.connected) this.device.gatt.disconnect();
+    await this.link?.close();
   }
 }

@@ -275,8 +275,6 @@ function shapeToc(toc) {
   return { sub, children };
 }
 
-export class StopProgram extends Error {}
-
 /**
  * Runs a parsed program. io: {
  *   tick(): ms, setOut(port, prop, value), getOut(port, prop), setIn(port, prop, value), getIn(port, prop),

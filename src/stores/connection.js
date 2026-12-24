@@ -3,7 +3,9 @@
 //   conn.brick                     the selected brick model (lib/bricks): ports, sensors, features
 //   conn.can(need)                 does the selected model support a feature / 'sensor:<id>'?
 //   conn.canProgram(need)          …or can a block program do it (on the brick, for hubPrograms)?
-//   conn.battery                   { text, short, color, icon } of the last reading, or null
+//   conn.battery                   { text, short, color, icon, low } of the last reading, or null
+//   conn.lost                      transport kind of a link that dropped by itself (null otherwise)
+//   conn.progress                  { step, done?, total? } while a long connect goes on (client's onprogress)
 //   conn.setModel(id)              switch model (disconnects first)
 //   conn.nxt                       the connected client of that model (null when disconnected);
 //                                  named after the first model, see the client contract in lib/bricks
@@ -62,6 +64,10 @@ export const useConnectionStore = slotStore('connection', (slot) => () => {
   // brick info
   const device = ref(null);
   const firmware = ref(null);
+  // the way of connecting of a link that dropped by itself (not by "Disconnect"), until the next connect
+  const lost = ref(null);
+  // the steps of a long connect, as the client reports them (Pybricks: its program going to the hub)
+  const progress = ref(null);
   const batteryMv = ref(null);
   const batteryPct = ref(null);
   // every reading since connecting, for the battery chart: [{ t: ms since connect, v: mV or % }]
@@ -100,15 +106,20 @@ export const useConnectionStore = slotStore('connection', (slot) => () => {
     n = markRaw(brick.value.create(transport));
     n.ondisconnect = () => {
       haptic('lost');
+      lost.value = kind; // the link dropped by itself: the header and the big alert show it
       log.error(t('log.connectionLost'));
       teardown();
     };
     n.onunsolicited = (msg) => events.emit('message', msg, n);
+    n.onprogress = (p) => (progress.value = p);
     status.value = 'connecting';
+    lost.value = null;
+    progress.value = null;
     try {
       await n.connect();
     } catch (e) {
       status.value = 'disconnected';
+      progress.value = null;
       // the link may be open already (the hub didn't answer its first questions): close it,
       // so the hub is free again and its "disconnected" doesn't reach a later connection
       n.ondisconnect = null;
@@ -122,6 +133,7 @@ export const useConnectionStore = slotStore('connection', (slot) => () => {
       throw e;
     }
     nxt.value = n;
+    progress.value = null;
     transportLabel.value = transport.label;
     transportKind.value = kind;
     status.value = 'connected';
@@ -164,6 +176,7 @@ export const useConnectionStore = slotStore('connection', (slot) => () => {
   async function setModel(id) {
     if (!BRICKS[id] || id === settings.model) return;
     await disconnect();
+    lost.value = null;
     settings.model = id;
   }
 
@@ -183,6 +196,8 @@ export const useConnectionStore = slotStore('connection', (slot) => () => {
   async function disconnect() {
     const n = nxt.value;
     if (!n) return;
+    n.ondisconnect = null; // asked for: not a "connection lost", whatever the client reports
+    lost.value = null;
     teardown();
     await n.disconnect();
     log.info(t('log.disconnected'));
@@ -250,7 +265,7 @@ export const useConnectionStore = slotStore('connection', (slot) => () => {
 
   return {
     slot, settings, brick, models, can, canProgram, setModel,
-    nxt, status, connected, transportLabel, transportKind, isSim, support, device, firmware, batteryMv, batteryPct, battery, batteryLog, watchBattery,
+    nxt, status, connected, lost, progress, transportLabel, transportKind, isSim, support, device, firmware, batteryMv, batteryPct, battery, batteryLog, watchBattery,
     connect, disconnect, refreshInfo, run, addPoller,
     onConnected: (fn) => events.on('connected', fn),
     onDisconnected: (fn) => events.on('disconnected', fn),

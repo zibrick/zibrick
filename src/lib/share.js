@@ -77,7 +77,7 @@ export async function encodeShare(name, project, { task, model } = {}) {
 export async function decodeShare(code) {
   const data = await inflate(fromB64url(code), SHARE_MAX);
   const obj = JSON.parse(new TextDecoder().decode(data));
-  if (obj?.v !== 1 || typeof obj.n !== 'string' || !obj.p || typeof obj.p !== 'object') throw new Error('not a ZiBrick program');
+  if (obj?.v !== 1 || typeof obj.n !== 'string' || !obj.p || typeof obj.p !== 'object' || Array.isArray(obj.p)) throw new Error('not a ZiBrick program');
   // tiles need ids for their rows (TileEditor); give them new ones
   let next = 0;
   for (const row of obj.p.tiles?.rows ?? []) {

@@ -1,5 +1,16 @@
 // English is the source language: add new keys here first.
 export default {
+  "alert": {
+    "battery": "The battery is running low",
+    "batteryHint": "Charge the robot or put in new batteries.",
+    "lost": "Connection lost",
+    "motorsStopped": "The motors are stopped.",
+    "reconnect": "Connect again",
+    "rollover": "The robot is tipping over",
+    "stuck": "The robot is stuck",
+    "stuckHint": "Drive back or around.",
+    "tap": "Tap to close"
+  },
   "app": {
     "accent": "Accent color",
     "accent_amber": "Amber",
@@ -166,6 +177,10 @@ export default {
     "volts": "{v} V",
     "yes": "yes"
   },
+  "conn": {
+    "connected": "Connected",
+    "connecting": "Connecting…"
+  },
   "connect": {
     "beta": "beta",
     "ble": "Bluetooth LE",
@@ -263,12 +278,15 @@ export default {
     "setZero": "This is 0°",
     "spring": "Springs back",
     "stepAngle": "Step",
+    "tiltHint": "Shows how the robot leans: the hub's own tilt sensor.",
+    "tiltRobot": "Robot",
     "title": "My remote",
     "types": {
       "button": "Button",
       "cycle": "Positions",
       "program": "Program",
       "slider": "Slider",
+      "tilt": "Tilt",
       "toggle": "Switch"
     },
     "waitAxis": "Push a gamepad stick the way that should be “forward”…",
@@ -314,6 +332,7 @@ export default {
     "robot": "Robot",
     "rollover": "The robot is tipping over! The motors are stopped.",
     "sensitivity": "Sensitivity",
+    "settings": "Drive settings",
     "smooth": "Smooth start",
     "smoothHint": "The speed grows gradually: the robot does not jerk and wheels do not slip",
     "source": "Source: {v}",
@@ -342,6 +361,11 @@ export default {
     "voiceHintCar": "Say «forward» or «back» and the car keeps going until «stop». «Left» and «right» turn the wheels while it goes, «forward» straightens them. «Faster» and «slower» change the speed, «horn» blows the horn. Speech is recognized by the browser: Chrome sends the sound to Google.",
     "voiceHintTrain": "Say «forward» or «back» and the train keeps going until you say «stop» (or it reaches a red brick). «Faster» and «slower» change the speed on the way, «horn» blows the horn. Speech is recognized by the browser: Chrome sends the sound to Google.",
     "voiceListening": "Listening…"
+  },
+  "empty": {
+    "text": "This tab works with a connected robot.",
+    "title": "Connect the robot",
+    "trySim": "Try the simulator"
   },
   "examples": {
     "avoid": "Obstacle avoidance (distance sensor)",
@@ -501,6 +525,15 @@ export default {
     "redUp": "red up",
     "remote": "IR beacon as a remote",
     "remoteHint": "Red buttons: left side, blue: right side, the big button: stop. Any channel."
+  },
+  "kid": {
+    "enterText": "Only driving, tile programs and the brick stay; settings and the menu hide. To leave, hold the lock at the top and solve a sum.",
+    "exit": "Leave",
+    "holdToExit": "Hold to leave kids mode",
+    "mode": "Kids mode",
+    "question": "What is {a} × {b}?",
+    "turnOn": "Turn on",
+    "wrong": "Not right, try again"
   },
   "kits": {
     "applied": "Set: {kit}. Sensor ports and robot model configured",
@@ -697,6 +730,7 @@ export default {
     "connectHint": "Connect to see the tachometer",
     "degrees": "Degrees",
     "idle": "idle",
+    "load": "Load",
     "motor": "Motor {name}",
     "power": "Power",
     "powerValue": "Power: {v}",
@@ -705,6 +739,7 @@ export default {
     "rotateHint": "A negative angle rotates backwards. The motor may overshoot the target slightly.",
     "rotations": "Rotations",
     "running": "running",
+    "stalled": "stuck",
     "stateLine": "power {power} · since last command {tacho}° · limit {limit}"
   },
   "music": {
@@ -777,6 +812,12 @@ export default {
     "stopped": "Stopped",
     "uploading": "Uploading the program to the hub…"
   },
+  "progress": {
+    "link": "Linking to the robot",
+    "start": "Starting it",
+    "title": "Connecting",
+    "upload": "Sending the ZiBrick program to the hub"
+  },
   "pwa": {
     "later": "Later",
     "offline": "No internet: everything works, including the robot connection",
@@ -800,6 +841,9 @@ export default {
     "start": "Repeat after me",
     "stay": "Stay here",
     "stop": "Stop recording · {s} s"
+  },
+  "remote": {
+    "rotate": "Turn the phone sideways: the remote is bigger that way"
   },
   "robotis": {
     "noReply": "The controller does not answer. Turn it on, check the cable or the BT-210 and try again."
@@ -972,14 +1016,18 @@ export default {
     "again": "Test again",
     "back": "Turn backward",
     "beep": "Beep",
-    "connectFirst": "Connect the robot (Connect button at the top) to test it. The simulator works too.",
     "forward": "Turn forward",
+    "heading": "heading",
     "holdHint": "Hold a button: the motor turns while you hold it",
     "lowBattery": "batteries are low, motors may be weak",
     "motor": "motor",
     "motorOk": "Turns: the tachometer counted the rotation",
+    "pitch": "pitch",
+    "roll": "roll",
     "sensorOk": "Works!",
-    "sensorsHint": "No tick? The sensor is probably in another port or its cable is loose. “What goes where?” shows the right ports."
+    "sensorsHint": "No tick? The sensor is probably in another port or its cable is loose. “What goes where?” shows the right ports.",
+    "tilt": "Tilt",
+    "tiltHint": "Tilt the hub: the horizon moves the same way."
   },
   "tiles": {
     "addHere": "Put a tile here",

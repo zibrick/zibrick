@@ -32,6 +32,9 @@ const MAX_TELEGRAM = 4096;
 
 /** Web Serial: Bluetooth RFCOMM in Chrome 117+, or /dev/rfcomm0 / COMx. */
 export class SerialTransport {
+  // ignored over RFCOMM, but the API requires one; a cable to a serial device needs the right one
+  static baudRate = 115200;
+
   constructor() {
     this.port = null;
     this.reader = null;
@@ -55,8 +58,7 @@ export class SerialTransport {
   async open() {
     // paired Bluetooth bricks with the Serial Port Profile, plus wired ports where there are any
     this.port = await navigator.serial.requestPort(serialRequestOptions());
-    // Baud rate is ignored for RFCOMM, but the API requires one.
-    await this.port.open({ baudRate: 115200 });
+    await this.port.open({ baudRate: this.constructor.baudRate });
     this.writer = this.port.writable.getWriter();
     this._readLoop();
   }
@@ -125,6 +127,26 @@ export class SerialTransport {
     try { this.writer?.releaseLock(); } catch {}
     try { await this.port?.close(); } catch {}
     this.port = null;
+  }
+}
+
+/** Web Serial without the LCP length prefix: raw bytes both ways (onbytes), for protocols with packets of their own. */
+export class RawSerialTransport extends SerialTransport {
+  constructor() {
+    super();
+    this.onbytes = null;
+  }
+
+  send(bytes) {
+    return this.writer.write(bytes);
+  }
+
+  _feed(chunk) {
+    try {
+      this.onbytes?.(chunk);
+    } catch (e) {
+      console.warn('bad reply', e);
+    }
   }
 }
 

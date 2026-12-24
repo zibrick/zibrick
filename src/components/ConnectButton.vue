@@ -19,8 +19,8 @@
     @click="connect(defaultKind)"
   >
     <q-list>
-      <!-- only when there is more than one model to choose from -->
-      <template v-if="models.length > 1">
+      <!-- only when there is more than one model to choose from (not in kids mode) -->
+      <template v-if="models.length > 1 && !kid.on">
         <q-item-label header>{{ $t('connect.model') }}</q-item-label>
         <template v-for="g in groups" :key="g.family">
           <q-item-label v-if="groups.length > 1" header class="family q-pb-xs q-pt-sm">{{ g.title }}</q-item-label>
@@ -56,6 +56,7 @@ import { computed } from 'vue';
 import { useQuasar } from 'quasar';
 import { useConnectionStore } from '../stores/connection.js';
 import { tr } from '../i18n/index.js';
+import { useKidStore } from '../stores/kid.js';
 import { FAMILIES, brickHas } from '../lib/bricks/index.js';
 
 // robot: which robot slot (stores/robotSlot.js); robots 2–4 can be any model with motors, each with
@@ -63,6 +64,7 @@ import { FAMILIES, brickHas } from '../lib/bricks/index.js';
 const props = defineProps({ robot: { type: Number, default: 1 } });
 const $q = useQuasar();
 const conn = useConnectionStore(props.robot);
+const kid = useKidStore();
 const models = computed(() => (props.robot === 1 ? conn.models : conn.models.filter((m) => brickHas(m, 'motors'))));
 
 // how each kind of transport looks in the menu (a model lists the kinds it supports)

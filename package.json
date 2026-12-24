@@ -1,6 +1,6 @@
 {
   "name": "zibrick",
-  "version": "2.4.2",
+  "version": "2.5.0",
   "description": "Drive and program robot construction kits from the browser",
   "homepage": "https://zibrick.com",
   "repository": {
@@ -37,7 +37,8 @@
     "icons": "node scripts/make-icons.mjs",
     "postinstall": "quasar prepare --silent",
     "serve": "node scripts/serve.mjs",
-    "serve:lan": "node scripts/serve.mjs --host 0.0.0.0 --https"
+    "serve:lan": "node scripts/serve.mjs --host 0.0.0.0 --https",
+    "build:pybricks": "node scripts/build-pybricks.mjs"
   },
   "engines": {
     "node": ">= 26 || ^24 || ^22.12"
@@ -55,6 +56,7 @@
     "vue-router": "^5.6.1"
   },
   "devDependencies": {
+    "@pybricks/mpy-cross-v6": "^2.0.0",
     "@quasar/app-vite": "^3.10.4",
     "autoprefixer": "^10.7.1",
     "jsdom": "^30.1.3",

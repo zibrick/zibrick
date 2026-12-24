@@ -7,7 +7,6 @@ import { PoweredUpHub, IO, REQ } from './lwp3.js';
 export const DUPLO_PORT = { MOTOR: 0, SPEAKER: 1, LIGHT: 0x11, COLOR: 0x12, SPEED: 0x13 };
 // the speaker's built-in sounds (mode 1): numbered 1..5 in the app
 export const DUPLO_SOUNDS = [3, 5, 7, 9, 10]; // brake, departure, water refill, horn, steam
-export const DUPLO_HORN = 4;
 // The train's motor doesn't start below about this power: a real 10874 stood still and beeped
 // at 19–35 % (packet log, 2026-12-06). Any non-zero power is mapped into MIN..100.
 export const DUPLO_MIN_POWER = 45;

@@ -135,6 +135,7 @@ export class BuWizz {
     this.t.onnotify = (b) => this._onNotify(b);
     this.t.ondisconnect = () => {
       clearInterval(this._watchdog);
+      this._clearGoals();
       this.ondisconnect?.();
     };
     const first = new Promise((r) => (this._firstStatus = r));
@@ -214,7 +215,14 @@ export class BuWizz {
     clearTimeout(this.goal[p]?.timer);
     this.goal[p] = null;
     this.power[p] = 0;
-    this._pump();
+    this._pump().catch(() => {}); // from a timer or a notification: nobody waits for it
+  }
+
+  _clearGoals() {
+    for (let p = 0; p < this.ports; p++) {
+      clearTimeout(this.goal[p]?.timer);
+      this.goal[p] = null;
+    }
   }
 
   /** power −100..100; degrees > 0: stop after that many degrees (by the rotation sensor, or by time on PF ports). */
@@ -244,10 +252,7 @@ export class BuWizz {
   }
 
   async stopAllMotors() {
-    for (let p = 0; p < this.ports; p++) {
-      clearTimeout(this.goal[p]?.timer);
-      this.goal[p] = null;
-    }
+    this._clearGoals();
     this.power.fill(0);
     await this._pump();
     await this._write(this._frame()); // once more: a lost "stop" is the one that matters

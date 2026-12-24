@@ -94,12 +94,12 @@ function add(i) {
 
 // space: start / pause; R: reset (not while typing a name or points)
 function onKey(e) {
-  if (e.target.closest('input')) return;
+  if (e.target.closest('input') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Space') {
     e.preventDefault();
     if (match.phase === 'running') match.pause();
     else if (match.phase !== 'countdown') match.start();
-  } else if (e.key === 'r' || e.key === 'R' || e.key === 'к' || e.key === 'К') match.reset();
+  } else if (e.code === 'KeyR') match.reset(); // the R key in any keyboard layout
 }
 </script>
 

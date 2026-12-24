@@ -395,7 +395,6 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
     left = ramp(Math.round(left * k), ramped.a);
     right = ramp(Math.round(right * k), ramped.b);
     ramped = { a: left, b: right };
-    out.source = inp.source;
     if (left === lastSent.left && right === lastSent.right) {
       out.left = left;
       out.right = right;
@@ -572,7 +571,7 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
 
   return {
     settings, robot, inputs, out, lockedBy, isCar, steering, turbo, gyro, trainColor, stuck, floorKind, colorPort, watchFloor, trackActions, setTrackAction, resetTrackActions,
-    setInput, releaseAllInputs, setTracks, setCar, steerTo, calibrateSteering, action, stopAll, lock,
+    setInput, releaseAllInputs, setTracks, steerTo, calibrateSteering, action, stopAll, lock,
     onCommand: (fn) => events.on('command', fn),
     onStop: (fn) => events.on('stop', fn),
   };

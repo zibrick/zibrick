@@ -1,5 +1,16 @@
 // Spanish translation (machine, not checked by a native speaker). Same keys as en/index.js.
 export default {
+  "alert": {
+    "battery": "La batería se está agotando",
+    "batteryHint": "Carga el robot o pon pilas nuevas.",
+    "lost": "Se perdió la conexión",
+    "motorsStopped": "Los motores se han parado.",
+    "reconnect": "Conectar de nuevo",
+    "rollover": "El robot está volcando",
+    "stuck": "El robot está atascado",
+    "stuckHint": "Ve hacia atrás o rodea el obstáculo.",
+    "tap": "Toca para cerrar"
+  },
   "app": {
     "accent": "Color de acento",
     "accent_amber": "Ámbar",
@@ -166,6 +177,10 @@ export default {
     "volts": "{v} V",
     "yes": "sí"
   },
+  "conn": {
+    "connected": "Conectado",
+    "connecting": "Conectando…"
+  },
   "connect": {
     "beta": "beta",
     "ble": "Bluetooth LE",
@@ -263,12 +278,15 @@ export default {
     "setZero": "Esto es 0°",
     "spring": "Vuelve solo",
     "stepAngle": "Paso",
+    "tiltHint": "Muestra cuánto se inclina el robot: con el sensor de inclinación del hub.",
+    "tiltRobot": "Robot",
     "title": "Mi mando",
     "types": {
       "button": "Botón",
       "cycle": "Posiciones",
       "program": "Programa",
       "slider": "Deslizador",
+      "tilt": "Inclinación",
       "toggle": "Interruptor"
     },
     "waitAxis": "Mueve una palanca del mando de juego hacia donde debe ser «adelante»…",
@@ -314,6 +332,7 @@ export default {
     "robot": "Robot",
     "rollover": "¡El robot está volcando! Los motores se han parado.",
     "sensitivity": "Sensibilidad",
+    "settings": "Ajustes de conducción",
     "smooth": "Arranque suave",
     "smoothHint": "La velocidad sube poco a poco: el robot no da tirones y las ruedas no patinan",
     "source": "Fuente: {v}",
@@ -342,6 +361,11 @@ export default {
     "voiceHintCar": "Di «adelante» o «atrás» y el coche sigue hasta «para». «Izquierda» y «derecha» giran las ruedas mientras avanza; «adelante» las endereza. «Más rápido» y «más despacio» cambian la velocidad; «bocina» toca la bocina. El navegador reconoce la voz: Chrome envía el sonido a Google.",
     "voiceHintTrain": "Di «adelante» o «atrás» y el tren sigue hasta que digas «para» (o hasta que llegue a un ladrillo rojo). «Más rápido» y «más despacio» cambian la velocidad por el camino; «bocina» toca la bocina. El navegador reconoce la voz: Chrome envía el sonido a Google.",
     "voiceListening": "Escuchando…"
+  },
+  "empty": {
+    "text": "Esta pestaña funciona con un robot conectado.",
+    "title": "Conecta el robot",
+    "trySim": "Probar en el simulador"
   },
   "examples": {
     "avoid": "Esquivar obstáculos (sensor de distancia)",
@@ -501,6 +525,15 @@ export default {
     "redUp": "rojo arriba",
     "remote": "Baliza IR como mando",
     "remoteHint": "Botones rojos: lado izquierdo, azules: lado derecho, el botón grande: parar. Cualquier canal."
+  },
+  "kid": {
+    "enterText": "Solo quedan conducir, los programas con fichas y el ladrillo; los ajustes y el menú se ocultan. Para salir, mantén pulsado el candado de arriba y resuelve una cuenta.",
+    "exit": "Salir",
+    "holdToExit": "Mantén pulsado para salir del modo infantil",
+    "mode": "Modo infantil",
+    "question": "¿Cuánto es {a} × {b}?",
+    "turnOn": "Activar",
+    "wrong": "No es correcto, prueba otra vez"
   },
   "kits": {
     "applied": "Set: {kit}. Puertos de sensores y modelo de robot configurados",
@@ -697,6 +730,7 @@ export default {
     "connectHint": "Conéctate para ver el tacómetro",
     "degrees": "Grados",
     "idle": "parado",
+    "load": "Carga",
     "motor": "Motor {name}",
     "power": "Potencia",
     "powerValue": "Potencia: {v}",
@@ -705,6 +739,7 @@ export default {
     "rotateHint": "Un ángulo negativo gira hacia atrás. El motor puede pasarse un poco del objetivo.",
     "rotations": "Vueltas",
     "running": "en marcha",
+    "stalled": "atascado",
     "stateLine": "potencia {power} · desde la última orden {tacho}° · límite {limit}"
   },
   "music": {
@@ -777,6 +812,12 @@ export default {
     "stopped": "Detenido",
     "uploading": "Subiendo el programa al hub…"
   },
+  "progress": {
+    "link": "Enlazando con el robot",
+    "start": "Iniciándolo",
+    "title": "Conectando",
+    "upload": "Enviando el programa de ZiBrick al hub"
+  },
   "pwa": {
     "later": "Más tarde",
     "offline": "Sin internet: todo funciona, también la conexión con el robot",
@@ -800,6 +841,9 @@ export default {
     "start": "Repite lo que hago",
     "stay": "Quedarse aquí",
     "stop": "Parar la grabación · {s} s"
+  },
+  "remote": {
+    "rotate": "Gira el móvil de lado: así el mando es más grande"
   },
   "robotis": {
     "noReply": "El controlador no responde. Enciéndelo, revisa el cable o el BT-210 y vuelve a intentarlo."
@@ -972,14 +1016,18 @@ export default {
     "again": "Probar otra vez",
     "back": "Girar hacia atrás",
     "beep": "Pitido",
-    "connectFirst": "Conecta el robot (botón Conectar, arriba) para probarlo. También sirve el simulador.",
     "forward": "Girar hacia delante",
+    "heading": "rumbo",
     "holdHint": "Mantén pulsado un botón: el motor gira mientras lo pulsas",
     "lowBattery": "las pilas están bajas, los motores pueden ir flojos",
     "motor": "motor",
     "motorOk": "Gira: el tacómetro contó la vuelta",
+    "pitch": "cabeceo",
+    "roll": "alabeo",
     "sensorOk": "¡Funciona!",
-    "sensorsHint": "¿No hay marca? Seguramente el sensor está en otro puerto o el cable está suelto. «¿Qué va en cada puerto?» muestra los puertos correctos."
+    "sensorsHint": "¿No hay marca? Seguramente el sensor está en otro puerto o el cable está suelto. «¿Qué va en cada puerto?» muestra los puertos correctos.",
+    "tilt": "Inclinación",
+    "tiltHint": "Inclina el hub: el horizonte se inclina igual."
   },
   "tiles": {
     "addHere": "Pon una ficha aquí",

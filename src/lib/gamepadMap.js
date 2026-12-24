@@ -37,8 +37,6 @@ export function assignButton(map, action, button) {
   return out;
 }
 
-export const isSonyPad = (id) => padFamily(id) === 'sony';
-
 /**
  * Which pad it is, by the browser's id (vendor 045e Microsoft, 054c Sony, 057e Nintendo): 'sony' | 'nintendo' | 'xbox'
  * (Xbox and everything else in the standard mapping), or 'other' when the browser doesn't know the
@@ -66,11 +64,37 @@ export function buttonName(i, id, standard = true) {
   return NAMES[padFamily(id, standard)][i] ?? `#${i + 1}`;
 }
 
+const TRIGGER = 0.05;
+const BRAKE_KEEP_MS = 400; // the way the triggers drove is forgotten after this long with both released
+
+/**
+ * The triggers as in a car: the gas trigger drives, the other one brakes while the robot was just
+ * driving the other way (y = 0), and drives that way when pressed from rest or again after a
+ * short pause. Both are analog: half pressed, half speed. `mem` keeps the way between readings
+ * ({ dir, idleSince }); `now` in ms.
+ */
+export function triggerDrive(gas, rev, mem, now) {
+  const g = gas > TRIGGER;
+  const r = rev > TRIGGER;
+  if (!g && !r) {
+    mem.idleSince ??= now;
+    if (now - mem.idleSince > BRAKE_KEEP_MS) mem.dir = 0;
+    return null;
+  }
+  mem.idleSince = null;
+  const want = g && !r ? 1 : r && !g ? -1 : Math.sign(gas - rev);
+  if (!mem.dir) mem.dir = want;
+  // the opposite trigger (or both): the brake
+  if (want !== mem.dir) return 0;
+  return mem.dir > 0 ? gas : -rev;
+}
+
 /**
  * One gamepad reading → { x, y, pressed: [action ids held] } with the mapping applied.
- * `pad`: { axes, buttons: [{ pressed, value }] }.
+ * `pad`: { axes, buttons: [{ pressed, value }] }. `mem`: the triggers' memory (triggerDrive),
+ * one object per pad; without it the triggers just add up (gas − reverse).
  */
-export function readPadState(pad, map, stick = DEFAULT_PAD_STICK) {
+export function readPadState(pad, map, stick = DEFAULT_PAD_STICK, mem = null, now = performance.now()) {
   const b = (action) => (map[action] == null ? null : pad.buttons[map[action]]);
   const value = (action) => b(action)?.value ?? (b(action)?.pressed ? 1 : 0);
   const held = (action) => !!b(action)?.pressed;
@@ -79,7 +103,10 @@ export function readPadState(pad, map, stick = DEFAULT_PAD_STICK) {
   let y = -(pad.axes[ax + 1] ?? 0);
   const gas = value('gas');
   const rev = value('reverse');
-  if (gas > 0.05 || rev > 0.05) y = gas - rev;
+  if (mem) {
+    const ty = triggerDrive(gas, rev, mem, now);
+    if (ty != null) y = ty;
+  } else if (gas > TRIGGER || rev > TRIGGER) y = gas - rev;
   if (held('up')) y = 1;
   if (held('down')) y = -1;
   if (held('left')) x = -1;

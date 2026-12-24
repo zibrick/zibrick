@@ -1,5 +1,6 @@
 <template>
-  <div class="q-gutter-md">
+  <ConnectPrompt v-if="!conn.connected" />
+  <div v-else class="q-gutter-md">
     <!-- built-in sounds by number (Mi Robot) -->
     <q-card v-if="conn.can('sounds')" flat bordered>
       <q-card-section>
@@ -83,6 +84,7 @@
 </template>
 
 <script setup>
+import ConnectPrompt from '@/components/ConnectPrompt.vue';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useConnectionStore } from '../../stores/connection.js';
 import { useFilesStore } from '../../stores/files.js';

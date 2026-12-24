@@ -43,3 +43,18 @@ describe('gamepad mapping', () => {
     expect(readPadState(pad({ 4: 1 }), assignButton(m, 'gas', 4)).y).toBe(1); // a digital button as gas
   });
 });
+
+describe('triggers as in a car', () => {
+  it('gas drives, the other trigger brakes first, reverses after a pause', async () => {
+    const { triggerDrive } = await import('../src/lib/gamepadMap.js');
+    const mem = {};
+    expect(triggerDrive(0.5, 0, mem, 0)).toBe(0.5); // half pressed: half speed
+    expect(triggerDrive(0, 0, mem, 100)).toBeNull();
+    expect(triggerDrive(0, 1, mem, 200)).toBe(0); // just driving forward: the brake
+    expect(triggerDrive(0, 1, mem, 900)).toBe(0); // held: still the brake
+    expect(triggerDrive(0, 0, mem, 1000)).toBeNull();
+    expect(triggerDrive(0, 0, mem, 1500)).toBeNull(); // a pause: the way is forgotten
+    expect(triggerDrive(0, 0.8, mem, 1600)).toBe(-0.8); // from rest: reverse
+    expect(triggerDrive(1, 0.8, mem, 1700)).toBe(0); // gas while reversing: the brake
+  });
+});

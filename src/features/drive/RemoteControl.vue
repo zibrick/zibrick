@@ -21,7 +21,7 @@
           <q-tooltip>{{ $t('drive.tilt') }}</q-tooltip>
         </q-btn>
         <q-btn :aria-label="$t('drive.calibrate')" v-if="drive.settings.tilt" flat round icon="my_location" @click="calibrate" />
-        <q-btn :aria-label="$t('drive.maxSpeed')" flat round icon="speed">
+        <q-btn v-if="!kid.on" :aria-label="$t('drive.maxSpeed')" flat round icon="speed">
           <q-menu anchor="bottom right" self="top right">
             <div class="q-pa-md" style="width: 240px">
               <div>{{ $t('drive.maxSpeedValue', { v: drive.settings.maxSpeed }) }}</div>
@@ -29,6 +29,12 @@
             </div>
           </q-menu>
         </q-btn>
+      </div>
+
+      <!-- a phone held upright (the browser couldn't turn the remote itself): sideways it's bigger -->
+      <div v-if="rotateHint && !landscape" class="rotate-hint row items-center no-wrap q-gutter-sm q-mx-md" role="status" @click="rotateHint = false">
+        <q-icon name="screen_rotation" size="32px" class="rotate-icon" />
+        <span>{{ $t('remote.rotate') }}</span>
       </div>
 
       <!-- two sticks, landscape: like a gamepad, the sticks at the edges and the buttons between -->
@@ -75,7 +81,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { useKidStore } from '@/stores/kid.js';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { useRobot } from './useRobot.js';
@@ -133,9 +140,15 @@ function calibrate() {
   haptic('press');
 }
 
+const kid = useKidStore();
+const rotateHint = ref(false);
+let rotateTimer = null;
 async function onShow() {
   // phones: go fullscreen and prefer landscape like a game controller
   if ($q.platform.is.mobile) {
+    rotateHint.value = true;
+    clearTimeout(rotateTimer);
+    rotateTimer = setTimeout(() => (rotateHint.value = false), 8000);
     try {
       await $q.fullscreen.request();
       await screen.orientation?.lock?.('landscape');
@@ -146,6 +159,8 @@ async function onShow() {
 }
 
 function onHide() {
+  clearTimeout(rotateTimer);
+  rotateHint.value = false;
   input('joystick', 0, 0);
   input('twinStick', 0, 0);
   try {
@@ -156,6 +171,30 @@ function onHide() {
 </script>
 
 <style scoped>
+.rotate-hint {
+  padding: 8px 12px;
+  border: 1px solid var(--q-primary);
+  color: var(--q-primary);
+  cursor: pointer;
+}
+.rotate-icon {
+  animation: rotate-hint 1.6s ease-in-out infinite;
+}
+@keyframes rotate-hint {
+  0%,
+  30% {
+    transform: rotate(0deg);
+  }
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rotate-icon {
+    animation: none;
+  }
+}
 .remote {
   position: fixed;
   inset: 0;
@@ -202,8 +241,6 @@ function onHide() {
   justify-content: center;
   gap: 20px;
   padding: 12px 24px;
-}
-.buttons-area {
   overflow: hidden;
 }
 .landscape .buttons-area {

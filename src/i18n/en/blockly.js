@@ -60,6 +60,8 @@ export default {
   NXT_MOTOR_RESET: "⚙️ motor %1 reset counter",
   NXT_MOTOR_ROTATE: "⚙️ motor %1 rotate by %2 ° power %3",
   NXT_MOTOR_ROTATE_TOOLTIP: "Waits until the motor has turned by the angle. 360° is one revolution.",
+  NXT_MOTOR_STALL: "⚙️ motor %1 turn until it stops, power %2",
+  NXT_MOTOR_STALL_TOOLTIP: "Turns the motor until something holds it (an end stop, a closed claw), then stops it. Gives up after 10 seconds.",
   NXT_MOTOR_STOP: "⚙️ motor %1 stop",
   NXT_NOTE: "🎵 play note %1 %2 ms",
   NXT_NOTE_A: "A",

@@ -1,5 +1,16 @@
 // German translation (machine, not checked by a native speaker). Same keys as en/index.js.
 export default {
+  "alert": {
+    "battery": "Der Akku wird leer",
+    "batteryHint": "Lade den Roboter auf oder setz neue Batterien ein.",
+    "lost": "Verbindung verloren",
+    "motorsStopped": "Die Motoren wurden gestoppt.",
+    "reconnect": "Erneut verbinden",
+    "rollover": "Der Roboter kippt um",
+    "stuck": "Der Roboter steckt fest",
+    "stuckHint": "Fahr zurück oder drum herum.",
+    "tap": "Tippe zum Schließen"
+  },
   "app": {
     "accent": "Akzentfarbe",
     "accent_amber": "Bernstein",
@@ -166,6 +177,10 @@ export default {
     "volts": "{v} V",
     "yes": "ja"
   },
+  "conn": {
+    "connected": "Verbunden",
+    "connecting": "Verbinde…"
+  },
   "connect": {
     "beta": "Beta",
     "ble": "Bluetooth LE",
@@ -263,12 +278,15 @@ export default {
     "setZero": "Das ist 0°",
     "spring": "Federt zurück",
     "stepAngle": "Schritt",
+    "tiltHint": "Zeigt, wie sich der Roboter neigt: vom Neigungssensor im Hub.",
+    "tiltRobot": "Roboter",
     "title": "Meine Steuerung",
     "types": {
       "button": "Knopf",
       "cycle": "Positionen",
       "program": "Programm",
       "slider": "Schieberegler",
+      "tilt": "Neigung",
       "toggle": "Schalter"
     },
     "waitAxis": "Drücke einen Stick am Gamepad in die Richtung, die „vorwärts“ sein soll …",
@@ -314,6 +332,7 @@ export default {
     "robot": "Roboter",
     "rollover": "Der Roboter kippt um! Die Motoren wurden gestoppt.",
     "sensitivity": "Empfindlichkeit",
+    "settings": "Fahreinstellungen",
     "smooth": "Sanftes Anfahren",
     "smoothHint": "Die Geschwindigkeit steigt allmählich: Der Roboter ruckelt nicht und die Räder drehen nicht durch",
     "source": "Quelle: {v}",
@@ -342,6 +361,11 @@ export default {
     "voiceHintCar": "Sag „vorwärts“ oder „zurück“, und das Auto fährt bis „stopp“. „Links“ und „rechts“ lenken während der Fahrt, „vorwärts“ stellt die Räder wieder gerade. „Schneller“ und „langsamer“ ändern das Tempo, „hupe“ lässt es hupen. Die Sprache erkennt der Browser: Chrome schickt den Ton an Google.",
     "voiceHintTrain": "Sag „vorwärts“ oder „zurück“, und der Zug fährt, bis du „stopp“ sagst (oder er einen roten Stein erreicht). „Schneller“ und „langsamer“ ändern unterwegs das Tempo, „hupe“ lässt ihn hupen. Die Sprache erkennt der Browser: Chrome schickt den Ton an Google.",
     "voiceListening": "Ich höre zu …"
+  },
+  "empty": {
+    "text": "Dieser Tab funktioniert mit einem verbundenen Roboter.",
+    "title": "Verbinde den Roboter",
+    "trySim": "Im Simulator ausprobieren"
   },
   "examples": {
     "avoid": "Hindernisse ausweichen (Abstandssensor)",
@@ -501,6 +525,15 @@ export default {
     "redUp": "rot oben",
     "remote": "IR-Signalgeber als Fernbedienung",
     "remoteHint": "Rote Tasten: linke Seite, blaue: rechte Seite, die große Taste: Stopp. Jeder Kanal."
+  },
+  "kid": {
+    "enterText": "Es bleiben nur Fahren, Kachelprogramme und der Stein, Einstellungen und Menü verschwinden. Zum Verlassen halte das Schloss oben gedrückt und löse eine Rechenaufgabe.",
+    "exit": "Verlassen",
+    "holdToExit": "Gedrückt halten, um den Kindermodus zu verlassen",
+    "mode": "Kindermodus",
+    "question": "Wie viel ist {a} × {b}?",
+    "turnOn": "Einschalten",
+    "wrong": "Falsch, versuch es noch mal"
   },
   "kits": {
     "applied": "Set: {kit}. Sensorports und Robotermodell eingerichtet",
@@ -697,6 +730,7 @@ export default {
     "connectHint": "Verbinde, um den Drehzähler zu sehen",
     "degrees": "Grad",
     "idle": "steht",
+    "load": "Last",
     "motor": "Motor {name}",
     "power": "Leistung",
     "powerValue": "Leistung: {v}",
@@ -705,6 +739,7 @@ export default {
     "rotateHint": "Ein negativer Winkel dreht rückwärts. Der Motor kann etwas über das Ziel hinausdrehen.",
     "rotations": "Umdrehungen",
     "running": "läuft",
+    "stalled": "blockiert",
     "stateLine": "Leistung {power} · seit dem letzten Befehl {tacho}° · Grenze {limit}"
   },
   "music": {
@@ -777,6 +812,12 @@ export default {
     "stopped": "Gestoppt",
     "uploading": "Programm wird auf den Hub geladen …"
   },
+  "progress": {
+    "link": "Verbinde mit dem Roboter",
+    "start": "Starte es",
+    "title": "Verbinden",
+    "upload": "Sende das ZiBrick-Programm an den Hub"
+  },
   "pwa": {
     "later": "Später",
     "offline": "Kein Internet: Alles funktioniert, auch die Verbindung zum Roboter",
@@ -800,6 +841,9 @@ export default {
     "start": "Mach mir nach",
     "stay": "Hier bleiben",
     "stop": "Aufnahme beenden · {s} s"
+  },
+  "remote": {
+    "rotate": "Dreh das Handy quer: So ist die Fernsteuerung größer"
   },
   "robotis": {
     "noReply": "Der Controller antwortet nicht. Schalte ihn ein, prüfe das Kabel oder das BT-210 und versuch es noch einmal."
@@ -972,14 +1016,18 @@ export default {
     "again": "Nochmal testen",
     "back": "Rückwärts drehen",
     "beep": "Piep",
-    "connectFirst": "Verbinde den Roboter (Taste „Verbinden“ oben), um ihn zu testen. Der Simulator geht auch.",
     "forward": "Vorwärts drehen",
+    "heading": "Kurs",
     "holdHint": "Halte eine Taste gedrückt: Der Motor dreht sich, solange du sie hältst",
     "lowBattery": "Batterien fast leer, die Motoren sind vielleicht schwach",
     "motor": "Motor",
     "motorOk": "Dreht sich: Der Drehzähler hat die Drehung gezählt",
+    "pitch": "Nicken",
+    "roll": "Rollen",
     "sensorOk": "Funktioniert!",
-    "sensorsHint": "Kein Häkchen? Der Sensor steckt wohl an einem anderen Port oder das Kabel sitzt locker. „Was kommt wohin?“ zeigt die richtigen Ports."
+    "sensorsHint": "Kein Häkchen? Der Sensor steckt wohl an einem anderen Port oder das Kabel sitzt locker. „Was kommt wohin?“ zeigt die richtigen Ports.",
+    "tilt": "Neigung",
+    "tiltHint": "Neige den Hub: Der Horizont neigt sich genauso."
   },
   "tiles": {
     "addHere": "Kachel hier einsetzen",
