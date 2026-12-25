@@ -9,6 +9,7 @@ import { fieldBrick, WORLD } from './simulator.js';
 import { IR_SEEK, IR_REMOTE, IR_CHANNELS, irCodeOf } from './irbeacon.js';
 import { OP, SUB, SYS, TYPE, DEVICE, PROJECTS } from './ev3.js';
 import { RbfVm } from './rbf.js';
+import { Lcd } from './lcd.js';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -155,6 +156,32 @@ export class Ev3Sim {
           }
           break;
         }
+        case OP.UI_BUTTON: {
+          const cmd = param();
+          const b = param();
+          if (cmd === SUB.BUTTON_PRESS) this.menuItem = (this.menuItem ?? 0) + (b === 4 ? 1 : b === 5 ? -1 : 0);
+          this.world.onchange?.();
+          break;
+        }
+        case OP.UI_DRAW: {
+          const cmd = param();
+          const lcd = (this.world.lcd ??= new Lcd(178, 128));
+          if (cmd === SUB.DRAW_FILLWINDOW) {
+            param(); param(); param();
+            lcd.clear();
+          } else if (cmd === SUB.DRAW_LINE) {
+            param();
+            lcd.line(param(), param(), param(), param());
+          } else if (cmd === SUB.DRAW_CIRCLE) {
+            param();
+            lcd.circle(param(), param(), param());
+          } else if (cmd === SUB.DRAW_PIXEL) {
+            param();
+            lcd.dot(param(), param());
+          } else if (cmd !== SUB.DRAW_UPDATE) throw new Error('ui');
+          this.world.onchange?.();
+          break;
+        }
         case OP.UI_READ: {
           const cmd = param();
           if (cmd === SUB.GET_VBATT) g.setFloat32(out(param()), 7.9, true);
@@ -277,10 +304,37 @@ export class Ev3Sim {
         (this.world.screen ??= []).push({ y, text });
         this.world.onchange?.();
       },
-      fill: () => (this.world.screen = []),
+      fill: () => {
+        this.world.screen = [];
+        this.world.lcd?.clear();
+      },
+      pixel: (x, y) => (this.world.lcd ??= new Lcd(178, 128)).dot(x, y),
+      line: (x1, y1, x2, y2) => (this.world.lcd ??= new Lcd(178, 128)).line(x1, y1, x2, y2),
+      circle: (x, y, r) => (this.world.lcd ??= new Lcd(178, 128)).circle(x, y, r),
       update: () => this.world.onchange?.(),
       battery: () => 7.9,
     };
+  }
+
+  /** The screen as lms2012 keeps it in /dev/fb0: 60 bytes a row, 3 dots a byte. */
+  _framebuffer() {
+    let lcd = this.world.lcd;
+    if (!lcd) {
+      lcd = new Lcd(178, 128);
+      const tabs = ['RUN', 'FILES', 'APPS', 'SET'];
+      const i = (((this.menuItem ?? 0) % 4) + 4) % 4;
+      lcd.text(4, 2, this.name.slice(0, 16));
+      lcd.line(0, 12, 177, 12);
+      tabs.forEach((tab, k) => {
+        lcd.text(8 + k * 42, 20, tab);
+        if (k === i) lcd.rect(5 + k * 42, 17, tab.length * 6 + 5, 13);
+      });
+      lcd.picture?.('robot');
+    }
+    const out = new Uint8Array(7680);
+    for (let y = 0; y < 128; y++)
+      for (let x = 0; x < 178; x++) if (lcd.get(x, y)) out[y * 60 + Math.floor(x / 3)] |= [0xe0, 0x1c, 0x03][x % 3];
+    return out;
   }
 
   _str(g, len, ref, s) {
@@ -356,6 +410,7 @@ export class Ev3Sim {
       case SYS.CONTINUE_UPLOAD:
         return more(p[0], dv.getUint16(1, true));
       case SYS.BEGIN_UPLOAD: {
+        if (cstr(2) === '/dev/fb0') return chunked(this._framebuffer(), dv.getUint16(0, true));
         const data = this.files.get(cstr(2));
         return data ? chunked(data, dv.getUint16(0, true)) : [6, []];
       }

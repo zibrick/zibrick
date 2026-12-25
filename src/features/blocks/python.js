@@ -9,11 +9,14 @@
 import * as Blockly from 'blockly/core';
 import { pythonGenerator as py, Order } from 'blockly/python';
 import { noteToHz } from '@/lib/music.js';
-import './blocks.js'; // block definitions
+import { matrixOf } from './blocks.js'; // and the block definitions
+import { matrixBits } from '@/lib/lcd.js';
 
 const PORTS = ['A', 'B', 'C', 'D', 'E', 'F'];
 // NXT color number in the blocks → SPIKE color ids that count as that color
 const COLOR_IDS = { 1: [0], 2: [3, 4], 3: [5, 6], 4: [7], 5: [9], 6: [10] };
+
+const matrixPy = (bits) => (ctx.matrix ? `light_matrix.show([${Array.from({ length: 25 }, (_, i) => ((bits >> i) & 1 ? 100 : 0)).join(', ')}])\n` : '');
 
 const DEFAULTS = { left: 0, right: 1, wheel: 5.6, axle: 11.5, actionMotor: null, lightThreshold: 50, matrix: true, speaker: true };
 let ctx = DEFAULTS;
@@ -61,6 +64,9 @@ const GENERATORS = {
   // no speech on the hub: the text scrolls over the light matrix
   nxt_say: (b) => (ctx.matrix ? `await light_matrix.write(str(${v(b, 'TEXT', "''")}))\n` : `print(${v(b, 'TEXT', "''")})\n`),
   nxt_print: (b) => `print(${v(b, 'TEXT', "''")})\n`,
+  // the 5 × 5 matrix: 25 brightness values, row by row
+  nxt_matrix_image: (b) => matrixPy(matrixBits(b.getFieldValue('PIC'))),
+  nxt_matrix_draw: (b) => matrixPy(matrixOf(b)),
 };
 
 /** The helpers every program starts with (4-space indents; block code uses py.INDENT). */

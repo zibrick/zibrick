@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { PybricksHub, PybricksSimTransport, PybricksEssentialSimTransport, parseCapabilities, HELPER, CAP_REPL, programBytes } from '../src/lib/pybricks.js';
+import { PybricksHub, PybricksSimTransport, PybricksEssentialSimTransport, PybricksTechnicSimTransport, PybricksCitySimTransport, PybricksMoveSimTransport, parseCapabilities, HELPER, CAP_REPL, programBytes } from '../src/lib/pybricks.js';
 import { PROGRAM_SOURCE } from '../src/lib/pybricksHub.js';
 import { PROGRAM_HASH } from '../src/lib/pybricksProgram.js';
 import { createHash } from 'node:crypto';
@@ -128,6 +128,28 @@ describe('Pybricks hub client on the simulated REPL (hubs without programs)', ()
 });
 
 describe('Pybricks models', () => {
+  it('Technic, City and Move hubs: the same program, their own ports', async () => {
+    for (const [T, name, ports] of [[PybricksTechnicSimTransport, 'TechnicHub', 4], [PybricksCitySimTransport, 'CityHub', 2], [PybricksMoveSimTransport, 'MoveHub', 4]]) {
+      clearField();
+      const hub = new PybricksHub(new T(), { hubs: [name] });
+      await hub.connect();
+      expect(hub.hubName).toBe(name);
+      expect(hub.portCount).toBe(ports);
+      expect(hub.speaker).toBe(false);
+      await hub.disconnect();
+    }
+  });
+
+  it('shows a picture on the light matrix', async () => {
+    clearField();
+    const hub = new PybricksHub(new PybricksSimTransport());
+    await hub.connect();
+    await hub.showMatrix(0x1f);
+    await sleep(30);
+    expect(hub.t.sim.world.matrix).toBe(0x1f);
+    await hub.disconnect();
+  });
+
   it('refuses an Essential hub as Prime', async () => {
     clearField();
     await expect(new PybricksHub(new PybricksEssentialSimTransport()).connect()).rejects.toThrow();

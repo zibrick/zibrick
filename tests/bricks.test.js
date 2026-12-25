@@ -46,7 +46,7 @@ describe('UI follows the model (nothing it cannot do)', () => {
   it('NXT keeps every tab, a smaller model loses the ones it cannot use', () => {
     registerBrick('toy', TOY);
     const ids = (b) => featuresFor((need) => brickHas(BRICKS[b], need)).map((f) => f.id);
-    expect(ids('nxt')).toEqual(['drive', 'blocks', 'test', 'motors', 'controls', 'sensors', 'sound', 'files', 'mailbox', 'brick']);
+    expect(ids('nxt')).toEqual(['drive', 'blocks', 'test', 'motors', 'controls', 'sensors', 'sound', 'files', 'mailbox', 'screen', 'brick']);
     expect(ids('toy')).toEqual(['drive', 'blocks', 'test', 'motors', 'controls', 'sensors', 'brick']);
   });
 
@@ -68,7 +68,7 @@ describe('UI follows the model (nothing it cannot do)', () => {
     }
     // full NXT: only the blocks of other models are left out
     expect(blockTypes(toolbox({ can: (n) => brickHas(BRICKS.nxt, n) }))).toEqual(
-      blockTypes(toolbox()).filter((b) => !['nxt_play_sound', 'nxt_gyro', 'nxt_infrared', 'nxt_beacon', 'nxt_beacon_seen', 'nxt_ir_button', 'nxt_with_robot'].includes(b)),
+      blockTypes(toolbox()).filter((b) => !['nxt_play_sound', 'nxt_gyro', 'nxt_infrared', 'nxt_beacon', 'nxt_beacon_seen', 'nxt_ir_button', 'nxt_with_robot', 'nxt_matrix_image', 'nxt_matrix_draw'].includes(b)),
     );
   });
 

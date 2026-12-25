@@ -9,12 +9,12 @@ Drive and program robot construction kits straight from the browser — no insta
 | Kit | Status | Connection |
 |---|---|---|
 | LEGO® MINDSTORMS® NXT | ✅ supported | Bluetooth (Web Serial), USB (WebUSB) |
-| LEGO® MINDSTORMS® EV3 | 🧪 beta | Bluetooth (Web Serial), USB (WebHID) |
+| LEGO® MINDSTORMS® EV3 | ✅ supported | Bluetooth (Web Serial), USB (WebHID) |
 | Xiaomi Mi Robot Builder (Rover, self-balancing) | ✅ supported | Bluetooth LE (Web Bluetooth) |
 | LEGO® SPIKE™ Prime / MINDSTORMS® Robot Inventor (SPIKE App 3 firmware) | 🧪 beta: sensors, block programs run on the hub | Bluetooth LE (Web Bluetooth) |
 | LEGO® BOOST Move Hub, Technic™ Hub, City Hub, SPIKE™ Essential (LEGO firmware, Powered Up protocol) | ✅ Technic Hub, 🧪 beta: BOOST, City Hub, SPIKE Essential. Live driving, motors, Color & Distance sensor; cars with steering (e.g. Technic Audi RS Q e-tron 42160) | Bluetooth LE (Web Bluetooth) |
 | LEGO® DUPLO® trains (10874, 10875 and newer) | ✅ supported: forward and back, sounds, light, colored action bricks | Bluetooth LE (Web Bluetooth) |
-| LEGO® SPIKE™ Prime / Essential / Robot Inventor with [Pybricks](https://pybricks.com) firmware | 🧪 beta: live driving, motors, sensors | Bluetooth LE (Web Bluetooth) |
+| LEGO® SPIKE™ Prime / Essential / Robot Inventor, Technic™ Hub, City Hub, BOOST Move Hub with [Pybricks](https://pybricks.com) firmware | 🧪 beta: live driving, motors, sensors, SPIKE light matrix | Bluetooth LE (Web Bluetooth) |
 | LEGO® Education WeDo 2.0 | 🧪 beta: live driving, motors, motion and tilt sensor, sound | Bluetooth LE (Web Bluetooth) |
 | LEGO® Technic™ Move Hub (Porsche GT4 e-Performance 42176, 42214, 42239) | 🧪 beta: live driving, the hub steers the car itself | Bluetooth LE (Web Bluetooth) |
 | LEGO® Education WeDo 1.0 (USB hub 9581) | 🧪 beta: live driving, motors, motion and tilt sensor | USB (WebHID) |
@@ -27,6 +27,8 @@ Drive and program robot construction kits straight from the browser — no insta
 | LEGO Education Science / Computer Science & AI (Double Motor, Single Motor) | 🧪 beta: live driving, motor angles, tilt, tones | Bluetooth LE (Web Bluetooth) |
 | Sphero Ollie, Sphero RVR / RVR+ | 🧪 beta: live driving, light color | Bluetooth LE (Web Bluetooth) |
 | SBrick / SBrick Plus, Circuit Cubes | 🧪 beta: live driving (Power Functions / Circuit Cubes motors), battery | Bluetooth LE (Web Bluetooth) |
+| LEGO® MINDSTORMS® RCX 1.0 / 1.5 / 2.0 | 🧪 beta: live driving, sensors, sounds, firmware download (your own `.lgo`), RCX remote functions, datalog | LEGO IR tower: USB (WebUSB) or serial (Web Serial) |
+| LEGO® Micro Scout (Droid Developer Kit) | 🧪 beta: drive, stop, beeps by flashing the phone screen (VLL) | the screen |
 | micro:bit cars: Elecfreaks Cutebot, DFRobot Maqueen Lite / Plus V2, Yahboom Tiny:bit | 🧪 beta: live driving, ultrasonic and line sensors, lights, buzzer; needs the ZiBrick program on the micro:bit (`microbit/`, built by `scripts/build-microbit.sh`) | Bluetooth LE (Web Bluetooth) |
 
 The LEGO Powered Up remote (88010) can drive any of these robots: connect it on the Drive tab.
@@ -50,7 +52,10 @@ Questions, ideas and "it works with my robot" go to [Discussions](https://github
 - **Test** screen and a **"What goes where?"** wizard: spin each motor, check each sensor, the app learns
   which wheel is which.
 - Motors, sensors (charts over time, CSV), sound (piano, melodies), files and programs on the brick, messages (NXT).
+- **Screen** tab: the NXT or EV3 screen live, with the brick's buttons; blocks draw pictures, lines and circles on the brick's screen and the SPIKE light matrix.
+- Programs show their code in JavaScript or Python; **Check the connection** (⋮) tests the browser, Bluetooth and the brick.
 - NXT firmware update over USB (Brick tab), with NXT Improved Firmware 1.29.8 built in or your own `.rfw` file (🧪 beta).
+- EV3 firmware update over USB (Brick tab, Chrome or Edge on a computer) with the official LEGO `.bin` file (🧪 beta).
 - A **simulator** for every kit, so you can try everything without a robot.
 - **Profiles**: separate programs and settings per kit, child or class; save a profile to a file.
 - English, Russian, Lithuanian, Ukrainian, Polish, German and Spanish (or load your own translation from a file); phone, tablet and desktop layouts; installs as a PWA and works without internet.

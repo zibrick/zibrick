@@ -32,6 +32,7 @@
         <p v-if="guide.footer" class="text-caption text-grey">{{ $t(guide.footer) }}</p>
       </q-card-section>
       <q-card-actions align="right">
+        <q-btn flat color="primary" icon="network_check" :label="$t('diag.title')" @click="$emit('check')" />
         <q-btn v-close-popup flat :label="$t('help.ok')" color="primary" />
       </q-card-actions>
     </q-card>
@@ -46,6 +47,7 @@ import { tr } from '@/i18n/index.js';
 import { helpFor } from '@/lib/help.js';
 
 const model = defineModel({ type: Boolean });
+defineEmits(['check']);
 const conn = useConnectionStore();
 const { locale } = useI18n();
 const guide = computed(() => helpFor(conn.brick));

@@ -26,7 +26,7 @@ export const OP = {
 export const MATH = { EXP: 0x01, MOD: 0x02, FLOOR: 0x03, CEIL: 0x04, ROUND: 0x05, ABS: 0x06, NEGATE: 0x07, SQRT: 0x08, LOG: 0x09, LN: 0x0a, POW: 0x14 };
 export const STRINGS = { ADD: 0x02, DUPLICATE: 0x05, VALUE_FORMATTED: 0x0b };
 export const SOUND = { BREAK: 0x00, TONE: 0x01 };
-export const DRAW = { UPDATE: 0x00, TEXT: 0x05, FILLWINDOW: 0x13 };
+export const DRAW = { UPDATE: 0x00, PIXEL: 0x02, LINE: 0x03, CIRCLE: 0x04, TEXT: 0x05, FILLWINDOW: 0x13 };
 export const UI_READ = { GET_VBATT: 0x01 };
 // opINPUT_DEVICE READY_SI: layer, port, type, mode, VALUES, then VALUES float outputs (the IR sensor's seek mode: 8)
 export const INPUT_DEVICE = { READY_SI: 0x1d };
@@ -205,7 +205,7 @@ const SUB_SIG = {
   [OP.MATH]: { [MATH.MOD]: ['f', 'f', 'of'], [MATH.POW]: ['f', 'f', 'of'], default: ['f', 'of'] },
   [OP.STRINGS]: { [STRINGS.ADD]: ['s', 's', 'os'], [STRINGS.DUPLICATE]: ['s', 'os'], [STRINGS.VALUE_FORMATTED]: ['f', 's', 'i8', 'os'] },
   [OP.SOUND]: { [SOUND.BREAK]: [], [SOUND.TONE]: ['i8', 'i16', 'i16'] },
-  [OP.UI_DRAW]: { [DRAW.UPDATE]: [], [DRAW.TEXT]: ['i8', 'i16', 'i16', 's'], [DRAW.FILLWINDOW]: ['i8', 'i16', 'i16'] },
+  [OP.UI_DRAW]: { [DRAW.UPDATE]: [], [DRAW.PIXEL]: ['i8', 'i16', 'i16'], [DRAW.LINE]: ['i8', 'i16', 'i16', 'i16', 'i16'], [DRAW.CIRCLE]: ['i8', 'i16', 'i16', 'i16'], [DRAW.TEXT]: ['i8', 'i16', 'i16', 's'], [DRAW.FILLWINDOW]: ['i8', 'i16', 'i16'] },
   [OP.UI_READ]: { [UI_READ.GET_VBATT]: ['of'] },
   [OP.INPUT_DEVICE]: { [INPUT_DEVICE.READY_SI]: ['i8', 'i8', 'i8', 'i8', 'i8'] }, // + VALUES outputs, read below
 };
@@ -415,6 +415,9 @@ export class RbfVm {
       case OP.UI_DRAW:
         if (cmd === DRAW.TEXT) io.drawText(a[1], a[2], a[3]);
         else if (cmd === DRAW.FILLWINDOW) io.fill(a[1], a[2]);
+        else if (cmd === DRAW.PIXEL) io.pixel?.(a[1], a[2]);
+        else if (cmd === DRAW.LINE) io.line?.(a[1], a[2], a[3], a[4]);
+        else if (cmd === DRAW.CIRCLE) io.circle?.(a[1], a[2], a[3]);
         else io.update();
         break;
       case OP.UI_READ: this._out(a[0], 'of', io.battery()); break;

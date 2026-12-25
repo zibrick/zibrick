@@ -59,6 +59,7 @@ export default {
     "backupReminder": "Programy są zapisane tylko w tej przeglądarce. Zapisz kopię na komputerze, żeby ich nie stracić.",
     "carSizeHint": "Na ich podstawie liczone są skręty o kąt. Jeśli auto skręca za słabo, zwiększ promień skrętu; jeśli za mocno — zmniejsz.",
     "code": "Kod",
+    "codeLang": "Język kodu",
     "defaultProject": "Mój program",
     "delete": "Usuń projekt",
     "deleteConfirm": "Usunąć projekt?",
@@ -83,6 +84,7 @@ export default {
     "project": "Projekt",
     "projectN": "Projekt {n}",
     "projectName": "Nazwa projektu",
+    "pythonNote": "Ten sam program w Pythonie dla huba SPIKE (SPIKE App 3)",
     "restored": "Dodano programy z kopii: {n}. Już były: {skipped}.",
     "running": "Program działa",
     "showCode": "Pokaż kod JavaScript",
@@ -188,12 +190,17 @@ export default {
     "connect": "Połącz",
     "disconnect": "Rozłącz",
     "model": "Zestaw",
+    "rcxSerialTower": "Wieża szeregowa",
+    "rcxTowerHint": "Podczerwień: skieruj RCX na wieżę",
+    "rcxUsbTower": "Wieża USB",
     "serial": "Bluetooth / port szeregowy",
     "serialHint": "Web Serial: sparowana kostka lub /dev/rfcomm0",
     "sim": "Symulator",
     "simHint": "Wirtualny robot, żeby spróbować bez prawdziwego",
     "usb": "Kabel USB",
-    "usbHint": "WebUSB / WebHID, kostka podłączona kablem USB"
+    "usbHint": "WebUSB / WebHID, kostka podłączona kablem USB",
+    "vllScreen": "Miganie ekranu (VLL)",
+    "vllScreenHint": "Przyłóż czujnik światła Micro Scout do białego kwadratu"
   },
   "consent": {
     "accept": "Zezwól",
@@ -293,6 +300,27 @@ export default {
     "waitButton": "Naciśnij przycisk gamepada…",
     "waitKey": "Naciśnij klawisz… (Esc: anuluj)"
   },
+  "diag": {
+    "again": "Jeszcze raz",
+    "allowed": "Wcześniej dozwolone urządzenia ({api}): {n}",
+    "apiMissing": "Ta przeglądarka nie ma Web {api}",
+    "apiOk": "Web {api} działa w tej przeglądarce",
+    "btOff": "Bluetooth jest wyłączony lub nie ma adaptera: włącz go w systemie",
+    "fast": "Robot odpowiada w {ms} ms, {n} z {n}",
+    "frame": "Aplikacja jest wewnątrz innej strony: tam przeglądarka może blokować urządzenia",
+    "howTo": "Jak połączyć",
+    "insecure": "Strona nie jest na HTTPS: przeglądarka ukrywa Bluetooth i USB. Otwórz zibrick.app",
+    "linux": "Linux: system musi pozwolić przeglądarce na urządzenie (zobacz „Jak połączyć”)",
+    "lossy": "Utracono {lost} z {n} odpowiedzi ({ms} ms): podejdź bliżej, sprawdź baterie",
+    "noAnswer": "Robot nie odpowiada: czy jest włączony i blisko? Baterie?",
+    "noApi": "Ta przeglądarka nie połączy tego modelu ({kinds}). Spróbuj Chrome lub Edge",
+    "noneAllowed": "Nie ma jeszcze dozwolonego urządzenia ({api}): naciśnij „Połącz” i wybierz robota z listy",
+    "notConnected": "Robot nie jest połączony: połącz go i sprawdź ponownie",
+    "secure": "Chroniona strona: przeglądarka pozwala tu na urządzenia",
+    "simOnly": "Ten model działa tylko w symulatorze",
+    "slow": "Robot odpowiada wolno ({ms} ms): podejdź bliżej, mniej urządzeń wokół",
+    "title": "Sprawdź połączenie"
+  },
   "drive": {
     "action": "Akcja",
     "actionHint": "Stuknięcie: krótka akcja. Przytrzymanie dłużej niż 0,5 s: długa akcja. Klawisz: spacja",
@@ -366,6 +394,24 @@ export default {
     "text": "Ta karta działa z połączonym robotem.",
     "title": "Połącz robota",
     "trySim": "Wypróbuj w symulatorze"
+  },
+  "ev3fw": {
+    "badFile": "To nie jest firmware EV3",
+    "cardHint": "Wgraj do EV3 oficjalny firmware LEGO przez kabel USB",
+    "done": "Gotowe! EV3 uruchamia się z nowym firmware. Połącz go ponownie.",
+    "failed": "Nie udało się zaktualizować firmware: {e}. EV3 zostaje w trybie aktualizacji, spróbuj ponownie.",
+    "fileHint": "Oficjalny plik LEGO: firmware 1.09H (zestaw domowy) lub 1.10E (edukacyjny), plik .bin około 16 MB.",
+    "linux": "Linux: raz daj sobie dostęp do EV3 w trybie aktualizacji:",
+    "logDone": "Firmware EV3 zaktualizowany",
+    "modeApp": "EV3 jest połączony: aplikacja sama go przełączy. Potem podłącz kabel USB, jeśli nie jest podłączony.",
+    "modeButtons": "Przyciskami: wyłącz EV3, przytrzymaj „w prawo” i naciśnij środkowy przycisk. Puść, gdy na ekranie pojawi się Updating. Podłącz kabel USB.",
+    "modeSent": "EV3 przełączył się w tryb aktualizacji",
+    "noBrowser": "Do aktualizacji firmware EV3 potrzebujesz Chrome lub Edge na komputerze: Android nie ma WebHID.",
+    "stage": {
+      "erase": "Kasuję pamięć (około 2 minut)…"
+    },
+    "version": "Kostka: płyta V{hw}, EEPROM V{ee}",
+    "writeHint": "Naciśnij przycisk i wybierz EV3 z listy. Kasowanie potrwa około 2 minut, zapis jeszcze kilka minut. Nie odłączaj kabla."
   },
   "examples": {
     "avoid": "Omijanie przeszkód (czujnik odległości)",
@@ -489,7 +535,19 @@ export default {
     "ok": "Rozumiem",
     "platformsBle": "<b>Android:</b> Chrome. <b>Komputer:</b> Chrome lub Edge (Windows, macOS, ChromeOS; na Linuksie włącz <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> darmowa przeglądarka <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (Safari nie ma Web Bluetooth; jeszcze niesprawdzone).",
     "platformsHid": "<b>Tylko komputer:</b> Chrome lub Edge 117+ (Windows, macOS, Linux, ChromeOS). Telefony i tablety nie mają WebHID, więc działa na nich tylko symulator.<br />Firefox i Safari nie są obsługiwane.",
+    "platformsRcx": "<b>Komputer:</b> Chrome lub Edge 117+ (Windows, macOS, Linux, ChromeOS).<br /><b>Android:</b> Chrome, wieża USB przez przejściówkę OTG.<br /><b>iPhone / iPad:</b> RCX nie da się podłączyć. Działa tylko symulator.<br />Firefox i Safari nie są obsługiwane.",
     "platformsSerial": "<b>Komputer:</b> Chrome lub Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+ przez Bluetooth; kabel USB wymaga przejściówki OTG.<br /><b>iPhone / iPad:</b> nie da się połączyć {name}: przeglądarki na iOS nie mają ani Web Serial, ani WebUSB. Działa tylko symulator.<br />Firefox i Safari nie są obsługiwane.",
+    "platformsVll": "Dowolna przeglądarka: kody przekazuje miganie ekranu. Rozjaśnij ekran",
+    "rcxAim": "Włącz RCX i połóż go 10–25 cm przed wieżą, ciemnym okienkiem do wieży.",
+    "rcxFirmware": "RCX po wymianie baterii nie ma oprogramowania: wgraj je na karcie „Kostka” z pliku .lgo z płyty RIS (firm0328.lgo dla RCX 2.0).",
+    "rcxLinux": "Linux oddaje wieżę własnemu sterownikowi: wyłącz go i pozwól przeglądarce używać wieży:",
+    "rcxSerial1": "Włóż do wieży szeregowej baterię 9 V i podłącz ją do portu COM lub przejściówki USB.",
+    "rcxSerial2": "Wybierz „Wieża szeregowa” w menu „Połącz” i wskaż jej port.",
+    "rcxSerialTitle": "Wieża szeregowa",
+    "rcxUsb1": "Podłącz wieżę USB do komputera i ustaw jej przełącznik na daleki zasięg (szeroka wiązka).",
+    "rcxUsb2": "Wybierz „Wieża USB” w menu „Połącz” i wskaż wieżę na liście.",
+    "rcxUsbTitle": "Wieża USB",
+    "rcxWindows": "W Windows 10 i 11 sterownik wieży LEGO nie działa: raz zainstaluj dla wieży (0694 0001) sterownik WinUSB przez Zadig.",
     "relogin": "potem wyloguj się i zaloguj ponownie",
     "rfcomm": "Jeśli {name} nie pojawia się na liście (Linux), powiąż RFCOMM ręcznie z jego adresem Bluetooth i wybierz port <code>/dev/rfcomm0</code>:",
     "robotisBt": "<b>BT-210:</b> sparuj go w ustawieniach Bluetooth systemu (PIN <code>0000</code>), a potem wybierz z tej samej listy.",
@@ -499,6 +557,9 @@ export default {
     "sphero2bt2": "Sparuj kulę z komputerem lub telefonem w ustawieniach Bluetooth systemu. Zamknij aplikację Sphero na innych telefonach.",
     "titleFor": "Jak połączyć: {name}",
     "usb": "Podłącz kabel, potem wybierz „Kabel USB” w menu przycisku „Połącz”. Linux wymaga reguły udev:",
+    "vll1": "Ustaw przełącznik Micro Scout na P (program) i włącz go",
+    "vll2": "Naciśnij „Połącz”: na górze ekranu pojawi się biały kwadrat",
+    "vll3": "Przyciśnij czujnik światła do kwadratu, najlepiej w ciemniejszym pokoju: każde polecenie trwa około sekundy",
     "wakeBuwizz": "Włącz BuWizz przyciskiem: lampka miga, gdy czeka na połączenie. Jeśli się nie świeci, naładuj go przez USB.",
     "wakeCoral": "Włącz {name} przyciskiem: światełko miga, gdy czeka na połączenie. Jeśli jest podłączony do USB, odłącz kabel: podczas ładowania silniki się nie kręcą.",
     "wakeCubes": "Włącz kostkę-baterię z Bluetooth: światełko miga, gdy czeka na połączenie. Jeśli nie świeci, naładuj ją przez USB.",
@@ -552,6 +613,7 @@ export default {
     "nxt8527": "MINDSTORMS NXT 1.0 (8527)",
     "nxt8547": "MINDSTORMS NXT 2.0 (8547)",
     "other": "Inny / własny",
+    "rcx3804": "Robotics Invention System (3804, 9719, 9747)",
     "reset": "Ustaw porty",
     "ri51515": "MINDSTORMS Robot Inventor (51515)",
     "spike45345": "SPIKE Essential (45345)",
@@ -831,6 +893,47 @@ export default {
     "update": "Ta wersja Pybricks jest za stara: zaktualizuj ją na code.pybricks.com (potrzebna 3.3 lub nowsza).",
     "wrongHub": "To jest {hub}. Wybierz pasujący model z listy i połącz ponownie."
   },
+  "rcx": {
+    "firmwareBlock": "RCX nie przyjął bloku {n}.",
+    "firmwareRefused": "RCX nie przyjął oprogramowania.",
+    "needFirmware": "RCX nie ma jeszcze oprogramowania: wgraj je na karcie „Kostka”.",
+    "noAnswer": "RCX nie odpowiada: włącz go i skieruj na wieżę z 10–25 cm.",
+    "noFirmware": "brak"
+  },
+  "rcxFw": {
+    "bad": "To nie jest plik oprogramowania RCX.",
+    "done": "Oprogramowanie wgrane: na RCX idzie ludzik.",
+    "failed": "Oprogramowanie nie wgrane: {msg}",
+    "hint": "Po wymianie baterii RCX znowu potrzebuje oprogramowania: wybierz plik .lgo (firm0328.lgo dla RCX 2.0). Wgrywanie trwa 3–5 minut.",
+    "missing": "RCX nie ma oprogramowania: silniki i czujniki zadziałają, gdy je wgrasz. Wybierz plik .lgo (firm0328.lgo dla RCX 2.0), 3–5 minut.",
+    "pick": "Wgraj",
+    "sending": "Wgrywam… {p} %. Nie ruszaj RCX przed wieżą.",
+    "title": "Oprogramowanie RCX"
+  },
+  "rcxTools": {
+    "csv": "Zapisz CSV",
+    "datalog": "Dziennik danych",
+    "datalogHint": "Co zapisał program na RCX",
+    "empty": "Dziennik jest pusty",
+    "kinds": {
+      "other": "Źródło {n}",
+      "sensor": "Czujnik {n}",
+      "timer": "Stoper {n}",
+      "variable": "Zmienna {n}",
+      "watch": "Zegar"
+    },
+    "longRange": "Daleki zasięg podczerwieni",
+    "message": "Wiadomość",
+    "minutes": "{n} min",
+    "never": "Nigdy",
+    "powerDown": "Wyłącz się sam po",
+    "programs": "Programy na RCX (wgrane przez RIS, NQC lub BricxCC)",
+    "read": "Pobierz",
+    "run": "Uruchom program {n}",
+    "send": "Wyślij",
+    "stop": "Stop",
+    "title": "Ustawienia i programy RCX"
+  },
   "record": {
     "empty": "Nic nie nagrano: podczas nagrywania jedź joystickiem",
     "hint": "Przejedź trasę: zmieni się w program z kafelków, który można uruchomić ponownie",
@@ -865,7 +968,9 @@ export default {
     "maqueen": "DFRobot Maqueen (Lite)",
     "maqueenPlus": "DFRobot Maqueen Plus V2",
     "mibalance": "Robot balansujący",
+    "microScoutDroid": "Droid z Micro Scout",
     "mirover": "Łazik",
+    "rcxRoverbot": "Roverbot: silniki na A (lewy) i C (prawy)",
     "robomakerbase": "RoboMaker na kołach",
     "sbrickbase": "SBrick: silniki A i B",
     "spheroBall": "Kula Sphero",
@@ -879,6 +984,18 @@ export default {
     "tinybit": "Yahboom Tiny:bit",
     "wedo1base": "WeDo 1.0: silniki na A (lewy) i B (prawy)",
     "wedobase": "WeDo 2.0: silniki na A (lewy) i B (prawy)"
+  },
+  "screen": {
+    "down": "W dół",
+    "enter": "Enter (pomarańczowy przycisk)",
+    "exit": "Wstecz",
+    "failed": "Kostka nie oddała ekranu: {msg}",
+    "hint": "Co pokazuje kostka i jej przyciski stąd",
+    "left": "W lewo",
+    "right": "W prawo",
+    "title": "Ekran kostki",
+    "up": "W górę",
+    "watch": "Pokazuj ekran"
   },
   "sensorTypes": {
     "colorAmbient": "Kolor: światło otoczenia",
@@ -903,6 +1020,8 @@ export default {
     "puDistance": "Czujnik odległości",
     "puLight": "Czujnik koloru: światło odbite",
     "raw": "Surowa wartość (dowolny czujnik analogowy)",
+    "rcxLight": "Światło (RCX)",
+    "rcxRotation": "Obrót (RCX)",
     "robotisTouch": "Czujnik dotyku ROBOTIS",
     "robotisUltrasonic": "Czujnik ultradźwiękowy ROBOTIS",
     "soundDb": "Dźwięk (dB)",
@@ -927,6 +1046,7 @@ export default {
     "outOfRange": "— (poza zakresem)",
     "pressed": "WCIŚNIĘTY",
     "presses": "{n} naciśnięcie | {n} naciśnięcia | {n} naciśnięć",
+    "rcxTicks": "{v} (≈ {deg}°)",
     "released": "puszczony"
   },
   "sensors": {
@@ -1008,6 +1128,7 @@ export default {
     "files": "Pliki",
     "mailbox": "Wiadomości",
     "motors": "Silniki",
+    "screen": "Ekran",
     "sensors": "Czujniki",
     "sound": "Dźwięk",
     "test": "Test"
@@ -1142,6 +1263,10 @@ export default {
     "title": "Moje tłumaczenie",
     "tooBig": "plik jest za duży",
     "use": "Użyj"
+  },
+  "vll": {
+    "hold": "Czujnik Micro Scout tutaj",
+    "light": "Światło dla Micro Scout"
   },
   "wiring": {
     "attachment": "Nasadka",

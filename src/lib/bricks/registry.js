@@ -14,6 +14,7 @@
 //   diagram?: 'nxt',                     // wiring picture for the wizard, if there is one
 //   sensorDrivers?: { id: driver },      // the model's own sensor drivers (lib/sensors.js format)
 //   programExt?: ['rxe', …],             // program files the Files tab can start
+//   kindLabels?: { usb: { icon, label, hint } }, // how the Connect menu names a way of connecting (default by kind)
 //   beta?: true,                         // not yet tested on real hardware: marked in the UI
 //   family: 'spike',                     // group in the model menu, see FAMILIES
 //   nameMax?: 15,                        // longest brick name for 'rename'
@@ -65,6 +66,15 @@
 //               onconsole(text), onprogram(running); runsBlocksLocally: simulator runs them here
 //   microbitHex the car's program for the micro:bit (public/microbit/zibrick-car.hex): a download on the Brick tab
 //   firmware    firmware update over USB (lib/samba.js); bootSamba() reboots into update mode over USB
+//   screen      the brick's screen live on the Brick tab, its buttons pressed from there:
+//               getScreen() → 800 bytes (lib/lcd.js), pressButton('left'|'enter'|'right'|'exit')
+//   display     pictures and lines on the brick's screen from programs: drawShapes(shapes, clear),
+//               shapes in logical 100 × 64 dots (lib/lcd.js)
+//   matrix      the hub's 5 × 5 light matrix: showMatrix(bits), 25 bits, bit 0 top left, row by row
+//   rcxTools    RCX: infrared range, switch-off time, programs 1–5 kept on it, messages, its datalog
+//   ev3Firmware EV3: firmware update over USB (lib/ev3fw.js); enterFirmwareUpdate() reboots into update mode
+//   rcxFirmware RCX: write a firmware file (.lgo) through the tower, uploadFirmware(text, onprogress);
+//               client.needsFirmware after connect: the brick has none (new batteries)
 //   packetLog   client.traffic: last packets [{ dir: 'tx'|'rx', hex, at }] (new protocols, debugging)
 //
 // `need` in can()/brickHas(): a feature, 'sensor:<id>', 'a|b' (any of them) or an array (all).
@@ -93,6 +103,12 @@ export const CONTRACT = {
   balance: ['setBalancing'],
   packetLog: [],
   firmware: ['bootSamba'],
+  ev3Firmware: ['enterFirmwareUpdate'],
+  rcxFirmware: ['uploadFirmware'],
+  rcxTools: ['setRange', 'setPowerDown', 'runProgram', 'stopPrograms', 'sendMessage', 'readDatalog'],
+  screen: ['getScreen', 'pressButton'],
+  display: ['drawShapes'],
+  matrix: ['showMatrix'],
   microbitHex: ['setChassis'],
   turn: [],
   remote: [],

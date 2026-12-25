@@ -34,6 +34,15 @@ registerKit('nxt8547', {
   robot: 'shooterbot',
 });
 
+// LEGO MINDSTORMS Robotics Invention System 2.0 (3804; 1.0 / 1.5: 9719, 9747): touch ×2, light.
+// Ports as in the Constructopedia's Roverbot: touch on 1 and 3, light on 2.
+registerKit('rcx3804', {
+  title: 'kits.rcx3804',
+  brick: 'rcx',
+  sensors: ['touch', 'lightActive', 'touch'],
+  robot: 'rcxRoverbot',
+});
+
 // LEGO MINDSTORMS EV3 Education Core Set (45544): touch ×2, gyro, color, ultrasonic.
 // Ports as in the Robot Educator lessons.
 registerKit('ev3edu45544', {
@@ -155,3 +164,7 @@ registerKit('duplo10874', {
 for (const [id, robot] of [['microbitCutebot', 'cutebot'], ['microbitMaqueen', 'maqueen'], ['microbitMaqueenPlus', 'maqueenPlus'], ['microbitTinybit', 'tinybit']]) {
   registerKit(id, { title: `kits.${id}`, brick: 'microbitCar', sensors: ['ultrasonic', 'lightActive', 'lineRight'], robot });
 }
+
+// The same Powered Up sets with the Pybricks firmware on their hub
+registerKit('pybricks42160', { ...KITS.technic42160, brick: 'pybricksTechnic', robot: 'pybricksAudi' });
+registerKit('pybricks17101', { ...KITS.boost17101, brick: 'pybricksMove', sensors: ['none', 'none', 'colorFull', 'none'], robot: 'pybricksBoostBase' });

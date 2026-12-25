@@ -148,7 +148,7 @@
           </template>
         </q-banner>
       </div>
-      <ProgramSide v-if="!useSheet" class="side q-pl-sm" :code="showCode ? shownCode : ''" />
+      <ProgramSide v-if="!useSheet" v-model:lang="codeLang" class="side q-pl-sm" :code="showCode ? shownCode : ''" :langs="!onHub" />
     </div>
 
     <q-dialog v-if="useSheet" v-model="sheet" position="bottom" seamless>
@@ -160,7 +160,7 @@
           <q-btn :aria-label="$t('common.close')" dense flat round icon="close" @click="sheet = false" />
         </q-bar>
         <q-card-section class="q-pt-none sheet-body">
-          <ProgramSide class="full-height" sheet :code="showCode ? shownCode : ''" />
+          <ProgramSide v-model:lang="codeLang" class="full-height" sheet :code="showCode ? shownCode : ''" :langs="!onHub" />
         </q-card-section>
       </q-card>
     </q-dialog>
@@ -319,7 +319,10 @@ function loadTiles(json) {
   tileProgram.value = tiles ? reactive(structuredClone(toRaw(tiles))) : null;
   if (tiles) saveTiles();
 }
-const shownCode = computed(() => (onHub.value ? python.value.code : code.value));
+// the code behind the blocks: what the app runs (JavaScript) or the same program in Python for a
+// SPIKE hub (on hub models that is what runs)
+const codeLang = ref('js');
+const shownCode = computed(() => (onHub.value || codeLang.value === 'python' ? python.value.code : code.value));
 
 const blocklyDiv = ref(null);
 const fileInput = ref(null);
@@ -412,8 +415,14 @@ function saveNow() {
 
 function compileFrom(workspace) {
   code.value = compile(workspace);
-  const opts = program.pythonOptions();
-  if (opts) python.value = compilePython(workspace, opts);
+  const r = drive.robot;
+  const opts = program.pythonOptions() ?? { matrix: false, speaker: true, left: r.left, right: r.right, wheel: r.wheel, axle: r.axle, actionMotor: r.actionMotor };
+  try {
+    python.value = compilePython(workspace, opts);
+  } catch (e) {
+    if (onHub.value) throw e;
+    python.value = { code: `# ${e.message}`, starts: 0 };
+  }
 }
 
 // a program that can't be opened (a block of a newer ZiBrick, a broken file) stays stored

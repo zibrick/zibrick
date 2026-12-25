@@ -59,6 +59,7 @@ export default {
     "backupReminder": "Deine Programme sind nur in diesem Browser gespeichert. Speichere eine Kopie auf dem Computer, damit sie nicht verloren gehen.",
     "carSizeHint": "Damit werden Drehungen um einen Winkel berechnet. Dreht das Auto zu wenig, vergrößere den Wendekreisradius; zu viel – verkleinere ihn.",
     "code": "Code",
+    "codeLang": "Sprache des Codes",
     "defaultProject": "Mein Programm",
     "delete": "Projekt löschen",
     "deleteConfirm": "Projekt löschen?",
@@ -83,6 +84,7 @@ export default {
     "project": "Projekt",
     "projectN": "Projekt {n}",
     "projectName": "Projektname",
+    "pythonNote": "Dasselbe Programm in Python für einen SPIKE-Hub (SPIKE App 3)",
     "restored": "Programme aus der Sicherung hinzugefügt: {n}. Schon vorhanden: {skipped}.",
     "running": "Programm läuft",
     "showCode": "JavaScript-Code zeigen",
@@ -188,12 +190,17 @@ export default {
     "connect": "Verbinden",
     "disconnect": "Trennen",
     "model": "Roboterbausatz",
+    "rcxSerialTower": "Serieller Tower",
+    "rcxTowerHint": "Infrarot: richte den RCX auf den Tower",
+    "rcxUsbTower": "USB-Tower",
     "serial": "Bluetooth / serieller Port",
     "serialHint": "Web Serial: gekoppelter Stein oder /dev/rfcomm0",
     "sim": "Simulator",
     "simHint": "Ein virtueller Roboter zum Ausprobieren ohne echten",
     "usb": "USB-Kabel",
-    "usbHint": "WebUSB / WebHID, Stein am USB-Kabel"
+    "usbHint": "WebUSB / WebHID, Stein am USB-Kabel",
+    "vllScreen": "Bildschirm-Blinken (VLL)",
+    "vllScreenHint": "Halte den Lichtsensor des Micro Scout an das weiße Quadrat"
   },
   "consent": {
     "accept": "Zulassen",
@@ -293,6 +300,27 @@ export default {
     "waitButton": "Drücke einen Knopf am Gamepad …",
     "waitKey": "Drücke eine Taste … (Esc: abbrechen)"
   },
+  "diag": {
+    "again": "Noch mal",
+    "allowed": "Früher erlaubte Geräte ({api}): {n}",
+    "apiMissing": "Dieser Browser hat kein Web {api}",
+    "apiOk": "Web {api} geht in diesem Browser",
+    "btOff": "Bluetooth ist aus oder es gibt keinen Adapter: schalte ihn im System ein",
+    "fast": "Der Roboter antwortet in {ms} ms, {n} von {n}",
+    "frame": "Die App steckt in einer anderen Seite: dort kann der Browser Geräte sperren",
+    "howTo": "Wie verbinden",
+    "insecure": "Die Seite ist nicht auf HTTPS: der Browser versteckt Bluetooth und USB. Öffne zibrick.app",
+    "linux": "Linux: das System muss dem Browser das Gerät erlauben (siehe „Wie verbinden“)",
+    "lossy": "{lost} von {n} Antworten verloren ({ms} ms): geh näher ran, prüf die Batterien",
+    "noAnswer": "Der Roboter antwortet nicht: ist er an und in der Nähe? Batterien?",
+    "noApi": "Dieser Browser kann dieses Modell nicht verbinden ({kinds}). Probier Chrome oder Edge",
+    "noneAllowed": "Noch kein Gerät erlaubt ({api}): drück „Verbinden“ und wähl den Roboter in der Liste",
+    "notConnected": "Der Roboter ist nicht verbunden: verbinde ihn und prüf noch einmal",
+    "secure": "Geschützte Seite: der Browser erlaubt hier Geräte",
+    "simOnly": "Dieses Modell läuft nur im Simulator",
+    "slow": "Der Roboter antwortet langsam ({ms} ms): geh näher ran, weniger Geräte drumherum",
+    "title": "Verbindung prüfen"
+  },
   "drive": {
     "action": "Aktion",
     "actionHint": "Tippen: kurze Aktion. Länger als 0,5 s halten: lange Aktion. Taste: Leertaste",
@@ -366,6 +394,24 @@ export default {
     "text": "Dieser Tab funktioniert mit einem verbundenen Roboter.",
     "title": "Verbinde den Roboter",
     "trySim": "Im Simulator ausprobieren"
+  },
+  "ev3fw": {
+    "badFile": "Das ist keine EV3-Firmware",
+    "cardHint": "Spiel die offizielle LEGO-Firmware über ein USB-Kabel auf den EV3",
+    "done": "Fertig! Der EV3 startet mit der neuen Firmware neu. Verbinde ihn wieder.",
+    "failed": "Das Firmware-Update ist fehlgeschlagen: {e}. Der EV3 bleibt im Update-Modus, versuch es noch einmal.",
+    "fileHint": "Die offizielle Datei von LEGO: Firmware 1.09H (Home-Set) oder 1.10E (Education-Set), eine .bin-Datei mit etwa 16 MB.",
+    "linux": "Linux: Gib dir einmal Zugriff auf den EV3 im Update-Modus:",
+    "logDone": "EV3-Firmware aktualisiert",
+    "modeApp": "Der EV3 ist verbunden: Die App schaltet ihn selbst um. Steck danach das USB-Kabel ein, falls es nicht steckt.",
+    "modeButtons": "Mit den Tasten: Schalte den EV3 aus, halte Rechts gedrückt und drück die mittlere Taste. Lass los, wenn auf dem Bildschirm Updating steht. Steck das USB-Kabel ein.",
+    "modeSent": "Der EV3 ist in den Update-Modus gewechselt",
+    "noBrowser": "Für das EV3-Firmware-Update brauchst du Chrome oder Edge auf einem Computer: Android hat kein WebHID.",
+    "stage": {
+      "erase": "Lösche den Speicher (etwa 2 Minuten)…"
+    },
+    "version": "Stein: Platine V{hw}, EEPROM V{ee}",
+    "writeHint": "Drück den Knopf und wähl den EV3 in der Liste. Das Löschen dauert etwa 2 Minuten, das Schreiben noch ein paar Minuten. Zieh das Kabel nicht ab."
   },
   "examples": {
     "avoid": "Hindernisse ausweichen (Abstandssensor)",
@@ -489,7 +535,19 @@ export default {
     "ok": "Verstanden",
     "platformsBle": "<b>Android:</b> Chrome. <b>Computer:</b> Chrome oder Edge (Windows, macOS, ChromeOS; unter Linux <code>chrome://flags/#enable-experimental-web-platform-features</code> aktivieren).<br /><b>iPhone / iPad:</b> der kostenlose Browser <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (Safari hat kein Web Bluetooth; noch nicht getestet).",
     "platformsHid": "<b>Nur Computer:</b> Chrome oder Edge 117+ (Windows, macOS, Linux, ChromeOS). Handys und Tablets haben kein WebHID, dort funktioniert nur der Simulator.<br />Firefox und Safari werden nicht unterstützt.",
+    "platformsRcx": "<b>Computer:</b> Chrome oder Edge 117+ (Windows, macOS, Linux, ChromeOS).<br /><b>Android:</b> Chrome, USB-Tower über einen OTG-Adapter.<br /><b>iPhone / iPad:</b> der RCX lässt sich nicht verbinden. Nur der Simulator geht.<br />Firefox und Safari werden nicht unterstützt.",
     "platformsSerial": "<b>Computer:</b> Chrome oder Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+ über Bluetooth; für ein USB-Kabel brauchst du einen OTG-Adapter.<br /><b>iPhone / iPad:</b> {name} lässt sich nicht verbinden: iOS-Browser haben weder Web Serial noch WebUSB. Nur der Simulator funktioniert.<br />Firefox und Safari werden nicht unterstützt.",
+    "platformsVll": "Jeder Browser: der Bildschirm blinkt die Codes. Stell die Helligkeit hoch",
+    "rcxAim": "Schalt den RCX ein und leg ihn 10–25 cm vor den Tower, das dunkle Fenster zum Tower.",
+    "rcxFirmware": "Ein RCX mit neuen Batterien hat keine Firmware: schreib sie im Tab „Stein“ aus der .lgo-Datei der RIS-CD (firm0328.lgo für den RCX 2.0).",
+    "rcxLinux": "Linux gibt den Tower seinem eigenen Treiber: schalt ihn ab und erlaub dem Browser den Zugriff:",
+    "rcxSerial1": "Leg eine 9-V-Batterie in den seriellen Tower und steck ihn an einen COM-Port oder USB-Seriell-Adapter.",
+    "rcxSerial2": "Wähl im Menü „Verbinden“ „Serieller Tower“ und seinen Port.",
+    "rcxSerialTitle": "Serieller Tower",
+    "rcxUsb1": "Steck den USB-Tower in den Computer und stell seinen Schalter auf große Reichweite (breiter Strahl).",
+    "rcxUsb2": "Wähl im Menü „Verbinden“ „USB-Tower“ und dann den Tower in der Liste.",
+    "rcxUsbTitle": "USB-Tower",
+    "rcxWindows": "Unter Windows 10 und 11 geht der LEGO-Tower-Treiber nicht: installier einmal mit Zadig den WinUSB-Treiber für den Tower (0694 0001).",
     "relogin": "danach ab- und wieder anmelden",
     "rfcomm": "Wenn {name} nicht in der Liste erscheint (Linux), binde RFCOMM von Hand mit seiner Bluetooth-Adresse und wähle den Port <code>/dev/rfcomm0</code>:",
     "robotisBt": "<b>BT-210:</b> in den Bluetooth-Einstellungen des Systems koppeln (PIN <code>0000</code>), dann in derselben Liste wählen.",
@@ -499,6 +557,9 @@ export default {
     "sphero2bt2": "Kopple die Kugel in den Bluetooth-Einstellungen des Systems mit deinem Computer oder Handy. Schließe die Sphero-App auf anderen Handys.",
     "titleFor": "So verbindest du: {name}",
     "usb": "Steck das Kabel ein und wähle dann „USB-Kabel“ im Menü „Verbinden“. Unter Linux ist eine udev-Regel nötig:",
+    "vll1": "Stell den Schalter des Micro Scout auf P (Programm) und schalte ihn ein",
+    "vll2": "Drück „Verbinden“: oben auf dem Bildschirm erscheint ein weißes Quadrat",
+    "vll3": "Drück den Lichtsensor an das Quadrat, am besten in einem dunkleren Raum: jeder Befehl dauert etwa eine Sekunde",
     "wakeBuwizz": "Schalte den BuWizz mit seinem Knopf ein: Das Licht blinkt, solange er auf eine Verbindung wartet. Bleibt es dunkel, lade ihn per USB.",
     "wakeCoral": "Schalte {name} mit der Taste ein: Das Licht blinkt, solange es auf die Verbindung wartet. Steckt das USB-Kabel, zieh es ab: Beim Laden drehen sich die Motoren nicht.",
     "wakeCubes": "Schalte den Bluetooth-Batteriewürfel ein: Das Licht blinkt, solange er auf die Verbindung wartet. Bleibt es dunkel, lade ihn per USB.",
@@ -552,6 +613,7 @@ export default {
     "nxt8527": "MINDSTORMS NXT 1.0 (8527)",
     "nxt8547": "MINDSTORMS NXT 2.0 (8547)",
     "other": "Anderes / eigenes",
+    "rcx3804": "Robotics Invention System (3804, 9719, 9747)",
     "reset": "Ports einrichten",
     "ri51515": "MINDSTORMS Robot Inventor (51515)",
     "spike45345": "SPIKE Essential (45345)",
@@ -831,6 +893,47 @@ export default {
     "update": "Dieses Pybricks ist zu alt: Aktualisiere es auf code.pybricks.com (Version 3.3 oder neuer).",
     "wrongHub": "Das ist ein {hub}. Wähle das passende Modell in der Liste und verbinde dich erneut."
   },
+  "rcx": {
+    "firmwareBlock": "Der RCX hat Block {n} nicht angenommen.",
+    "firmwareRefused": "Der RCX hat die Firmware nicht angenommen.",
+    "needFirmware": "Der RCX hat noch keine Firmware: schreib sie im Tab „Stein“.",
+    "noAnswer": "Der RCX antwortet nicht: schalte ihn ein und richte ihn aus 10–25 cm auf den Tower.",
+    "noFirmware": "keine"
+  },
+  "rcxFw": {
+    "bad": "Das ist keine RCX-Firmware-Datei.",
+    "done": "Firmware geschrieben: auf dem RCX läuft das Männchen.",
+    "failed": "Firmware nicht geschrieben: {msg}",
+    "hint": "Nach neuen Batterien braucht der RCX wieder seine Firmware: wähl die .lgo-Datei (firm0328.lgo für den RCX 2.0). Das dauert 3–5 Minuten.",
+    "missing": "Der RCX hat keine Firmware: Motoren und Sensoren gehen, sobald du sie schreibst. Wähl die .lgo-Datei (firm0328.lgo für den RCX 2.0), 3–5 Minuten.",
+    "pick": "Firmware schreiben",
+    "sending": "Schreibe… {p} %. Lass den RCX ruhig vor dem Tower liegen.",
+    "title": "RCX-Firmware"
+  },
+  "rcxTools": {
+    "csv": "CSV speichern",
+    "datalog": "Datenprotokoll",
+    "datalogHint": "Was ein Programm auf dem RCX aufgezeichnet hat",
+    "empty": "Das Protokoll ist leer",
+    "kinds": {
+      "other": "Quelle {n}",
+      "sensor": "Sensor {n}",
+      "timer": "Timer {n}",
+      "variable": "Variable {n}",
+      "watch": "Uhr"
+    },
+    "longRange": "Große Infrarot-Reichweite",
+    "message": "Nachricht",
+    "minutes": "{n} Min",
+    "never": "Nie",
+    "powerDown": "Selbst ausschalten nach",
+    "programs": "Programme auf dem RCX (von RIS, NQC oder BricxCC)",
+    "read": "Auslesen",
+    "run": "Programm {n} starten",
+    "send": "Senden",
+    "stop": "Stopp",
+    "title": "RCX: Einstellungen und Programme"
+  },
   "record": {
     "empty": "Nichts aufgenommen: Fahr während der Aufnahme mit dem Joystick",
     "hint": "Fahr eine Strecke: Daraus wird ein Kachelprogramm, das du wieder abspielen kannst",
@@ -865,7 +968,9 @@ export default {
     "maqueen": "DFRobot Maqueen (Lite)",
     "maqueenPlus": "DFRobot Maqueen Plus V2",
     "mibalance": "Balancierender Roboter",
+    "microScoutDroid": "Droide mit Micro Scout",
     "mirover": "Rover",
+    "rcxRoverbot": "Roverbot: Motoren an A (links) und C (rechts)",
     "robomakerbase": "RoboMaker auf Rädern",
     "sbrickbase": "SBrick: Motoren A und B",
     "spheroBall": "Sphero-Kugel",
@@ -879,6 +984,18 @@ export default {
     "tinybit": "Yahboom Tiny:bit",
     "wedo1base": "WeDo 1.0: Motoren an A (links) und B (rechts)",
     "wedobase": "WeDo 2.0: Motoren an A (links) und B (rechts)"
+  },
+  "screen": {
+    "down": "Runter",
+    "enter": "Enter (orange Taste)",
+    "exit": "Zurück",
+    "failed": "Der Stein hat seinen Bildschirm nicht gegeben: {msg}",
+    "hint": "Was der Stein zeigt, und seine Tasten von hier",
+    "left": "Links",
+    "right": "Rechts",
+    "title": "Bildschirm des Steins",
+    "up": "Hoch",
+    "watch": "Bildschirm zeigen"
   },
   "sensorTypes": {
     "colorAmbient": "Farbe: Umgebungslicht",
@@ -903,6 +1020,8 @@ export default {
     "puDistance": "Abstandssensor",
     "puLight": "Farbsensor: reflektiertes Licht",
     "raw": "Rohwert (beliebiger analoger Sensor)",
+    "rcxLight": "Licht (RCX)",
+    "rcxRotation": "Rotation (RCX)",
     "robotisTouch": "ROBOTIS-Berührungssensor",
     "robotisUltrasonic": "ROBOTIS-Ultraschallsensor",
     "soundDb": "Geräusch (dB)",
@@ -927,6 +1046,7 @@ export default {
     "outOfRange": "— (außer Reichweite)",
     "pressed": "GEDRÜCKT",
     "presses": "{n} Druck | {n} Drücke",
+    "rcxTicks": "{v} (≈ {deg}°)",
     "released": "losgelassen"
   },
   "sensors": {
@@ -1008,6 +1128,7 @@ export default {
     "files": "Dateien",
     "mailbox": "Nachrichten",
     "motors": "Motoren",
+    "screen": "Bildschirm",
     "sensors": "Sensoren",
     "sound": "Ton",
     "test": "Test"
@@ -1142,6 +1263,10 @@ export default {
     "title": "Meine Übersetzung",
     "tooBig": "die Datei ist zu groß",
     "use": "Verwenden"
+  },
+  "vll": {
+    "hold": "Micro-Scout-Sensor hierher",
+    "light": "Licht für den Micro Scout"
   },
   "wiring": {
     "attachment": "Anbau",

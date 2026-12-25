@@ -14,6 +14,10 @@ import { javascriptGenerator, Order } from 'blockly/javascript';
 // Call applyBlocklyLocale() before creating a workspace.
 import { LANGUAGES } from '@/i18n/index.js';
 import { isClip } from '@/lib/clip.js';
+import { PICTURE_IDS, PICTURE_EMOJI, matrixBits } from '@/lib/lcd.js';
+
+/** The 25 checkboxes of a "draw on the matrix" block as bits (bit 0 top left). */
+export const matrixOf = (b) => Array.from({ length: 25 }, (_, i) => (b.getFieldValue(`P${i}`) === 'TRUE' ? 1 << i : 0)).reduce((a, x) => a | x, 0) >>> 0;
 
 export async function applyBlocklyLocale(code, { icons = false } = {}) {
   const lang = LANGUAGES[code] ?? LANGUAGES.en;
@@ -399,6 +403,60 @@ const BLOCKS = [
     args0: [{ type: 'input_value', name: 'TEXT' }],
     previousStatement: null, nextStatement: null, colour: COLORS.talk,
   },
+  // ---- the brick's screen (NXT, EV3) and the hub's 5 × 5 light matrix (SPIKE Prime)
+  {
+    type: 'nxt_screen_picture',
+    message0: '%{BKY_NXT_SCREEN_PICTURE}',
+    args0: [{ type: 'field_dropdown', name: 'PIC', options: PICTURE_IDS.map((id) => [PICTURE_EMOJI[id], id]) }],
+    previousStatement: null, nextStatement: null, colour: COLORS.talk,
+  },
+  {
+    type: 'nxt_screen_line',
+    message0: '%{BKY_NXT_SCREEN_LINE}',
+    args0: [num('X1'), num('Y1'), num('X2'), num('Y2')],
+    inputsInline: true,
+    previousStatement: null, nextStatement: null, colour: COLORS.talk,
+    tooltip: '%{BKY_NXT_SCREEN_TOOLTIP}',
+  },
+  {
+    type: 'nxt_screen_circle',
+    message0: '%{BKY_NXT_SCREEN_CIRCLE}',
+    args0: [num('X'), num('Y'), num('R')],
+    inputsInline: true,
+    previousStatement: null, nextStatement: null, colour: COLORS.talk,
+    tooltip: '%{BKY_NXT_SCREEN_TOOLTIP}',
+  },
+  {
+    type: 'nxt_screen_dot',
+    message0: '%{BKY_NXT_SCREEN_DOT}',
+    args0: [num('X'), num('Y')],
+    inputsInline: true,
+    previousStatement: null, nextStatement: null, colour: COLORS.talk,
+    tooltip: '%{BKY_NXT_SCREEN_TOOLTIP}',
+  },
+  {
+    type: 'nxt_screen_clear',
+    message0: '%{BKY_NXT_SCREEN_CLEAR}',
+    previousStatement: null, nextStatement: null, colour: COLORS.talk,
+  },
+  {
+    type: 'nxt_matrix_image',
+    message0: '%{BKY_NXT_MATRIX_IMAGE}',
+    args0: [{ type: 'field_dropdown', name: 'PIC', options: PICTURE_IDS.map((id) => [PICTURE_EMOJI[id], id]) }],
+    previousStatement: null, nextStatement: null, colour: COLORS.talk,
+  },
+  {
+    type: 'nxt_matrix_draw',
+    message0: '%{BKY_NXT_MATRIX_DRAW}',
+    ...Object.fromEntries(
+      [0, 1, 2, 3, 4].flatMap((r) => [
+        [`message${r + 1}`, '%1 %2 %3 %4 %5'],
+        [`args${r + 1}`, [0, 1, 2, 3, 4].map((c) => ({ type: 'field_checkbox', name: `P${r * 5 + c}`, checked: false }))],
+      ]),
+    ),
+    previousStatement: null, nextStatement: null, colour: COLORS.talk,
+    tooltip: '%{BKY_NXT_MATRIX_TOOLTIP}',
+  },
   {
     type: 'nxt_mail_send',
     message0: '%{BKY_NXT_MAIL_SEND}',
@@ -507,6 +565,13 @@ const GENERATORS = {
 
   nxt_say: (b) => `await api.say(${val(b, 'TEXT', "''")});\n`,
   nxt_print: (b) => `api.print(${val(b, 'TEXT', "''")});\n`,
+  nxt_screen_picture: (b) => `await api.picture(${str(f(b, 'PIC'))});\n`,
+  nxt_screen_line: (b) => `await api.drawLine(${val(b, 'X1')}, ${val(b, 'Y1')}, ${val(b, 'X2', '99')}, ${val(b, 'Y2', '63')});\n`,
+  nxt_screen_circle: (b) => `await api.drawCircle(${val(b, 'X', '50')}, ${val(b, 'Y', '32')}, ${val(b, 'R', '20')});\n`,
+  nxt_screen_dot: (b) => `await api.drawDot(${val(b, 'X', '50')}, ${val(b, 'Y', '32')});\n`,
+  nxt_screen_clear: () => 'await api.clearScreen();\n',
+  nxt_matrix_image: (b) => `await api.matrix(${matrixBits(f(b, 'PIC'))});\n`,
+  nxt_matrix_draw: (b) => `await api.matrix(${matrixOf(b)});\n`,
   nxt_mail_send: (b) => `await api.mailSend(${Number(f(b, 'BOX')) - 1}, ${val(b, 'TEXT', "''")});\n`,
   nxt_mail_read: (b) => [`(await api.mailRead(${Number(f(b, 'BOX')) - 1}))`, Order.AWAIT],
 };

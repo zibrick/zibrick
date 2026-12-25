@@ -2,6 +2,7 @@
   "name": "ZiBrick — drive and program robots",
   "short_name": "ZiBrick",
   "description": "Drive and program robot construction kits from the browser: remote control, sensors, block coding",
+  "dir": "ltr",
   "categories": [
     "education",
     "kids"
@@ -90,5 +91,81 @@
   ],
   "launch_handler": {
     "client_mode": "focus-existing"
-  }
+  },
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Drive",
+      "short_name": "Drive",
+      "url": "/#/drive",
+      "icons": [
+        {
+          "src": "icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Programs",
+      "short_name": "Programs",
+      "url": "/#/blocks",
+      "icons": [
+        {
+          "src": "icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Try the simulator",
+      "short_name": "Simulator",
+      "url": "/#/drive?sim",
+      "icons": [
+        {
+          "src": "icons/icon-192x192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "store/wide-1-fleet.webp",
+      "sizes": "1280x720",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Four robots on one field"
+    },
+    {
+      "src": "store/wide-2-blocks.webp",
+      "sizes": "1280x720",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Block programs"
+    },
+    {
+      "src": "store/wide-3-tiles.webp",
+      "sizes": "1280x720",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Picture tiles for young children"
+    },
+    {
+      "src": "store/narrow-1-drive.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Joystick remote"
+    },
+    {
+      "src": "store/narrow-2-tiles.webp",
+      "sizes": "540x960",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Tiles on a phone"
+    }
+  ]
 }

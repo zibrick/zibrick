@@ -67,6 +67,6 @@ registerBrick('spike', {
   // as in the simulator: C distance, D color, E force
   usualSensorPorts: { 0: 4, 1: 5, 2: 3, 3: 2 },
   // what a program running on the hub can do (blocks only, no live control)
-  programFeatures: ['motors', 'tacho', 'tone'],
+  programFeatures: ['motors', 'tacho', 'tone', 'matrix'],
   hub: { matrix: true, speaker: true }, // for the MicroPython compiler
 });

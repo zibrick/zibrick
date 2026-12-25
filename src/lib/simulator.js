@@ -4,7 +4,8 @@
 // Simulates: motors with tacho counts, differential-drive robot pose on a
 // 2D field with walls (for the ultrasonic sensor), a dark line (for the light
 // sensor), touch bumper, file system, mailboxes, battery.
-import { CMD, REPLY } from './nxt.js';
+import { CMD, REPLY, MODULE, BUTTON } from './nxt.js';
+import { Lcd } from './lcd.js';
 import { t } from '../i18n/index.js';
 import { RxeVm, OUT, IN, SYS } from './rxe.js';
 
@@ -61,6 +62,8 @@ export function clearField() {
 }
 export const STEER_STOP = 110; // a simulated car's steering turns this far each way, motor degrees
 
+const SIM_MENU = ['My Files', 'NXT Program', 'View', 'Settings', 'Try Me'];
+
 export class SimBrick {
   constructor({ motors = 3, robot = 1 } = {}) {
     this.name = 'SimNXT';
@@ -87,6 +90,11 @@ export class SimBrick {
     this.i2cPort = 3;
     this.soundLevel = 5;
     this.tones = []; // for UIs that want to show what played
+    // the screen: the menu (left / right / enter / exit move through it), or what a program draws,
+    // or what was written over it through the display's IO map (until a button is pressed)
+    this.menu = { item: 0, file: null };
+    this.plcd = new Lcd();
+    this.written = null;
     this.onchange = null;
     this._last = performance.now();
     this._timer = null;
@@ -282,12 +290,50 @@ export class SimBrick {
     return { raw, normalized: raw, scaled };
   }
 
+  // ---------- the screen ----------
+  /** What the screen shows now, as the NXT keeps it (lib/lcd.js toPages). */
+  screenPages() {
+    if (this.written) return this.written.slice();
+    if (this.program) return this.plcd.toPages();
+    const lcd = new Lcd();
+    lcd.text(2, 0, this.name.slice(0, 11));
+    const level = Math.max(0, Math.min(4, Math.round((this.battery - 6500) / 450)));
+    lcd.rect(84, 1, 13, 5);
+    for (let i = 0; i < level; i++) lcd.line(86 + i * 3, 3, 87 + i * 3, 3);
+    lcd.line(0, 9, 99, 9);
+    const files = [...this.files.keys()];
+    const label = this.menu.file != null ? files[this.menu.file % files.length] ?? '' : SIM_MENU[this.menu.item];
+    lcd.text(Math.max(0, Math.round((100 - label.length * 6) / 2)), 34, label);
+    lcd.text(4, 34, '<');
+    lcd.text(91, 34, '>');
+    // an icon above the name: a folder for the menu, a page for a file
+    lcd.rect(this.menu.file == null ? 38 : 42, 13, this.menu.file == null ? 24 : 16, 16);
+    if (this.menu.file != null) lcd.line(52, 13, 58, 19);
+    return lcd.toPages();
+  }
+
+  /** A button of the brick pressed (BUTTON codes of lib/nxt.js). */
+  press(code) {
+    this.written = null;
+    const n = this.menu.file != null ? this.files.size || 1 : SIM_MENU.length;
+    const step = code === BUTTON.left ? -1 : code === BUTTON.right ? 1 : 0;
+    if (step && this.menu.file != null) this.menu.file = (this.menu.file + step + n) % n;
+    else if (step) this.menu.item = (this.menu.item + step + n) % n;
+    else if (code === BUTTON.enter && this.menu.file == null && this.menu.item === 0) this.menu.file = 0;
+    else if (code === BUTTON.exit) {
+      if (this.program) this.endProgram();
+      this.menu.file = null;
+    }
+    this.onchange?.();
+  }
+
   // ---------- programs on the brick ----------
   /** Start a file: an .rxe made by the block compiler runs in the VM against this simulated brick. */
   runProgram(name) {
     this.endProgram();
     this.program = name;
     this.screen = [];
+    this.plcd.clear();
     this.programError = null;
     let vm;
     try {
@@ -364,8 +410,23 @@ export class SimBrick {
           if (this.tones.length > 50) this.tones.shift();
           this.onchange?.();
         } else if (id === SYS.DRAW_TEXT) {
-          if (a.get(3) & 1) this.screen = [];
+          if (a.get(3) & 1) {
+            this.screen = [];
+            this.plcd.clear();
+          }
           this.screen.push({ y: a.get(1)[1], text: a.text(2) });
+          // the NXT counts y from the bottom: the text's baseline row; 56 is the top line
+          this.plcd.text(a.get(1)[0], 63 - a.get(1)[1] - 7, a.text(2));
+          this.onchange?.();
+        } else if (id === SYS.DRAW_POINT || id === SYS.DRAW_LINE || id === SYS.DRAW_CIRCLE) {
+          const opts = a.get(id === SYS.DRAW_POINT ? 2 : 3);
+          if (opts & 1) this.plcd.clear();
+          const [x, y] = a.get(1);
+          if (id === SYS.DRAW_POINT) this.plcd.dot(x, 63 - y);
+          else if (id === SYS.DRAW_LINE) {
+            const [x2, y2] = a.get(2);
+            this.plcd.line(x, 63 - y, x2, 63 - y2);
+          } else this.plcd.circle(x, 63 - y, a.get(2));
           this.onchange?.();
         } else if (id === SYS.LS_WRITE) {
           const port = a.get(1);
@@ -635,6 +696,26 @@ export class SimBrick {
         const name = dec(m, 2, 20);
         if (!this.files.delete(name)) status = 0x87;
         body = [...enc(name, 20)];
+        break;
+      }
+      case CMD.READ_IO_MAP: {
+        const mod = dv.getUint32(2, true);
+        const off = dv.getUint16(6, true);
+        const n = Math.min(dv.getUint16(8, true), 55);
+        const data = new Uint8Array(n);
+        if (mod === MODULE.DISPLAY && off >= 119) data.set(this.screenPages().slice(off - 119, off - 119 + n));
+        body = [...m.slice(2, 6), n & 0xff, n >> 8, ...data];
+        break;
+      }
+      case CMD.WRITE_IO_MAP: {
+        const mod = dv.getUint32(2, true);
+        const off = dv.getUint16(6, true);
+        const n = dv.getUint16(8, true);
+        if (mod === MODULE.DISPLAY && off >= 119 && off - 119 + n <= 800) {
+          this.written ??= this.screenPages();
+          this.written.set(m.slice(10, 10 + n), off - 119);
+        } else if (mod === MODULE.UI && off === 28 && n === 1) this.press(m[10]);
+        body = [...m.slice(2, 6), n & 0xff, n >> 8];
         break;
       }
       default:

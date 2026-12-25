@@ -228,6 +228,14 @@ registerRobot('wedobase', {
   action: (client, { long }) => beep(client, long),
 });
 
+// RCX (lib/bricks/rcx.js): the Roverbot of the RIS Constructopedia, motors on A (left) and C (right).
+registerRobot('rcxRoverbot', {
+  title: 'robots.rcxRoverbot',
+  brick: 'rcx',
+  left: 0, right: 2, actionMotor: 1,
+  wheel: 4.3, axle: 11, // a guess: no rotation sensors, turns go by time
+});
+
 // WeDo 1.0 (lib/bricks/wedo1.js): the set has one motor, a second one makes a two-wheel base.
 registerRobot('wedo1base', {
   title: 'robots.wedo1base',
@@ -448,4 +456,19 @@ registerRobot('duplotrain', {
   left: 0, right: 0, train: true,
   wheel: 3.0,
   action: (client, { long }) => client.playSound(long ? 5 : 4),
+});
+
+// Powered Up robots with the Pybricks firmware on their hub
+registerRobot('pybricksTechnicBase', { ...ROBOTS.technicbase, brick: 'pybricksTechnic' });
+registerRobot('pybricksAudi', { ...ROBOTS.audi42160, brick: 'pybricksTechnic' });
+registerRobot('pybricksCityBase', { ...ROBOTS.citybase, brick: 'pybricksCity' });
+registerRobot('pybricksCityTrain', { ...ROBOTS.citytrain, brick: 'pybricksCity' });
+registerRobot('pybricksBoostBase', { ...ROBOTS.boostbase, brick: 'pybricksMove' });
+
+// The Micro Scout droid: its one motor drives forward and back (turns come from the gears of the model)
+registerRobot('microScoutDroid', {
+  title: 'robots.microScoutDroid',
+  brick: 'microScout',
+  left: 0, right: 0, train: true,
+  action: (client, { long }) => client.playSound(long ? 5 : 1),
 });

@@ -100,6 +100,14 @@ export const features = [
     stores: [useMailboxStore],
   },
   {
+    // the brick's screen live and its buttons (NXT, EV3)
+    id: 'screen',
+    requires: 'screen',
+    title: 'tabs.screen',
+    icon: 'tv',
+    component: () => import('./screen/ScreenPanel.vue'),
+  },
+  {
     id: 'brick',
     title: 'tabs.brick',
     icon: 'memory',

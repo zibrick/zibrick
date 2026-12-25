@@ -78,7 +78,6 @@ const SENSOR_DRIVERS = {
 registerBrick('ev3', {
   family: 'mindstorms',
   title: 'MINDSTORMS EV3',
-  beta: true, // written from LEGO's documentation, not yet tried on every brick
   transports: { serial: SerialTransport, usb: Ev3HidTransport, sim: Ev3SimTransport },
   create: (transport) => new Ev3(transport),
   motorPorts: ['A', 'B', 'C', 'D'],
@@ -86,6 +85,6 @@ registerBrick('ev3', {
   nameMax: 12,
   sensors: Object.keys(SENSOR_DRIVERS),
   sensorDrivers: SENSOR_DRIVERS,
-  features: ['motors', 'tacho', 'sensors', 'sensorDetect', 'tone', 'battery', 'files', 'programs', 'rbfPrograms', 'rename', 'packetLog'],
+  features: ['motors', 'tacho', 'sensors', 'sensorDetect', 'tone', 'battery', 'files', 'programs', 'rbfPrograms', 'rename', 'packetLog', 'display', 'screen', 'ev3Firmware'],
   programExt: ['rbf'],
 });

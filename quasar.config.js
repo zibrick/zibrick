@@ -68,7 +68,8 @@ export default defineConfig(() => {
         cfg.maximumFileSizeToCacheInBytes = 4 * 1024 * 1024; // Blockly chunk is ~770 KB, keep headroom
         cfg.cleanupOutdatedCaches = true;
         // the micro:bit car program (1.4 MB) is downloaded once by those who have such a car: not precached
-        cfg.globIgnores = [...(cfg.globIgnores ?? []), '**/microbit/*.hex'];
+        cfg.globIgnores = [...(cfg.globIgnores ?? []), '**/microbit/*.hex', '**/store/*'];
+        // store/: screenshots for the manifest (install dialogs, Microsoft Store), not needed offline
         // Android "Share → ZiBrick": files and links (public/share-target-sw.js, src/lib/incoming.js)
         cfg.importScripts = ['share-target-sw.js'];
         // a new version waits until the user presses "Update" (see src-pwa/register-sw.js)

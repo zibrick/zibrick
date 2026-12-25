@@ -4,6 +4,8 @@
 export * from './registry.js';
 import './nxt.js';
 import './ev3.js';
+import './rcx.js';
+import './microscout.js';
 import './mirobot.js';
 import './spike.js';
 import './poweredup.js';

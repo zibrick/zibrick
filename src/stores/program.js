@@ -1,5 +1,6 @@
 // Runs compiled block programs. The `api` object below is everything a
 // program can do; blocks.js compiles each block into a call on it.
+import { pictureShapes, SCREEN } from '@/lib/lcd.js';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { persistedRef, persistedReactive } from '../composables/persisted.js';
@@ -343,6 +344,32 @@ export const useProgramStore = defineStore('program', () => {
       async soundFile(name) {
         check();
         await files.playSound(name);
+      },
+
+      // the brick's screen: pictures and lines in logical 100 × 64 dots, y down (lib/lcd.js)
+      async picture(id) {
+        check();
+        await nxt()?.drawShapes(pictureShapes(id, SCREEN.w, SCREEN.h), true);
+      },
+      async drawLine(x1, y1, x2, y2) {
+        check();
+        await nxt()?.drawShapes([{ kind: 'line', x1, y1, x2, y2 }]);
+      },
+      async drawCircle(x, y, r) {
+        check();
+        await nxt()?.drawShapes([{ kind: 'circle', x, y, r: Math.max(1, r) }]);
+      },
+      async drawDot(x, y) {
+        check();
+        await nxt()?.drawShapes([{ kind: 'dot', x, y }]);
+      },
+      async matrix(bits) {
+        check();
+        await nxt()?.showMatrix(bits);
+      },
+      async clearScreen() {
+        check();
+        await nxt()?.drawShapes([], true);
       },
 
       // talk

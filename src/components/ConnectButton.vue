@@ -12,7 +12,7 @@
     split
     unelevated
     color="primary"
-    :icon="KINDS[defaultKind]?.icon ?? 'link'"
+    :icon="kindsOf[defaultKind]?.icon ?? 'link'"
     :label="$q.screen.gt.xs ? $t('connect.connect') : undefined"
     :aria-label="$t('connect.connect')"
     :loading="conn.status === 'connecting'"
@@ -40,10 +40,10 @@
       <template v-for="kind in kinds" :key="kind">
         <q-separator v-if="kind === 'sim' && kinds.length > 1" />
         <q-item v-close-popup clickable :disable="!conn.support[kind]" @click="connect(kind)">
-          <q-item-section avatar><q-icon :name="KINDS[kind]?.icon ?? 'link'" /></q-item-section>
+          <q-item-section avatar><q-icon :name="kindsOf[kind]?.icon ?? 'link'" /></q-item-section>
           <q-item-section>
-            <q-item-label>{{ $t(KINDS[kind]?.label ?? kind) }}</q-item-label>
-            <q-item-label v-if="KINDS[kind]?.hint" caption>{{ $t(KINDS[kind].hint) }}</q-item-label>
+            <q-item-label>{{ $t(kindsOf[kind]?.label ?? kind) }}</q-item-label>
+            <q-item-label v-if="kindsOf[kind]?.hint" caption>{{ $t(kindsOf[kind].hint) }}</q-item-label>
           </q-item-section>
         </q-item>
       </template>
@@ -89,6 +89,8 @@ const groups = computed(() => {
 });
 
 const kinds = computed(() => Object.keys(conn.brick.transports));
+// a model may name its ways of connecting itself (the RCX: USB tower, serial tower)
+const kindsOf = computed(() => Object.fromEntries([...new Set([...Object.keys(KINDS), ...Object.keys(conn.brick.kindLabels ?? {})])].map((k) => [k, { ...KINDS[k], ...(conn.brick.kindLabels?.[k] ?? {}) }])));
 // main button: the first real transport this browser supports, else the simulator
 const defaultKind = computed(() => kinds.value.find((k) => k !== 'sim' && conn.support[k]) ?? (kinds.value.includes('sim') ? 'sim' : kinds.value.at(-1)));
 

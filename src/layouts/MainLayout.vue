@@ -116,6 +116,10 @@
                 <q-item-section avatar><q-icon name="help_outline" /></q-item-section>
                 <q-item-section>{{ $t('app.howToConnect') }}</q-item-section>
               </q-item>
+              <q-item clickable @click="diag = true">
+                <q-item-section avatar><q-icon name="network_check" /></q-item-section>
+                <q-item-section>{{ $t('diag.title') }}</q-item-section>
+              </q-item>
               <q-separator />
               <q-item-label header class="q-py-sm">{{ $t('app.language') }}</q-item-label>
               <q-item v-for="(l, code) in LANGUAGES" :key="code" clickable dense @click="setLanguage(code)">
@@ -184,7 +188,8 @@
       </q-page>
     </q-page-container>
 
-    <HelpDialog v-model="help" />
+    <HelpDialog v-model="help" @check="(help = false), (diag = true)" />
+    <ConnectionCheck v-model="diag" @help="(diag = false), (help = true)" />
     <TranslationDialog v-model="translating" />
     <BatteryDialog v-model="batteryOpen" :robot="batteryRobot" />
     <MatchDialog v-model="matchOpen" />
@@ -223,6 +228,7 @@ import ConnectButton from '@/components/ConnectButton.vue';
 import RobotChips from '@/components/RobotChips.vue';
 import { useFleetStore, ROBOT_COLORS } from '@/stores/fleet.js';
 import HelpDialog from '@/components/HelpDialog.vue';
+import ConnectionCheck from '@/components/ConnectionCheck.vue';
 import TranslationDialog from '@/components/TranslationDialog.vue';
 import MatchDialog from '@/components/MatchDialog.vue';
 import ProfilesDialog from '@/components/ProfilesDialog.vue';
@@ -342,6 +348,7 @@ const moreOpen = ref(false);
 const chromeHeight = computed(() => (mobile.value ? 50 + 58 + ($q.screen.xs ? 16 : 32) : 50 + 36 + 32));
 
 const help = ref(!ui.helpShown);
+const diag = ref(false); // "check the connection" (components/ConnectionCheck.vue)
 const translating = ref(false);
 watch(help, (v) => !v && (ui.helpShown = true));
 
@@ -379,6 +386,7 @@ const appCommands = computed(() => {
         ]
       : []),
     { id: 'help', title: tr('app.howToConnect'), icon: 'help_outline', group: g, run: () => (help.value = true) },
+    { id: 'diag', title: tr('diag.title'), icon: 'network_check', group: g, run: () => (diag.value = true) },
     { id: 'wiring', title: tr('wiring.open'), icon: 'cable', group: g, run: () => wizard.show() },
     ...(canVibrate.value ? [{ id: 'vibration', title: tr('app.vibration'), icon: 'vibration', group: g, keywords: 'haptic вибро', run: toggleHaptics }] : []),
     { id: 'dark', title: $q.dark.isActive ? tr('app.lightTheme') : tr('app.darkTheme'), icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', group: g, run: toggleDark },

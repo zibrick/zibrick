@@ -9,7 +9,15 @@
       <div v-if="!program.output.length" class="text-grey">{{ $t('blocks.outputEmpty') }}</div>
     </div>
     <template v-if="code">
-      <div class="text-subtitle2 q-mt-sm">{{ $t('blocks.code') }}</div>
+      <div class="row items-center q-mt-sm q-gutter-sm">
+        <div class="text-subtitle2">{{ $t('blocks.code') }}</div>
+        <q-btn-toggle
+          v-if="langs" :model-value="lang" dense unelevated no-caps size="sm" toggle-color="primary"
+          :options="[{ label: 'JavaScript', value: 'js' }, { label: 'Python', value: 'python' }]"
+          :aria-label="$t('blocks.codeLang')" @update:model-value="$emit('update:lang', $event)"
+        />
+      </div>
+      <div v-if="langs && lang === 'python'" class="text-caption text-grey">{{ $t('blocks.pythonNote') }}</div>
       <pre class="code col">{{ code }}</pre>
     </template>
   </div>
@@ -22,7 +30,9 @@ import { useFleetStore } from '../../stores/fleet.js';
 import SimField from '../../components/SimField.vue';
 
 // sheet: shown inside the bottom sheet, which has its own title bar
-defineProps({ code: { type: String, default: '' }, sheet: Boolean });
+// langs: offer JavaScript / Python (lang, v-model:lang)
+defineProps({ code: { type: String, default: '' }, sheet: Boolean, langs: Boolean, lang: { type: String, default: 'js' } });
+defineEmits(['update:lang']);
 const program = useProgramStore();
 const fleet = useFleetStore();
 const outputEl = ref(null);

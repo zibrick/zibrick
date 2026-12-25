@@ -24,6 +24,7 @@ export const PROFILE_KEYS = [
   'connection', 'drive', 'sensors', 'kit', 'program', 'projects', 'project.current', 'controls',
   'macros', 'missions', 'match', 'mailbox', 'irRemote', 'legoRemote', 'tiltControllers', 'lejos', 'backup',
   'fleet', // the robots of the profile (stores/fleet.js)
+  'rcxTools', // RCX range, switch-off time, last message (components/RcxToolsCard.vue)
   'kid', // kids mode (stores/kid.js): one profile per child
   'version', // of the profile's data (lib/migrations.js)
 ];

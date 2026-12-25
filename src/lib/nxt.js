@@ -3,6 +3,8 @@
 // Developer Kit and Hardware Developer Kit (direct and system commands).
 // The leJOS extensions talk to the leJOS "MINDdroid" program on the brick.
 
+import { Lcd, drawOn } from './lcd.js';
+
 export const DIRECT_REPLY = 0x00;
 export const SYSTEM_REPLY = 0x01;
 export const REPLY = 0x02;
@@ -44,6 +46,8 @@ export const CMD = {
   FIND_NEXT: 0x87,
   GET_FIRMWARE_VERSION: 0x88,
   GET_DEVICE_INFO: 0x9b,
+  READ_IO_MAP: 0x94, // module id (u32), offset, count → bytes of a firmware module's memory
+  WRITE_IO_MAP: 0x95,
   BOOT: 0x97, // USB only: reboot into the SAM-BA boot monitor (firmware update)
 };
 
@@ -102,6 +106,17 @@ const STATUS_TEXT = {
   0xff: 'Bad arguments',
 };
 
+// firmware modules (IO maps): the display keeps its screen at offset 119 (8 × 100 bytes), the
+// user interface reads its "button pressed" byte at offset 28 (as in NBC's DisplayOffsetNormal
+// and UIOffsetButton)
+export const MODULE = { DISPLAY: 0x000a0001, UI: 0x000c0001 };
+const SCREEN_OFFSET = 119;
+const SCREEN_BYTES = 800;
+const IO_CHUNK = 32; // a reply holds 64 bytes at most
+const SCREEN_CHUNK = 50;
+const UI_BUTTON_OFFSET = 28;
+export const BUTTON = { left: 1, enter: 2, right: 3, exit: 4 };
+const le32 = (v) => [v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff, (v >>> 24) & 0xff];
 const LEJOS_MINDDROID_FW = [0x6c, 0x4d, 0x49, 0x64]; // "lMId"
 
 export class LcpError extends Error {
@@ -429,6 +444,82 @@ export class Nxt {
     m[1] = CMD.BOOT;
     m.set(asciiz("Let's dance: SAMBA", 19), 2);
     this.request(m, 1500).catch(() => {});
+  }
+
+  // ---- the screen and the buttons, through the firmware modules' memory (IO maps)
+
+  async readIoMap(module, offset, count) {
+    const m = [SYSTEM_REPLY, CMD.READ_IO_MAP, ...le32(module), offset & 0xff, offset >> 8, count & 0xff, count >> 8];
+    const r = await this.request(m, 2000, (msg) => msg.length >= 9 && (msg[3] | (msg[4] << 8) | (msg[5] << 16) | (msg[6] << 24)) >>> 0 === module);
+    const n = r[7] | (r[8] << 8);
+    return r.slice(9, 9 + n);
+  }
+
+  async writeIoMap(module, offset, bytes) {
+    const m = [SYSTEM_REPLY, CMD.WRITE_IO_MAP, ...le32(module), offset & 0xff, offset >> 8, bytes.length & 0xff, bytes.length >> 8, ...bytes];
+    await this.request(m);
+  }
+
+  /** The 100 × 64 screen: 800 bytes, 8 rows of 100 columns, bit 0 at the top (lib/lcd.js). */
+  // A reply has 64 bytes at most: 9 of them the header, so up to 55 of the screen: 50 a request
+  // makes 16 round trips instead of 25. Over Bluetooth each costs ~60 ms, so up to 4 go out
+  // without waiting (the NXT answers in order, and replies are matched in order). If the brick
+  // gives less, refuses or loses a reply, it falls back to 32 bytes one at a time, for good.
+  async getScreen() {
+    if (this._screenFast !== false) {
+      try {
+        const out = await this._readScreen(SCREEN_CHUNK, 4);
+        this._screenFast = true;
+        this.screenInfo = { way: `${Math.ceil(SCREEN_BYTES / SCREEN_CHUNK)}×${SCREEN_CHUNK} ×4`, bytes: SCREEN_BYTES };
+        return out;
+      } catch (e) {
+        if (this._screenFast) throw e; // worked before: a busy link, not the brick
+        this._screenFast = false;
+      }
+    }
+    const out = await this._readScreen(IO_CHUNK, 1);
+    this.screenInfo = { way: `${Math.ceil(SCREEN_BYTES / IO_CHUNK)}×${IO_CHUNK}`, bytes: SCREEN_BYTES };
+    return out;
+  }
+
+  async _readScreen(chunk, depth) {
+    const out = new Uint8Array(SCREEN_BYTES);
+    const offs = [];
+    for (let off = 0; off < SCREEN_BYTES; off += chunk) offs.push(off);
+    let next = 0;
+    const worker = async () => {
+      while (next < offs.length) {
+        const off = offs[next++];
+        const want = Math.min(chunk, SCREEN_BYTES - off);
+        const got = await this.readIoMap(MODULE.DISPLAY, SCREEN_OFFSET + off, want);
+        if (got.length < want) throw new Error('NXT: short screen read');
+        out.set(got.subarray(0, want), off);
+      }
+    };
+    await Promise.all(Array.from({ length: depth }, worker));
+    return out;
+  }
+
+  /** Draw over the whole screen (800 bytes as getScreen gives them). The brick's menu draws over it again when it changes. */
+  async setScreen(pages) {
+    for (let off = 0; off < SCREEN_BYTES; off += IO_CHUNK) await this.writeIoMap(MODULE.DISPLAY, SCREEN_OFFSET + off, Array.from(pages.slice(off, off + IO_CHUNK)));
+  }
+
+  /**
+   * Draw on the screen while a program runs in the app: shapes in logical dots (lib/lcd.js), over
+   * what was drawn before unless `clear`. The whole screen is written (25 small messages).
+   */
+  async drawShapes(shapes, clear = false) {
+    if (clear || !this._lcd) this._lcd = new Lcd();
+    drawOn(this._lcd, shapes);
+    await this.setScreen(this._lcd.toPages());
+  }
+
+  /** Press a button of the brick: 'left' | 'enter' | 'right' | 'exit' (the menu reacts as to a real press). */
+  pressButton(name) {
+    const code = BUTTON[name];
+    if (!code) return Promise.resolve();
+    return this.writeIoMap(MODULE.UI, UI_BUTTON_OFFSET, [code]);
   }
 
   async setBrickName(name) {

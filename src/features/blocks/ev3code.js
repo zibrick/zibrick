@@ -12,6 +12,8 @@ import { brickName } from '@/lib/names.js'; // also makes screen text ASCII: the
 import { RbfBuilder, OP, MATH, STRINGS, SOUND, DRAW, UI_READ, INPUT_DEVICE, lc, lcf, lcs, gv } from '@/lib/rbf.js';
 import { IR_SEEK, IR_REMOTE, IR_CHANNELS, irCodesWith } from '@/lib/irbeacon.js';
 import './blocks.js'; // block definitions
+import { pictureShapes, fitShapes, screenScale, SCREEN } from '@/lib/lcd.js';
+import { EV3_SCREEN } from '@/lib/ev3.js';
 
 const DEFAULTS = { left: 1, right: 2, dirLeft: 1, dirRight: 1, wheel: 5.6, axle: 11.5, actionMotor: null, lightThreshold: 50, car: false };
 
@@ -504,6 +506,39 @@ class Compiler {
     this.w.place(done);
     return { p: gv(out), cap: NUM_TEXT };
   }
+  /** Blocks' dots (100 × 64, y down) → the EV3's 178 × 128 screen, as int16 parameters. */
+  screenX(x, axis) {
+    const { k, ox, oy } = screenScale(EV3_SCREEN.w, EV3_SCREEN.h);
+    const o = axis === 'r' ? 0 : axis === 'x' ? ox : oy;
+    if (isConst(x)) return lc(Math.round(o + x.v * k));
+    return this.i16(this.op2(OP.ADDF, this.op2(OP.MULF, x, K(k)), K(o)));
+  }
+  /** A dot, line or circle: xs are values in the blocks' dots. */
+  shape(kind, xs) {
+    const ax = kind === 'circle' ? ['x', 'y', 'r'] : ['x', 'y', 'x', 'y'];
+    const ps = xs.map((x, i) => this.screenX(x, ax[i]));
+    const cmd = kind === 'dot' ? DRAW.PIXEL : kind === 'line' ? DRAW.LINE : DRAW.CIRCLE;
+    this.w.op(OP.UI_DRAW, lc(cmd), lc(1), ...ps);
+    this.w.op(OP.UI_DRAW, lc(DRAW.UPDATE));
+    this.screenTouched();
+  }
+  screenTouched() {
+    this.usedScreen = true;
+    this.w.op(OP.MOVEF_F, lcf(0), gv((this.line ??= this.b.float())));
+  }
+  clearScreen() {
+    this.w.op(OP.UI_DRAW, lc(DRAW.FILLWINDOW), lc(0), lc(0), lc(0));
+  }
+  picture(id) {
+    this.clearScreen();
+    for (const s of fitShapes(pictureShapes(id, SCREEN.w, SCREEN.h), EV3_SCREEN.w, EV3_SCREEN.h)) {
+      if (s.kind === 'circle') this.w.op(OP.UI_DRAW, lc(DRAW.CIRCLE), lc(1), lc(s.x), lc(s.y), lc(s.r));
+      else this.w.op(OP.UI_DRAW, lc(DRAW.LINE), lc(1), lc(s.x1), lc(s.y1), lc(s.x2), lc(s.y2));
+    }
+    this.w.op(OP.UI_DRAW, lc(DRAW.UPDATE));
+    this.screenTouched();
+  }
+
   /** print: the next of the screen's lines, clearing the screen when it starts again at the top. */
   print(text) {
     const line = (this.line ??= this.b.float());
@@ -701,6 +736,15 @@ class Compiler {
         return;
       }
       case 'nxt_print': this.print(this.text(b.getInputTargetBlock('TEXT'))); return;
+      case 'nxt_screen_picture': this.picture(f('PIC')); return;
+      case 'nxt_screen_line': this.shape('line', ['X1', 'Y1', 'X2', 'Y2'].map((n) => this.input(b, n, 0))); return;
+      case 'nxt_screen_circle': this.shape('circle', [['X', 50], ['Y', 32], ['R', 20]].map(([n, d]) => this.input(b, n, d))); return;
+      case 'nxt_screen_dot': this.shape('dot', [['X', 50], ['Y', 32]].map(([n, d]) => this.input(b, n, d))); return;
+      case 'nxt_screen_clear':
+        this.clearScreen();
+        this.w.op(OP.UI_DRAW, lc(DRAW.UPDATE));
+        this.screenTouched();
+        return;
       case 'nxt_timer_reset': this.w.op(OP.TIMER_READ, gv(this.timerStart)); return;
 
       case 'procedures_callnoreturn': this.call(b, false); return;

@@ -9,9 +9,39 @@
 // Bytecode parameters: LC0 (-31..31 in one byte), LC1/LC2/LC4 (0x81/0x82/0x83 +
 // little-endian value), LCS (0x84 + text + 0), GV0 (0x60 | global index).
 
+import { fitShapes, Lcd } from './lcd.js';
+
+const FB = '/dev/fb0';
+const FB_COPY = '/tmp/zibrick-screen';
+const FB_GZ = '/tmp/zibrick-screen.gz';
+// lms2012 button numbers
+export const EV3_BUTTON = { up: 1, enter: 2, down: 3, right: 4, left: 5, exit: 6 };
+
+/** The bytes of the EV3 framebuffer → an Lcd 178 × 128 (see Ev3.getScreen). */
+export function ev3Screen(data) {
+  const lcd = new Lcd(178, 128);
+  if (data.length >= 7680) {
+    // 3 dots a byte: bits 7–5, 4–2, 1–0
+    for (let y = 0; y < 128; y++)
+      for (let x = 0; x < 178; x++) {
+        const b = data[y * 60 + Math.floor(x / 3)];
+        const mask = [0xe0, 0x1c, 0x03][x % 3];
+        if (b & mask) lcd.px[y * 178 + x] = 1;
+      }
+  } else {
+    // 1 bit a dot, a row = length / 128 bytes, the leftmost dot in the lowest bit
+    const stride = Math.floor(data.length / 128);
+    for (let y = 0; y < 128; y++)
+      for (let x = 0; x < 178 && x < stride * 8; x++) if (data[y * stride + (x >> 3)] & (1 << (x & 7))) lcd.px[y * 178 + x] = 1;
+  }
+  return lcd;
+}
+
+export const EV3_SCREEN = { w: 178, h: 128 };
+
 export const OP = {
   PROGRAM_STOP: 0x02, PROGRAM_START: 0x03,
-  UI_READ: 0x81, SOUND: 0x94, INPUT_DEVICE: 0x99,
+  SYSTEM: 0x60, UI_READ: 0x81, UI_BUTTON: 0x83, UI_DRAW: 0x84, SOUND: 0x94, INPUT_DEVICE: 0x99,
   FILE: 0xc0, COM_GET: 0xd3, COM_SET: 0xd4,
   OUTPUT_STOP: 0xa3, OUTPUT_POWER: 0xa4, OUTPUT_START: 0xa6, OUTPUT_TEST: 0xa9,
   OUTPUT_STEP_POWER: 0xac, OUTPUT_CLR_COUNT: 0xb2, OUTPUT_GET_COUNT: 0xb3,
@@ -21,6 +51,10 @@ export const SUB = {
   GET_VBATT: 1, GET_FW_VERS: 10, GET_LBATT: 18,
   // opSOUND
   BREAK: 0, TONE: 1,
+  // opUI_BUTTON
+  BUTTON_PRESS: 5, BUTTON_RELEASE: 6,
+  // opUI_DRAW
+  DRAW_UPDATE: 0, DRAW_PIXEL: 2, DRAW_LINE: 3, DRAW_CIRCLE: 4, DRAW_FILLWINDOW: 0x13,
   // opINPUT_DEVICE
   GET_TYPEMODE: 5, READY_SI: 29,
   // opCOM_GET / opCOM_SET
@@ -32,7 +66,7 @@ export const SYS = {
   BEGIN_DOWNLOAD: 0x92, CONTINUE_DOWNLOAD: 0x93, BEGIN_UPLOAD: 0x94, CONTINUE_UPLOAD: 0x95,
   LIST_FILES: 0x99, CONTINUE_LIST_FILES: 0x9a, CREATE_DIR: 0x9b, DELETE_FILE: 0x9c,
 };
-export const TYPE = { DIRECT: 0x00, DIRECT_NOREPLY: 0x80, SYSTEM: 0x01, DIRECT_OK: 0x02, DIRECT_ERR: 0x04, SYSTEM_OK: 0x03, SYSTEM_ERR: 0x05 };
+export const TYPE = { DIRECT: 0x00, DIRECT_NOREPLY: 0x80, SYSTEM: 0x01, DIRECT_OK: 0x02, DIRECT_ERR: 0x04, SYSTEM_OK: 0x03, SYSTEM_ERR: 0x05, SYSTEM_NO_REPLY: 0x81 };
 export const STATUS = { SUCCESS: 0, END_OF_FILE: 8 };
 const SYSTEM_STATUS = ['success', 'unknown handle', 'handle not ready', 'corrupt file', 'no handles available',
   'no permission', 'illegal path', 'file exists', 'end of file', 'size error', 'unknown error', 'illegal filename', 'illegal connection'];
@@ -313,6 +347,18 @@ export class Ev3 {
     return this.directNoReply([OP.SOUND, lc(SUB.BREAK)]);
   }
 
+  /** Draw on the 178 × 128 screen while a program runs in the app: shapes in logical dots (lib/lcd.js). */
+  drawShapes(shapes, clear = false) {
+    const ops = clear ? [OP.UI_DRAW, lc(SUB.DRAW_FILLWINDOW), lc(0), lc(0), lc(0)] : [];
+    for (const s of fitShapes(shapes, EV3_SCREEN.w, EV3_SCREEN.h)) {
+      if (s.kind === 'line') ops.push(OP.UI_DRAW, lc(SUB.DRAW_LINE), lc(1), lc(s.x1), lc(s.y1), lc(s.x2), lc(s.y2));
+      else if (s.kind === 'circle') ops.push(OP.UI_DRAW, lc(SUB.DRAW_CIRCLE), lc(1), lc(s.x), lc(s.y), lc(s.r));
+      else ops.push(OP.UI_DRAW, lc(SUB.DRAW_PIXEL), lc(1), lc(s.x), lc(s.y));
+    }
+    ops.push(OP.UI_DRAW, lc(SUB.DRAW_UPDATE));
+    return this.directNoReply(ops.flat());
+  }
+
   async getBatteryMv() {
     const v = await this.direct([OP.UI_READ, lc(SUB.GET_VBATT), gv(0)], 4);
     return Math.round(v.getFloat32(0, true) * 1000);
@@ -378,7 +424,7 @@ export class Ev3 {
     const parts = [first.data.subarray(5)];
     let got = parts[0].length;
     while (got < size) {
-      const next = await this.system(SYS.CONTINUE_LIST_FILES, [handle, u16(CHUNK)], [STATUS.SUCCESS, STATUS.END_OF_FILE]);
+      const next = await this.system(SYS.CONTINUE_LIST_FILES, [handle, u16(chunkSize)], [STATUS.SUCCESS, STATUS.END_OF_FILE]);
       const chunk = next.data.subarray(1);
       if (!chunk.length) break;
       parts.push(chunk);
@@ -411,8 +457,90 @@ export class Ev3 {
     }
   }
 
-  async downloadFile(name, onProgress) {
-    const first = await this.system(SYS.BEGIN_UPLOAD, [u16(CHUNK), cstr(this._path(name))], [STATUS.SUCCESS, STATUS.END_OF_FILE]);
+  downloadFile(name, onProgress) {
+    return this._upload(this._path(name), onProgress);
+  }
+
+  // ---- the screen and the buttons (feature 'screen') ----
+  // The firmware has no command that reads the screen. Linux keeps it in /dev/fb0: try to fetch
+  // that file like any other; if the firmware won't give it (outside its folders, or size 0),
+  // copy it to /tmp with opSYSTEM first. Which way worked is remembered. Format by its size:
+  // 7680 bytes = 60 bytes a row, 3 dots a byte (lms2012's LCD buffer), 3072 = 24 bytes a row,
+  // 1 bit a dot. Not tried on a brick yet: screenInfo tells what came.
+
+  async getScreen() {
+    if (!this._screenWay) return this._pickScreenWay();
+    let data = null;
+    if (this._screenWay === 'gzip') data = await this._screenGzip().catch(() => null);
+    if (!data && this._screenWay !== 'copy') {
+      data = await this._upload(FB).catch(() => null);
+      if (data?.length >= 3072) this._screenWay = 'direct';
+      else data = null;
+    }
+    if (!data) {
+      await this.direct([OP.SYSTEM, lcs(`cp ${FB} ${FB_COPY}`), gv(0)], 4);
+      data = await this._upload(FB_COPY);
+      this._screenWay = 'copy';
+    }
+    this.screenInfo = { way: this._screenWay, bytes: this._screenWay === 'gzip' ? this._gzBytes : data.length };
+    return ev3Screen(data);
+  }
+
+  // First frame: try the screen packed by gzip on the brick (a few hundred bytes instead of 7680:
+  // one piece over Bluetooth instead of nine) and the plain file; keep whichever came faster.
+  async _pickScreenWay() {
+    let t = performance.now();
+    const packed = await this._screenGzip().catch(() => null);
+    const gzipMs = performance.now() - t;
+    t = performance.now();
+    this._screenWay = 'direct';
+    const screen = await this.getScreen();
+    const plainMs = performance.now() - t;
+    if (packed && (this._screenWay !== 'direct' || gzipMs < plainMs)) {
+      this._screenWay = 'gzip';
+      this.screenInfo = { way: 'gzip', bytes: this._gzBytes };
+      return ev3Screen(packed);
+    }
+    return screen;
+  }
+
+  async _screenGzip() {
+    await this.direct([OP.SYSTEM, lcs(`gzip -c ${FB} > ${FB_GZ}`), gv(0)], 4);
+    // the packed screen is often just over 900 bytes: ask for up to 1000 (the reply is then 1012,
+    // still inside the 1024-byte telegram) so it comes in one piece; if the brick refuses, 900
+    let raw;
+    try {
+      raw = await this._upload(FB_GZ, null, this._bigChunk === false ? CHUNK : 1000);
+    } catch (e) {
+      if (this._bigChunk !== undefined) throw e;
+      this._bigChunk = false;
+      raw = await this._upload(FB_GZ);
+    }
+    this._bigChunk ??= true;
+    if (raw[0] !== 0x1f || raw[1] !== 0x8b) throw new Error('EV3: no gzip');
+    this._gzBytes = raw.length;
+    const out = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if (out.length < 3072) throw new Error('EV3: short screen');
+    return out;
+  }
+
+
+  /** Reboot into firmware update mode (system command 0xA0, no reply): the link goes away. */
+  async enterFirmwareUpdate() {
+    await this._write(Uint8Array.from([...u16(this._next()), TYPE.SYSTEM_NO_REPLY, 0xa0]));
+  }
+
+  /** Press a button: 'up' | 'down' | 'left' | 'right' | 'enter' | 'exit'. */
+  async pressButton(name) {
+    const b = EV3_BUTTON[name];
+    if (!b) return;
+    await this.directNoReply([OP.UI_BUTTON, lc(SUB.BUTTON_PRESS), lc(b)]);
+    await new Promise((r) => setTimeout(r, 120));
+    await this.directNoReply([OP.UI_BUTTON, lc(SUB.BUTTON_RELEASE), lc(b)]);
+  }
+
+  async _upload(path, onProgress, chunkSize = CHUNK) {
+    const first = await this.system(SYS.BEGIN_UPLOAD, [u16(chunkSize), cstr(path)], [STATUS.SUCCESS, STATUS.END_OF_FILE]);
     const size = new DataView(first.data.buffer, first.data.byteOffset).getUint32(0, true);
     const handle = first.data[4];
     const out = new Uint8Array(size);

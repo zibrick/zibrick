@@ -14,6 +14,7 @@ import { noteToHz } from '@/lib/music.js';
 import { brickName } from '@/lib/names.js';
 import { RxeBuilder, TC, OP, CC, NOT_CC, IN, OUT, SYS } from '@/lib/rxe.js';
 import './blocks.js'; // block definitions
+import { pictureShapes, SCREEN } from '@/lib/lcd.js';
 
 const DEFAULTS = { left: 1, right: 2, dirLeft: 1, dirRight: 1, wheel: 5.6, axle: 11.5, actionMotor: null, lightThreshold: 50, car: false };
 
@@ -637,6 +638,40 @@ class Compiler {
     this.w.op(OP.MOV, [p.f[3], clearId]);
     this.w.op(OP.SYSCALL, [SYS.DRAW_TEXT, p.id]);
   }
+  /**
+   * A dot, line or circle (DrawPoint / DrawLine / DrawCircle). xs: integer items in the blocks'
+   * dots (y down); the NXT counts y from the bottom.
+   */
+  shape(kind, xs, clearId) {
+    const flip = (y) => {
+      const t = this.temp();
+      this.w.op(OP.SUB, [t, this.k(SCREEN.h - 1), y]);
+      return t;
+    };
+    const sys = { dot: SYS.DRAW_POINT, line: SYS.DRAW_LINE, circle: SYS.DRAW_CIRCLE }[kind];
+    const p = this.per(kind, () => this.b.cluster(
+      kind === 'dot' ? [TC.SBYTE, [TC.SWORD, TC.SWORD], TC.ULONG]
+        : kind === 'line' ? [TC.SBYTE, [TC.SWORD, TC.SWORD], [TC.SWORD, TC.SWORD], TC.ULONG]
+          : [TC.SBYTE, [TC.SWORD, TC.SWORD], TC.UBYTE, TC.ULONG]));
+    this.w.op(OP.MOV, [p.f[1] + 1, xs[0]]);
+    this.w.op(OP.MOV, [p.f[1] + 2, flip(xs[1])]);
+    if (kind === 'line') {
+      this.w.op(OP.MOV, [p.f[2] + 1, xs[2]]);
+      this.w.op(OP.MOV, [p.f[2] + 2, flip(xs[3])]);
+    } else if (kind === 'circle') this.w.op(OP.MOV, [p.f[2], xs[2]]);
+    this.w.op(OP.MOV, [p.f[kind === 'dot' ? 2 : 3], clearId]);
+    this.w.op(OP.SYSCALL, [sys, p.id]);
+    this.screenTouched();
+  }
+  screenTouched() {
+    this.line ??= this.b.scalar(TC.SLONG);
+    this.w.op(OP.MOV, [this.line, this.k(0)]);
+  }
+  picture(id) {
+    pictureShapes(id, SCREEN.w, SCREEN.h).forEach((s, i) =>
+      this.shape(s.kind, s.kind === 'circle' ? [s.x, s.y, s.r].map((v) => this.k(v)) : [s.x1, s.y1, s.x2, s.y2].map((v) => this.k(v)), this.k(i === 0 ? 1 : 0)));
+  }
+
   /** print: the next of the screen's 8 lines, clearing the screen when it starts again at the top. */
   print(textId) {
     this.line ??= this.b.scalar(TC.SLONG);
@@ -840,6 +875,14 @@ class Compiler {
         return;
       }
       case 'nxt_print': this.print(this.text(b.getInputTargetBlock('TEXT'))); return;
+      case 'nxt_screen_picture': this.picture(f('PIC')); return;
+      case 'nxt_screen_line': this.shape('line', ['X1', 'Y1', 'X2', 'Y2'].map((n) => this.at(this.input(b, n, 0), 1)), this.k(0)); return;
+      case 'nxt_screen_circle': this.shape('circle', [['X', 50], ['Y', 32], ['R', 20]].map(([n, d]) => this.at(this.input(b, n, d), 1)), this.k(0)); return;
+      case 'nxt_screen_dot': this.shape('dot', [['X', 50], ['Y', 32]].map(([n, d]) => this.at(this.input(b, n, d), 1)), this.k(0)); return;
+      case 'nxt_screen_clear':
+        this.draw(this.b.string(''), this.k(0), this.k(1));
+        this.screenTouched();
+        return;
       case 'nxt_timer_reset': this.w.op(OP.GETTICK, [this.timerStart]); return;
 
       case 'procedures_callnoreturn': this.call(b, false); return;

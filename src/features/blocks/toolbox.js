@@ -17,6 +17,8 @@ export const BLOCK_NEEDS = {
   nxt_battery: 'battery',
   nxt_tone: 'tone', nxt_note: 'tone', nxt_sound_file: 'soundFiles', nxt_play_sound: 'sounds', nxt_play_clip: 'phone',
   nxt_mail_send: 'mailbox', nxt_mail_read: 'mailbox',
+  nxt_screen_picture: 'display', nxt_screen_line: 'display', nxt_screen_circle: 'display', nxt_screen_dot: 'display', nxt_screen_clear: 'display',
+  nxt_matrix_image: 'matrix', nxt_matrix_draw: 'matrix',
 };
 
 /**
@@ -136,6 +138,13 @@ const fullToolbox = () => ({
       contents: [
         block('nxt_say', { TEXT: t(Blockly.Msg.NXT_HELLO) }),
         block('nxt_print', { TEXT: t(Blockly.Msg.NXT_HELLO) }),
+        block('nxt_screen_picture'),
+        block('nxt_screen_line', { X1: n(0), Y1: n(0), X2: n(99), Y2: n(63) }),
+        block('nxt_screen_circle', { X: n(50), Y: n(32), R: n(20) }),
+        block('nxt_screen_dot', { X: n(50), Y: n(32) }),
+        block('nxt_screen_clear'),
+        block('nxt_matrix_image'),
+        block('nxt_matrix_draw'),
         block('nxt_mail_send', { TEXT: t('go') }),
         block('nxt_mail_read'),
       ],
@@ -234,6 +243,8 @@ const iconsToolbox = () => ({
         block('nxt_tone', { HZ: n(440), MS: n(300) }),
         block('nxt_play_sound', { N: n(1) }),
         block('nxt_say', { TEXT: t(Blockly.Msg.NXT_HELLO) }),
+        block('nxt_screen_picture'),
+        block('nxt_matrix_image'),
       ],
     },
   ],

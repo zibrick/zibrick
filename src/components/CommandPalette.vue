@@ -110,7 +110,7 @@ const commands = computed(() => {
   } else {
     for (const kind of Object.keys(conn.brick.transports)) {
       if (!conn.support[kind]) continue;
-      list.push({ id: 'connect:' + kind, title: `${t('connect.connect')}: ${t(KIND_LABEL[kind] ?? kind)}`, icon: kind === 'sim' ? 'smart_toy' : kind === 'usb' ? 'usb' : 'bluetooth', group: robot, keywords: conn.brick.title, run: () => connect(kind) });
+      list.push({ id: 'connect:' + kind, title: `${t('connect.connect')}: ${t(conn.brick.kindLabels?.[kind]?.label ?? KIND_LABEL[kind] ?? kind)}`, icon: conn.brick.kindLabels?.[kind]?.icon ?? (kind === 'sim' ? 'smart_toy' : kind === 'usb' ? 'usb' : 'bluetooth'), group: robot, keywords: conn.brick.title, run: () => connect(kind) });
     }
   }
 

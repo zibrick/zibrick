@@ -424,6 +424,11 @@ export class PybricksHub {
     stopBrowserTone();
     return Promise.resolve();
   }
+
+  /** The 5 × 5 light matrix (SPIKE Prime, Robot Inventor): 25 bits, bit 0 = top left, row by row. */
+  async showMatrix(bits) {
+    await this.call('D', [bits & 0x1ffffff], { wait: false });
+  }
 }
 
 // ---------------------------------------------------------------- simulator
@@ -438,7 +443,7 @@ export class PybricksSim {
     this.hub = hub;
     this.ports = ports;
     this.speaker = speaker;
-    this.portCount = hub === 'EssentialHub' ? 2 : 6;
+    this.portCount = { EssentialHub: 2, CityHub: 2, TechnicHub: 4, MoveHub: 4 }[hub] ?? 6;
     this.world = fieldBrick(robot, 6);
     this.world.drive = { ...this.world.drive, left: 0, right: 1, dirLeft: 1, dirRight: 1, synced: null };
     this.running = false;
@@ -585,6 +590,10 @@ export class PybricksSim {
       case 'T':
         if (!this.speaker) v = "!AttributeError('speaker')";
         break;
+      case 'D':
+        w.matrix = a[0];
+        w.onchange?.();
+        break;
     }
     return `@${id} ${v}\r\n`;
   }
@@ -640,4 +649,13 @@ export class PybricksSimTransport {
 
 export class PybricksEssentialSimTransport extends PybricksSimTransport {
   static options = { hub: 'EssentialHub', ports: { 0: 'motor', 1: 'motor' }, speaker: false };
+}
+export class PybricksTechnicSimTransport extends PybricksSimTransport {
+  static options = { hub: 'TechnicHub', ports: { 0: 'motor', 1: 'motor', 3: 'motor' }, speaker: false };
+}
+export class PybricksCitySimTransport extends PybricksSimTransport {
+  static options = { hub: 'CityHub', ports: { 0: 'dc', 1: 'cds' }, speaker: false };
+}
+export class PybricksMoveSimTransport extends PybricksSimTransport {
+  static options = { hub: 'MoveHub', ports: { 0: 'motor', 1: 'motor', 2: 'cds', 3: 'motor' }, speaker: false };
 }

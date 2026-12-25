@@ -59,6 +59,7 @@ export default {
     "backupReminder": "Tavo programos saugomos tik šioje naršyklėje. Išsaugok kopiją kompiuteryje, kad jos nepasimestų.",
     "carSizeHint": "Pagal juos skaičiuojami posūkiai kampu. Jei mašina pasisuka per mažai, padidink posūkio spindulį; jei per daug – sumažink.",
     "code": "Kodas",
+    "codeLang": "Kodo kalba",
     "defaultProject": "Mano programa",
     "delete": "Ištrinti projektą",
     "deleteConfirm": "Ištrinti projektą?",
@@ -83,6 +84,7 @@ export default {
     "project": "Projektas",
     "projectN": "Projektas {n}",
     "projectName": "Projekto pavadinimas",
+    "pythonNote": "Ta pati programa Python kalba SPIKE blokui (SPIKE App 3)",
     "restored": "Pridėta programų iš atsarginės kopijos: {n}. Jau buvo: {skipped}.",
     "running": "Programa veikia",
     "showCode": "Rodyti JavaScript kodą",
@@ -188,12 +190,17 @@ export default {
     "connect": "Prisijungti",
     "disconnect": "Atsijungti",
     "model": "Konstruktorius",
+    "rcxSerialTower": "Nuoseklusis bokštas",
+    "rcxTowerHint": "Infraraudonieji spinduliai: nukreipk RCX į bokštą",
+    "rcxUsbTower": "USB bokštas",
     "serial": "Bluetooth / nuoseklusis prievadas",
     "serialHint": "Web Serial: susietas blokas arba /dev/rfcomm0",
     "sim": "Simuliatorius",
     "simHint": "Virtualus robotas – išbandyti be tikro",
     "usb": "USB laidas",
-    "usbHint": "WebUSB / WebHID, blokas prijungtas USB laidu"
+    "usbHint": "WebUSB / WebHID, blokas prijungtas USB laidu",
+    "vllScreen": "Ekrano mirksėjimas (VLL)",
+    "vllScreenHint": "Priglausk Micro Scout šviesos jutiklį prie balto kvadrato"
   },
   "consent": {
     "accept": "Leisti",
@@ -293,6 +300,27 @@ export default {
     "waitButton": "Paspausk žaidimų pulto mygtuką…",
     "waitKey": "Paspausk klavišą… (Esc — atšaukti)"
   },
+  "diag": {
+    "again": "Dar kartą",
+    "allowed": "Anksčiau leistų įrenginių ({api}): {n}",
+    "apiMissing": "Šioje naršyklėje nėra Web {api}",
+    "apiOk": "Web {api} šioje naršyklėje veikia",
+    "btOff": "Bluetooth išjungtas arba nėra adapterio: įjunk jį sistemoje",
+    "fast": "Robotas atsako per {ms} ms, {n} iš {n}",
+    "frame": "Programa atidaryta kitame puslapyje: ten naršyklė gali drausti įrenginius",
+    "howTo": "Kaip prijungti",
+    "insecure": "Puslapis ne per HTTPS: naršyklė slepia Bluetooth ir USB. Atidaryk zibrick.app",
+    "linux": "Linux: sistema turi leisti naršyklei naudoti įrenginį (žr. „Kaip prijungti“)",
+    "lossy": "Prarasta {lost} iš {n} atsakymų ({ms} ms): prieik arčiau, patikrink baterijas",
+    "noAnswer": "Robotas neatsako: ar jis įjungtas ir arti? Baterijos?",
+    "noApi": "Ši naršyklė negali prijungti šio modelio ({kinds}). Pabandyk Chrome arba Edge",
+    "noneAllowed": "Dar nėra leisto įrenginio ({api}): paspausk „Prijungti“ ir pasirink robotą sąraše",
+    "notConnected": "Robotas neprijungtas: prijunk ir patikrink dar kartą",
+    "secure": "Apsaugotas puslapis: naršyklė čia leidžia įrenginius",
+    "simOnly": "Šis modelis veikia tik simuliatoriuje",
+    "slow": "Robotas atsako lėtai ({ms} ms): prieik arčiau, mažiau įrenginių aplink",
+    "title": "Patikrinti ryšį"
+  },
   "drive": {
     "action": "Veiksmas",
     "actionHint": "Paspaudimas: trumpas veiksmas. Laikymas ilgiau nei 0,5 s: ilgas veiksmas. Klavišas: tarpas",
@@ -366,6 +394,24 @@ export default {
     "text": "Šis skirtukas veikia su prijungtu robotu.",
     "title": "Prijunk robotą",
     "trySim": "Išbandyti simuliatoriuje"
+  },
+  "ev3fw": {
+    "badFile": "Tai ne EV3 programinė įranga",
+    "cardHint": "Įrašyk į EV3 oficialią LEGO programinę įrangą USB laidu",
+    "done": "Baigta! EV3 persikrauna su nauja programine įranga. Prijunk jį vėl.",
+    "failed": "Nepavyko atnaujinti programinės įrangos: {e}. EV3 lieka atnaujinimo režime, bandyk dar kartą.",
+    "fileHint": "Oficialus LEGO failas: programinė įranga 1.09H (namų rinkinys) arba 1.10E (mokomasis), .bin failas apie 16 MB.",
+    "linux": "Linux: vieną kartą suteik sau prieigą prie EV3 atnaujinimo režime:",
+    "logDone": "EV3 programinė įranga atnaujinta",
+    "modeApp": "EV3 prijungtas: programa pati jį perjungs. Tada prijunk USB laidą, jei jis neprijungtas.",
+    "modeButtons": "Mygtukais: išjunk EV3, laikyk „dešinėn“ ir paspausk vidurinį mygtuką. Atleisk, kai ekrane pasirodys Updating. Prijunk USB laidą.",
+    "modeSent": "EV3 persijungė į atnaujinimo režimą",
+    "noBrowser": "EV3 programinei įrangai atnaujinti reikia Chrome arba Edge kompiuteryje: Android neturi WebHID.",
+    "stage": {
+      "erase": "Trinu atmintį (apie 2 minutes)…"
+    },
+    "version": "Blokas: plokštė V{hw}, EEPROM V{ee}",
+    "writeHint": "Paspausk mygtuką ir sąraše pasirink EV3. Trynimas užtruks apie 2 minutes, įrašymas dar kelias minutes. Neatjunk laido."
   },
   "examples": {
     "avoid": "Kliūčių apvažiavimas (atstumo jutiklis)",
@@ -489,7 +535,19 @@ export default {
     "ok": "Supratau",
     "platformsBle": "<b>Android:</b> Chrome. <b>Kompiuteris:</b> Chrome arba Edge (Windows, macOS, ChromeOS; Linux sistemoje įjunk <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> nemokama naršyklė <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (Safari neturi Web Bluetooth; mes jos dar netikrinome).",
     "platformsHid": "<b>Tik kompiuteris:</b> Chrome arba Edge 117+ (Windows, macOS, Linux, ChromeOS). Telefonuose ir planšetėse nėra WebHID, ten veikia tik simuliatorius.<br />Firefox ir Safari nepalaikomos.",
+    "platformsRcx": "<b>Kompiuteris:</b> Chrome arba Edge 117+ (Windows, macOS, Linux, ChromeOS).<br /><b>Android:</b> Chrome, USB bokštas per OTG adapterį.<br /><b>iPhone / iPad:</b> RCX prijungti negalima. Veikia tik simuliatorius.<br />Firefox ir Safari nepalaikomi.",
     "platformsSerial": "<b>Kompiuteris:</b> Chrome arba Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+ per Bluetooth; USB laidui reikia OTG adapterio.<br /><b>iPhone / iPad:</b> {name} prijungti negalima: iOS naršyklės neturi nei Web Serial, nei WebUSB. Veikia tik simuliatorius.<br />Firefox ir Safari nepalaikomos.",
+    "platformsVll": "Bet kuri naršyklė: kodus perduoda ekrano mirksėjimas. Padidink ekrano ryškumą",
+    "rcxAim": "Įjunk RCX ir padėk jį 10–25 cm prieš bokštą, tamsiu langeliu į bokštą.",
+    "rcxFirmware": "RCX po baterijų keitimo neturi programinės įrangos: įrašyk ją skirtuke „Blokas“ iš RIS disko .lgo failo (firm0328.lgo RCX 2.0).",
+    "rcxLinux": "Linux atiduoda bokštą savo tvarkyklei: išjunk ją ir leisk naršyklei naudoti bokštą:",
+    "rcxSerial1": "Įdėk į nuoseklųjį bokštą 9 V bateriją ir prijunk jį prie COM prievado arba USB adapterio.",
+    "rcxSerial2": "Meniu „Prijungti“ pasirink „Nuoseklusis bokštas“ ir jo prievadą.",
+    "rcxSerialTitle": "Nuoseklusis bokštas",
+    "rcxUsb1": "Įkišk USB bokštą į kompiuterį ir perjunk jį į tolimą režimą (platus spindulys).",
+    "rcxUsb2": "Meniu „Prijungti“ pasirink „USB bokštas“ ir sąraše pasirink bokštą.",
+    "rcxUsbTitle": "USB bokštas",
+    "rcxWindows": "Windows 10 ir 11 LEGO bokšto tvarkyklė neveikia: vieną kartą įdiek bokštui (0694 0001) WinUSB tvarkyklę per Zadig.",
     "relogin": "tada atsijunk ir vėl prisijunk prie sistemos",
     "rfcomm": "Jei {name} sąraše nepasirodo (Linux), susiek RFCOMM rankiniu būdu pagal jo Bluetooth adresą ir pasirink prievadą <code>/dev/rfcomm0</code>:",
     "robotisBt": "<b>BT-210:</b> susiek jį sistemos Bluetooth nustatymuose (PIN kodas <code>0000</code>) ir pasirink tame pačiame sąraše.",
@@ -499,6 +557,9 @@ export default {
     "sphero2bt2": "Susiek kamuolį su kompiuteriu ar telefonu sistemos Bluetooth nustatymuose. Uždaryk Sphero programėlę kituose telefonuose.",
     "titleFor": "Kaip prijungti: {name}",
     "usb": "Prijunk laidą, tada meniu „Prisijungti“ pasirink „USB laidas“. Linux sistemai reikia udev taisyklės:",
+    "vll1": "Perjunk Micro Scout jungiklį į P (programa) ir įjunk",
+    "vll2": "Paspausk „Prijungti“: ekrano viršuje atsiras baltas kvadratas",
+    "vll3": "Prispausk šviesos jutiklį prie kvadrato, geriau tamsesniame kambaryje: kiekviena komanda trunka apie sekundę",
     "wakeBuwizz": "Įjunk BuWizz mygtuku: lemputė mirksi, kol laukia prisijungimo. Jei nešviečia — įkrauk per USB.",
     "wakeCoral": "Įjunk {name} mygtuku: lemputė mirksi, kol laukia prisijungimo. Jei prijungtas USB laidas, atjunk jį: kraunantis varikliai nesisuka.",
     "wakeCubes": "Įjunk Bluetooth baterijos kubelį: lemputė mirksi, kol laukia prisijungimo. Jei nešviečia, įkrauk jį per USB.",
@@ -552,6 +613,7 @@ export default {
     "nxt8527": "MINDSTORMS NXT 1.0 (8527)",
     "nxt8547": "MINDSTORMS NXT 2.0 (8547)",
     "other": "Kitas / savas",
+    "rcx3804": "Robotics Invention System (3804, 9719, 9747)",
     "reset": "Nustatyti prievadus",
     "ri51515": "MINDSTORMS Robot Inventor (51515)",
     "spike45345": "SPIKE Essential (45345)",
@@ -831,6 +893,47 @@ export default {
     "update": "Ši Pybricks versija per sena: atnaujink ją svetainėje code.pybricks.com (reikia 3.3 ar naujesnės).",
     "wrongHub": "Tai {hub}. Pasirink tinkamą modelį sąraše ir prisijunk dar kartą."
   },
+  "rcx": {
+    "firmwareBlock": "RCX nepriėmė bloko {n}.",
+    "firmwareRefused": "RCX nepriėmė programinės įrangos.",
+    "needFirmware": "RCX dar neturi programinės įrangos: įrašyk ją skirtuke „Blokas“.",
+    "noAnswer": "RCX neatsako: įjunk jį ir nukreipk į bokštą 10–25 cm atstumu.",
+    "noFirmware": "nėra"
+  },
+  "rcxFw": {
+    "bad": "Tai ne RCX programinės įrangos failas.",
+    "done": "Programinė įranga įrašyta: RCX ekrane eina žmogeliukas.",
+    "failed": "Programinė įranga neįrašyta: {msg}",
+    "hint": "Pakeitus baterijas RCX vėl reikia programinės įrangos: pasirink .lgo failą (firm0328.lgo RCX 2.0). Įrašymas trunka 3–5 minutes.",
+    "missing": "RCX neturi programinės įrangos: varikliai ir jutikliai veiks, kai ją įrašysi. Pasirink .lgo failą (firm0328.lgo RCX 2.0), 3–5 minutės.",
+    "pick": "Įrašyti",
+    "sending": "Įrašau… {p} %. Nejudink RCX prieš bokštą.",
+    "title": "RCX programinė įranga"
+  },
+  "rcxTools": {
+    "csv": "Išsaugoti CSV",
+    "datalog": "Duomenų žurnalas",
+    "datalogHint": "Ką įrašė RCX programa",
+    "empty": "Žurnalas tuščias",
+    "kinds": {
+      "other": "Šaltinis {n}",
+      "sensor": "Jutiklis {n}",
+      "timer": "Laikmatis {n}",
+      "variable": "Kintamasis {n}",
+      "watch": "Laikrodis"
+    },
+    "longRange": "Tolimas infraraudonasis spindulys",
+    "message": "Žinutė",
+    "minutes": "{n} min",
+    "never": "Niekada",
+    "powerDown": "Išsijungti savaime po",
+    "programs": "Programos RCX (įrašytos RIS, NQC ar BricxCC)",
+    "read": "Nuskaityti",
+    "run": "Paleisti programą {n}",
+    "send": "Siųsti",
+    "stop": "Stop",
+    "title": "RCX nustatymai ir programos"
+  },
   "record": {
     "empty": "Nieko neįrašyta: įrašymo metu pavažinėk vairasvirte",
     "hint": "Nuvažiuok maršrutą: jis taps plytelių programa, kurią galėsi paleisti dar kartą",
@@ -865,7 +968,9 @@ export default {
     "maqueen": "DFRobot Maqueen (Lite)",
     "maqueenPlus": "DFRobot Maqueen Plus V2",
     "mibalance": "Save balansuojantis robotas",
+    "microScoutDroid": "Droidas su Micro Scout",
     "mirover": "Rover",
+    "rcxRoverbot": "Roverbot: varikliai A (kairysis) ir C (dešinysis)",
     "robomakerbase": "RoboMaker su ratais",
     "sbrickbase": "SBrick: varikliai A ir B",
     "spheroBall": "Sphero kamuolys",
@@ -879,6 +984,18 @@ export default {
     "tinybit": "Yahboom Tiny:bit",
     "wedo1base": "WeDo 1.0: varikliai prievaduose A (kairysis) ir B (dešinysis)",
     "wedobase": "WeDo 2.0: varikliai prievaduose A (kairysis) ir B (dešinysis)"
+  },
+  "screen": {
+    "down": "Žemyn",
+    "enter": "Įvesti (oranžinis mygtukas)",
+    "exit": "Atgal",
+    "failed": "Blokas neatidavė ekrano: {msg}",
+    "hint": "Ką rodo blokas, ir jo mygtukai iš čia",
+    "left": "Kairėn",
+    "right": "Dešinėn",
+    "title": "Bloko ekranas",
+    "up": "Aukštyn",
+    "watch": "Rodyti ekraną"
   },
   "sensorTypes": {
     "colorAmbient": "Spalva: aplinkos šviesa",
@@ -903,6 +1020,8 @@ export default {
     "puDistance": "Atstumo jutiklis",
     "puLight": "Spalvų jutiklis: atspindėta šviesa",
     "raw": "Raw (bet koks analoginis jutiklis)",
+    "rcxLight": "Šviesa (RCX)",
+    "rcxRotation": "Sukimasis (RCX)",
     "robotisTouch": "ROBOTIS lietimo jutiklis",
     "robotisUltrasonic": "ROBOTIS ultragarso jutiklis",
     "soundDb": "Garsas (dB)",
@@ -927,6 +1046,7 @@ export default {
     "outOfRange": "— (už ribų)",
     "pressed": "PASPAUSTA",
     "presses": "{n} paspaudimas | {n} paspaudimai | {n} paspaudimų",
+    "rcxTicks": "{v} (≈ {deg}°)",
     "released": "atleista"
   },
   "sensors": {
@@ -1008,6 +1128,7 @@ export default {
     "files": "Failai",
     "mailbox": "Žinutės",
     "motors": "Varikliai",
+    "screen": "Ekranas",
     "sensors": "Jutikliai",
     "sound": "Garsas",
     "test": "Patikra"
@@ -1142,6 +1263,10 @@ export default {
     "title": "Savas vertimas",
     "tooBig": "failas per didelis",
     "use": "Naudoti"
+  },
+  "vll": {
+    "hold": "Micro Scout jutiklis čia",
+    "light": "Šviesa Micro Scout"
   },
   "wiring": {
     "attachment": "Priedas",

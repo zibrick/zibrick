@@ -12,7 +12,7 @@ H = ThisHub()
 _N = str(type(H))
 _N = _N[_N.find("'") + 1:_N.rfind("'")] if "'" in _N else _N
 _N = _N.split('.')[-1]
-_P = [getattr(Port, n) for n in {'PrimeHub': 'ABCDEF', 'InventorHub': 'ABCDEF', 'TechnicHub': 'ABCD'}.get(_N, 'AB') if hasattr(Port, n)]
+_P = [getattr(Port, n) for n in {'PrimeHub': 'ABCDEF', 'InventorHub': 'ABCDEF', 'TechnicHub': 'ABCD', 'MoveHub': 'ABCD'}.get(_N, 'AB') if hasattr(Port, n)]
 _D = {}
 _G = [False]
 _KS = ((Motor, 'motor'), (ColorSensor, 'color'), (UltrasonicSensor, 'distance'), (ForceSensor, 'force'), (ColorDistanceSensor, 'cds'), (DCMotor, 'dc'))
@@ -100,6 +100,9 @@ def B():
     return H.battery.voltage()
 def T(f, ms):
     H.speaker.beep(f, ms)
+def D(b):
+    from pybricks.tools import Matrix
+    H.display.icon(Matrix([[100 if b >> (r * 5 + c) & 1 else 0 for c in range(5)] for r in range(5)]))
 `;
 
 // LOOP: with HELPER it makes the program ZiBrick downloads to the hub (protocol 1.2+): it says
@@ -109,7 +112,7 @@ def T(f, ms):
 export const LOOP = `from usys import stdin
 from uselect import poll
 from pybricks.tools import StopWatch
-_F = {'I': I, 'K': K, 'M': M, 'G': G, 'S': S, 'Z': Z, 'X': X, 'V': V, 'B': B, 'T': T}
+_F = {'I': I, 'K': K, 'M': M, 'G': G, 'S': S, 'Z': Z, 'X': X, 'V': V, 'B': B, 'T': T, 'D': D}
 def _arg(x):
     try:
         return int(x)

@@ -41,6 +41,19 @@
         </q-card-section>
       </q-card>
       <FirmwareDialog v-model="fwOpen" />
+      <q-card v-if="conn.can('ev3Firmware') && !conn.isSim && !kid.on" flat bordered>
+        <q-card-section class="row items-center no-wrap q-gutter-sm">
+          <q-icon name="system_update_alt" size="sm" color="primary" />
+          <div class="col">
+            <div class="text-subtitle1">{{ $t('firmware.title') }}</div>
+            <div class="text-caption text-grey">{{ $t('ev3fw.cardHint') }}</div>
+          </div>
+          <q-btn outline color="primary" :label="$t('firmware.open')" @click="ev3FwOpen = true" />
+        </q-card-section>
+      </q-card>
+      <Ev3FirmwareDialog v-model="ev3FwOpen" />
+      <RcxToolsCard v-if="conn.can('rcxTools') && !kid.on && !conn.nxt?.needsFirmware" />
+      <RcxFirmwareCard v-if="conn.can('rcxFirmware') && !conn.isSim && !kid.on" />
 
       <!-- micro:bit cars: the program for the micro:bit, also before connecting (without it the car can't connect) -->
       <q-card v-if="conn.can('microbitHex') && !kid.on" flat bordered>
@@ -108,7 +121,10 @@ import { useConnectionStore } from '../../stores/connection.js';
 import { useLogStore } from '../../stores/log.js';
 import { useLejosStore } from '../../stores/lejos.js';
 import PacketLog from '../../components/PacketLog.vue';
+import Ev3FirmwareDialog from '@/components/Ev3FirmwareDialog.vue';
 import FirmwareDialog from '../../components/FirmwareDialog.vue';
+import RcxFirmwareCard from '../../components/RcxFirmwareCard.vue';
+import RcxToolsCard from '../../components/RcxToolsCard.vue';
 import { ISSUES_URL } from '../../lib/project.js';
 import { brickName } from '../../lib/names.js';
 import { persistedReactive } from '../../composables/persisted.js';
@@ -122,6 +138,7 @@ const log = useLogStore();
 const lejos = useLejosStore();
 const newName = ref('');
 const fwOpen = ref(false);
+const ev3FwOpen = ref(false);
 const icons = { info: 'info', warn: 'warning', error: 'error' };
 const colors = { info: 'primary', warn: 'warning', error: 'negative' };
 
