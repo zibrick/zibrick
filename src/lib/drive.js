@@ -77,3 +77,31 @@ export function tracksToCar(left, right) {
   const steer = ((left - right) / (Math.abs(left) + Math.abs(right))) * 100 * Math.sign(speed);
   return { speed: Math.round(speed) || 0, steer: Math.round(steer) || 0 };
 }
+
+// ---- mecanum wheels: four motors, the robot also drives sideways ----
+
+/**
+ * Mecanum mixing: turn, forward and side (each −1..1, side > 0 = to the right) → powers of the
+ * four wheels, −100..100. Rollers seen from above form an X (the usual way to build them):
+ * front-left and rear-right push forward-right, the other two forward-left.
+ * The dead zone works on the whole input, like joystickToMotors.
+ */
+export function mecanumMix(turn, fwd, side, deadzone = 0.15) {
+  turn = clamp(turn);
+  fwd = clamp(fwd);
+  side = clamp(side);
+  const r = Math.hypot(turn, fwd, side);
+  if (r <= deadzone) return { fl: 0, fr: 0, rl: 0, rr: 0 };
+  const k = Math.min(1, (r - deadzone) / (1 - deadzone)) / r;
+  const w = {
+    fl: fwd + side + turn,
+    fr: fwd - side - turn,
+    rl: fwd - side + turn,
+    rr: fwd + side - turn,
+  };
+  // the biggest wheel gets the stick's deflection; the others in proportion
+  const big = Math.max(...Object.values(w).map(Math.abs));
+  const scale = big ? (k * r) / big : 0;
+  for (const key of Object.keys(w)) w[key] = Math.round(w[key] * scale * 100) || 0;
+  return w;
+}

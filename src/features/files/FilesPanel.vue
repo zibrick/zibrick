@@ -9,6 +9,9 @@
       <q-btn icon="archive" :label="$q.screen.xs ? undefined : $t('files.backup')" :aria-label="$t('files.backup')" :disable="!conn.connected || files.busy" @click="files.backup()">
         <q-tooltip>{{ $t('files.backupHint') }}</q-tooltip>
       </q-btn>
+      <q-btn icon="table_view" :label="$q.screen.xs ? undefined : $t('files.logs')" :aria-label="$t('files.logs')" :disable="!conn.connected || files.busy" @click="files.downloadLogs()">
+        <q-tooltip>{{ $t('files.logsHint') }}</q-tooltip>
+      </q-btn>
       <q-space />
       <div v-if="conn.can('programs') && files.currentProgram" class="row items-center q-gutter-sm">
         <q-badge color="positive">{{ $t('files.running', { name: files.currentProgram }) }}</q-badge>
@@ -80,7 +83,7 @@ import { ref, computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar } from 'quasar';
 import { useConnectionStore } from '../../stores/connection.js';
-import { useFilesStore } from '../../stores/files.js';
+import { useFilesStore, LOG_FILE } from '../../stores/files.js';
 
 const $q = useQuasar();
 const conn = useConnectionStore();
@@ -92,7 +95,7 @@ const pattern = ref('*.*');
 // the model's program files, and on the NXT its sounds, pictures and texts (not NXT patterns on an EV3)
 const patterns = computed(() => [
   '*.*',
-  ...[...(conn.brick.programExt ?? []), ...(conn.can('soundFiles') ? ['rso', 'ric', 'txt', 'log'] : [])].map((e) => '*.' + e),
+  ...[...(conn.brick.programExt ?? []), ...(conn.can('soundFiles') ? [conn.brick.soundExt ?? 'rso'] : []), ...(conn.brick.soundExt === 'rso' ? ['ric', 'txt', 'log', 'csv'] : [])].map((e) => '*.' + e),
 ]);
 watch(patterns, (list) => !list.includes(pattern.value) && (pattern.value = '*.*'));
 
@@ -105,7 +108,7 @@ const columns = computed(() => [
 
 const isProgram = (n) => (conn.brick.programExt ?? []).includes(n.split('.').pop().toLowerCase());
 const iconFor = (n) =>
-  isProgram(n) ? 'smart_toy' : /\.rso$/i.test(n) ? 'music_note' : /\.ric$/i.test(n) ? 'image' : 'description';
+  isProgram(n) ? 'smart_toy' : /\.rso$/i.test(n) ? 'music_note' : /\.ric$/i.test(n) ? 'image' : LOG_FILE.test(n) ? 'table_view' : 'description';
 
 // a .zip (the "Backup" archive) puts all its files back onto the brick
 const isArchive = (f) => /\.zip$/i.test(f.name);

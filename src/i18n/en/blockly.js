@@ -113,6 +113,8 @@ export default {
   NXT_TRACKS_TOOLTIP: "Power of each wheel from -100 to 100",
   NXT_DRIVE_ROT: "🚗 drive %1 %2 wheel turns at speed %3 %%",
   NXT_DRIVE_ROT_TOOLTIP: "Drive a distance: the wheels make this many turns. Exact on models with rotation sensors",
+  NXT_STRAFE: "↔️ drive sideways %1 %2 wheel turns at speed %3 %%",
+  NXT_STRAFE_TOOLTIP: "Mecanum wheels: drive to the side without turning",
   NXT_TURN_DEG: "↩️ turn %1 by %2 ° at speed %3 %%",
   NXT_TURN_DEG_TOOLTIP: "Turn on the spot by an angle: 90 is a quarter turn. Measured by the wheels on models with rotation sensors; set the wheel size on the Programs tab if the angle is off",
   NXT_TURN_FOR: "↩️ turn %1 at speed %2 %% for %3 s",

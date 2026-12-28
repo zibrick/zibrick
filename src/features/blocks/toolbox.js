@@ -9,7 +9,7 @@ const block = (type, inputs) => ({ kind: 'block', type, ...(inputs ? { inputs } 
 // What a block needs from the brick model (feature or 'sensor:<id>', see lib/bricks).
 // Blocks the model can't run are left out of the toolbox; empty categories vanish.
 export const BLOCK_NEEDS = {
-  nxt_drive: 'motors', nxt_drive_for: 'motors', nxt_turn_for: 'turn', nxt_drive_rot: 'motors', nxt_turn_deg: 'turn', nxt_steer: 'turn', nxt_tracks: 'turn', nxt_stop: 'motors',
+  nxt_drive: 'motors', nxt_drive_for: 'motors', nxt_turn_for: 'turn', nxt_drive_rot: 'motors', nxt_strafe: 'mecanum', nxt_turn_deg: 'turn', nxt_steer: 'turn', nxt_tracks: 'turn', nxt_stop: 'motors',
   nxt_action: 'motors',
   nxt_motor_on: 'motors', nxt_motor_stop: 'motors', nxt_motor_rotate: 'tacho', nxt_motor_reset: 'tacho', nxt_motor_degrees: 'tacho', nxt_motor_stall: 'stall', nxt_remote_value: 'remote', nxt_with_robot: 'fleet',
   nxt_touch: 'sensor:touch', nxt_distance: 'sensor:ultrasonic', nxt_gyro: 'sensor:gyro', nxt_infrared: 'sensor:infrared', nxt_beacon: 'sensor:irBeacon', nxt_beacon_seen: 'sensor:irBeacon', nxt_ir_button: 'sensor:irRemote', nxt_light: 'sensor:lightActive', nxt_on_line: 'sensor:lightActive',
@@ -70,6 +70,7 @@ const fullToolbox = () => ({
         block('nxt_drive_for', { SPEED: n(50), SECS: n(1) }),
         block('nxt_turn_for', { SPEED: n(50), SECS: n(0.5) }),
         block('nxt_drive_rot', { ROT: n(2), SPEED: n(50) }),
+        block('nxt_strafe', { ROT: n(1), SPEED: n(50) }),
         block('nxt_turn_deg', { ANGLE: n(90), SPEED: n(50) }),
         block('nxt_steer', { STEERING: n(30), SPEED: n(50) }),
         block('nxt_drive', { SPEED: n(50) }),
@@ -192,6 +193,7 @@ const iconsToolbox = () => ({
         block('nxt_drive_for', { SPEED: n(50), SECS: n(1) }),
         block('nxt_turn_for', { SPEED: n(50), SECS: n(0.5) }),
         block('nxt_drive_rot', { ROT: n(2), SPEED: n(50) }),
+        block('nxt_strafe', { ROT: n(1), SPEED: n(50) }),
         block('nxt_turn_deg', { ANGLE: n(90), SPEED: n(50) }),
         block('nxt_drive', { SPEED: n(50) }),
         block('nxt_stop'),

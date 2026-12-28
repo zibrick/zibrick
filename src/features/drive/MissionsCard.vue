@@ -3,7 +3,7 @@
   <q-card flat bordered>
     <q-card-section class="q-pb-sm">
       <div class="row items-center">
-        <div class="text-subtitle1">{{ $t('missions.title') }}</div>
+        <div v-if="!noTitle" class="text-subtitle1">{{ $t('missions.title') }}</div>
         <q-space />
         <span class="text-caption text-grey"><q-icon name="star" color="amber" /> {{ ms.total }} / {{ ms.MISSIONS.length * 3 }}</span>
       </div>
@@ -59,6 +59,9 @@
 <script setup>
 import { computed } from 'vue';
 import { useMissionsStore } from '@/stores/missions.js';
+
+// noTitle: under a tab with the same name (DriveView)
+defineProps({ noTitle: { type: Boolean, default: false } });
 
 const ms = useMissionsStore();
 const index = computed(() => ms.MISSIONS.findIndex((m) => m.id === ms.currentId));

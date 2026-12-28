@@ -5,7 +5,7 @@
 import { slotStore, slotKey } from './robotSlot.js';
 import { reactive, computed, ref, markRaw, watch } from 'vue';
 import { ROBOTS, robotsFor } from '../lib/robots.js';
-import { joystickToMotors, joystickToCar, tracksToCar } from '../lib/drive.js';
+import { joystickToMotors, joystickToCar, tracksToCar, mecanumMix } from '../lib/drive.js';
 import { defaultTrackActions, DUPLO_SOUND_ACTIONS, PAUSE_MS, SLOW_K, NXT_TO_LEGO } from '../lib/trackActions.js';
 import { beep } from '../lib/robots.js';
 import { useSensorsStore } from './sensors.js';
@@ -91,6 +91,8 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
   const robot = computed(() => ({ ...ROBOTS[settings.robot], ...(settings.wiring ?? {}), ...(settings.size[settings.robot] ?? {}) }));
   // a car: the drive motors turn together and a steering motor turns the front wheels
   const isCar = computed(() => robot.value.steerMotor != null);
+  // mecanum wheels: four motors (front pair = left/right, rear pair = leftRear/rightRear), drives sideways too
+  const isMecanum = computed(() => robot.value.leftRear != null && robot.value.rightRear != null && !isCar.value);
   // steering of a car: range = motor degrees each side of the centre (found by calibration),
   // target = where the steering motor was last sent (degrees from the centre)
   const steering = reactive({ range: null, calibrating: false, target: null });
@@ -124,19 +126,34 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
   let lastSent = { left: null, right: null };
   let timer = null;
 
-  function setInput(source, x, y) {
-    inputs[source] = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) };
+  const clamp1 = (v) => Math.max(-1, Math.min(1, Number(v) || 0));
+  /** x: turn, y: forward, side: sideways (only mecanum robots use it; > 0 = to the right). */
+  function setInput(source, x, y, side = 0) {
+    inputs[source] = { x: clamp1(x), y: clamp1(y), ...(side ? { side: clamp1(side) } : {}) };
   }
 
   function releaseAllInputs() {
     for (const s of Object.keys(inputs)) inputs[s] = { x: 0, y: 0 };
   }
 
+  /** Mecanum: the inputs add up (the stick moves, the turn buttons turn at the same time). */
+  function summedInput() {
+    let x = 0, y = 0, side = 0, source = null, big = 0;
+    for (const [s, v] of Object.entries(inputs)) {
+      x += v.x;
+      y += v.y;
+      side += v.side ?? 0;
+      const m = Math.hypot(v.x, v.y, v.side ?? 0);
+      if (m > big) [big, source] = [m, s];
+    }
+    return { x: clamp1(x), y: clamp1(y), side: clamp1(side), source };
+  }
+
   function strongestInput() {
     let best = { x: 0, y: 0, source: null };
     let bestMag = 0;
     for (const [source, v] of Object.entries(inputs)) {
-      const mag = Math.hypot(v.x, v.y);
+      const mag = Math.hypot(v.x, v.y, v.side ?? 0);
       if (mag > bestMag) {
         bestMag = mag;
         best = { ...v, source };
@@ -156,6 +173,7 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
       const c = tracksToCar(left, right);
       return setCar(c.speed, c.steer);
     }
+    if (isMecanum.value) return setWheels({ fl: left, fr: right, rl: left, rr: right });
     out.left = left;
     out.right = right;
     await Promise.all([
@@ -163,6 +181,31 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
       // one motor for both sides (a train, a one-motor WeDo): send it once
       r.right !== r.left && n.setMotor(r.right, right * r.dirRight),
     ]);
+  }
+
+  /** Mecanum: the four wheels' powers (−100..100); the rear motors turn like the front one of their side. */
+  async function setWheels({ fl, fr, rl, rr }) {
+    const n = conn.nxt;
+    if (!n) return;
+    const r = robot.value;
+    out.left = fl;
+    out.right = fr;
+    out.wheels = { fl, fr, rl, rr };
+    await Promise.all([
+      n.setMotor(r.left, fl * r.dirLeft),
+      n.setMotor(r.right, fr * r.dirRight),
+      n.setMotor(r.leftRear, rl * r.dirLeft),
+      n.setMotor(r.rightRear, rr * r.dirRight),
+    ]);
+  }
+
+  /** The drive motors with powers for a tank-like command: [{ port, power }] (direction applied). */
+  function wheelList(left, right) {
+    const r = robot.value;
+    const list = [{ port: r.left, power: left * r.dirLeft }];
+    if (r.right !== r.left) list.push({ port: r.right, power: right * r.dirRight });
+    if (isMecanum.value) list.push({ port: r.leftRear, power: left * r.dirLeft }, { port: r.rightRear, power: right * r.dirRight });
+    return list;
   }
 
   // a hub that drives the car itself knows its own motor wiring: only a flip by the user counts
@@ -358,10 +401,10 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
     // after a stop (Stop button, stuck, a "stop" color) a held stick or a gamepad doesn't drive on
     // until every input has been let go once
     if (stopHeld) {
-      if (inp.x || inp.y) return;
+      if (inp.x || inp.y || inp.side) return;
       stopHeld = false;
     }
-    if (stuck.value && (inp.x || inp.y)) stuck.value = false; // driving again: the warning goes
+    if (stuck.value && (inp.x || inp.y || inp.side)) stuck.value = false; // driving again: the warning goes
     let x = settings.invertTurn ? -inp.x : inp.x;
     if (robot.value.train) x = 0; // a train only goes forward and back
     if (floorKind.value) {
@@ -376,6 +419,17 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
       }
     }
     const k = turbo.value ? 1 : settings.maxSpeed / 100;
+    if (isMecanum.value) {
+      const m = summedInput();
+      out.source = m.source;
+      const w = mecanumMix(settings.invertTurn ? -m.x : m.x, m.y, m.side, settings.deadzone);
+      for (const key of Object.keys(w)) w[key] = Math.round(w[key] * k) || 0;
+      const key = JSON.stringify(w);
+      if (key === lastSent.wheels) return;
+      lastSent = { left: w.fl, right: w.fr, wheels: key };
+      setWheels(w).catch((e) => log.error(t('log.motorError', { msg: e.message })));
+      return;
+    }
     out.source = inp.source;
     x = gyroAssist(x, inp.y);
     if (x == null) return;
@@ -509,6 +563,7 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
     lastSent = { left: 0, right: 0 };
     ramped = { a: 0, b: 0 };
     out.left = out.right = 0;
+    out.wheels = null;
     steering.target = null; // the steering motor is off too: send it again next time
     await conn.run((n) => n.stopAllMotors());
   }
@@ -570,8 +625,8 @@ export const useDriveStore = slotStore('drive', (slot) => () => {
   });
 
   return {
-    settings, robot, inputs, out, lockedBy, isCar, steering, turbo, gyro, trainColor, stuck, floorKind, colorPort, watchFloor, trackActions, setTrackAction, resetTrackActions,
-    setInput, releaseAllInputs, setTracks, steerTo, calibrateSteering, action, stopAll, lock,
+    settings, robot, inputs, out, lockedBy, isCar, isMecanum, steering, turbo, gyro, trainColor, stuck, floorKind, colorPort, watchFloor, trackActions, setTrackAction, resetTrackActions,
+    setInput, releaseAllInputs, setTracks, setWheels, wheelList, steerTo, calibrateSteering, action, stopAll, lock,
     onCommand: (fn) => events.on('command', fn),
     onStop: (fn) => events.on('stop', fn),
   };

@@ -13,6 +13,7 @@
 //   body?: true                    holds a row of tiles (repeat)
 
 import { isClip } from '@/lib/clip.js';
+import { normVoice } from '@/lib/voiceFx.js';
 
 export const CATS = {
   start: { color: '#8f6d00' },
@@ -42,6 +43,12 @@ export const TILES = {
     icon: 'arrow_downward', cat: 'move', needs: 'motors',
     params: [{ key: 'speed', kind: 'speed', def: 2 }, { key: 'secs', kind: 'count', def: 1, min: 1, max: 5 }],
     blocks: (t) => ({ type: 'nxt_drive_rot', fields: { DIR: '-1' }, inputs: { ROT: num(t.secs), SPEED: num(SPEEDS[t.speed]) } }),
+  },
+  // mecanum wheels: sideways by wheel turns
+  slide: {
+    icon: 'swap_horiz', cat: 'move', needs: 'mecanum',
+    params: [{ key: 'side', kind: 'side', def: 1 }, { key: 'secs', kind: 'count', def: 1, min: 1, max: 5 }],
+    blocks: (t) => ({ type: 'nxt_strafe', fields: { DIR: t.side < 0 ? '-1' : '1' }, inputs: { ROT: num(t.secs), SPEED: num(SPEEDS[2]) } }),
   },
   left: {
     icon: 'turn_left', cat: 'move', needs: 'turn',
@@ -99,8 +106,11 @@ export const TILES = {
   // a sound the child recorded on the phone (kept in the tile as a data: URL), played by the phone
   voice: {
     icon: 'mic', cat: 'sound', needs: 'phone',
-    params: [{ key: 'clip', kind: 'clip', def: '' }],
-    blocks: (t) => ({ type: 'nxt_play_clip', ...(isClip(t.clip) ? { data: t.clip } : {}) }),
+    params: [{ key: 'clip', kind: 'clip', def: '' }, { key: 'voice', kind: 'voice', def: null }],
+    blocks: (t) => {
+      const voice = normVoice(t.voice);
+      return { type: 'nxt_play_clip', ...(isClip(t.clip) ? { data: t.clip } : {}), ...(voice ? { extraState: { voice } } : {}) };
+    },
   },
   repeat: {
     icon: 'repeat', cat: 'loop', body: true,
@@ -120,7 +130,7 @@ export const tilesFor = (canProgram) => Object.keys(TILES).filter((id) => canPro
 const tileDef = (type) => (typeof type === 'string' && Object.hasOwn(TILES, type) ? TILES[type] : null);
 const validTiles = (list) =>
   Array.isArray(list) &&
-  list.every((t) => t && typeof t === 'object' && tileDef(t.type) && (t.clip === undefined || t.clip === '' || isClip(t.clip)) && (t.body === undefined || validTiles(t.body)));
+  list.every((t) => t && typeof t === 'object' && tileDef(t.type) && (t.clip === undefined || t.clip === '' || isClip(t.clip)) && (t.voice == null || (typeof t.voice === 'object' && Object.values(t.voice).every(Number.isFinite))) && (t.body === undefined || validTiles(t.body)));
 
 let nextId = 1;
 const newId = () => `t${Date.now().toString(36)}${(nextId++).toString(36)}`;
@@ -192,6 +202,10 @@ function blockToTile(b) {
       const rot = numOf(i.ROT);
       return Number.isInteger(rot) && rot >= 1 && rot <= 5 ? t(f.DIR === '-1' ? 'back' : 'forward', { speed: SPEED_OF(numOf(i.SPEED)), secs: rot }) : null;
     }
+    case 'nxt_strafe': {
+      const rot = numOf(i.ROT);
+      return Number.isInteger(rot) && rot >= 1 && rot <= 5 && numOf(i.SPEED) === SPEEDS[2] ? t('slide', { side: f.DIR === '-1' ? -1 : 1, secs: rot }) : null;
+    }
     case 'nxt_turn_deg': {
       const n = numOf(i.ANGLE) / 90;
       return Number.isInteger(n) && n >= 1 && n <= 4 ? t(f.DIR === '-1' ? 'left' : 'right', { n }) : null;
@@ -221,7 +235,7 @@ function blockToTile(b) {
     case 'nxt_play_sound':
       return t('sound', { n: numOf(i.N) });
     case 'nxt_play_clip':
-      return t('voice', { clip: isClip(b.data) ? b.data : '' });
+      return t('voice', { clip: isClip(b.data) ? b.data : '', voice: normVoice(b.extraState?.voice) });
     case 'controls_repeat_ext': {
       const body = rowFrom(i.DO?.block);
       return body && t('repeat', { n: numOf(i.TIMES), body });

@@ -18,4 +18,5 @@ import './sphero.js';
 import './robotis.js';
 import './buwizz.js';
 import './sbrick.js';
+import './pfir.js';
 import './robomaker.js';

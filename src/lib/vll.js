@@ -1,5 +1,5 @@
 // LEGO Micro Scout (and the Code Pilot) over VLL, the Visible Light Link: the brick reads codes
-// from flashes of light on its light sensor. The phone's screen flashes them here.
+// from flashes of light on its light sensor. The phone's screen flashes them, or the LEGO USB tower in VLL mode.
 //
 // Facts (no code taken): NQC vll.nqh, JorgePe/mindstorms-vll, Adrian Sieber's notes, Doug Eaton's
 // notes. Light on ≥ 400 ms, start: off 20 ms; bit 0: on 40, off 20; bit 1: on 20, off 40; stop: on
@@ -8,6 +8,7 @@
 // known: not tried on a Micro Scout.
 import { t } from '../i18n/index.js';
 import { fieldBrick } from './simulator.js';
+import { RcxUsbTowerTransport } from './rcx.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -116,6 +117,56 @@ export class VllScreenTransport {
     await this._queue;
     this.el?.remove();
     this.el = null;
+  }
+}
+
+/**
+ * The bytes the LEGO USB tower plays in its VLL mode for one code: the tower does the timing itself.
+ * Each byte is (ticks << 1) | light: 0x51 light 40 ticks (the lead-in), 0x0A dark 5 (start); a 1 bit
+ * is 0x0B 0x14 (light 5, dark 10), a 0 bit 0x15 0x0A (light 10, dark 5); 0x0B 0x0B 0x00 ends it.
+ * 3 checksum bits and 7 data bits, MSB first, as on the screen. Facts from hangrydave/InfraredBrickTower
+ * (traffic of the LEGO SDK 2.5) and BlissCA/lego-blockly (measured: a tick ≈ 1 ms on a real tower).
+ */
+export function vllTowerPacket(code) {
+  const w = vllWord(code);
+  const out = [0x51, 0x0a];
+  for (let bit = 9; bit >= 0; bit--) out.push(...((w >> bit) & 1 ? [0x0b, 0x14] : [0x15, 0x0a]));
+  out.push(0x0b, 0x0b, 0x00);
+  return Uint8Array.from(out);
+}
+
+/** The LEGO USB tower (RCX) switched to VLL: its red lamp flashes the codes. Hold the Micro Scout's sensor to it. */
+export class VllUsbTowerTransport extends RcxUsbTowerTransport {
+  constructor() {
+    super();
+    this._queue = Promise.resolve();
+  }
+
+  get name() {
+    return 'Micro Scout';
+  }
+
+  async open() {
+    await super.open();
+    // the tower keeps its mode until it is reset: VLL now, infrared again on close
+    await this._req(RcxUsbTowerTransport.REQ.SET_PARM, RcxUsbTowerTransport.PARM.MODE, 0x01, 6);
+  }
+
+  send(code) {
+    const run = async () => {
+      await super.send(vllTowerPacket(code));
+      // the tower takes 16 bytes ahead: wait until the code (~0.2 s) is played
+      await this._txIdle(1500);
+    };
+    const p = this._queue.then(run);
+    this._queue = p.catch(() => {});
+    return p;
+  }
+
+  async close() {
+    await this._queue;
+    if (this.device?.opened) await this._req(RcxUsbTowerTransport.REQ.SET_PARM, RcxUsbTowerTransport.PARM.MODE, 0x02, 6).catch(() => {});
+    await super.close();
   }
 }
 

@@ -20,19 +20,27 @@ const dec = (b, off, size) => {
   return s;
 };
 
+import { colorAt, obstaclesOf, REFLECT } from './fieldMap.js';
 export const FIELD = { w: 300, h: 200 }; // cm
 const RPM_AT_100 = 160; // NXT motor ≈ 160–170 rpm unloaded
 const WHEEL_D = 5.6; // cm
 const AXLE = 11.5; // cm, Tribot-like
+const MECANUM_SIDE = 0.8; // rollers slip: sideways goes a bit slower than forward
 // Obstacles on the field (crates, cm rectangles { x, y, w, h }), shared by every simulated
 // brick: missions (lib/missions.js) put them here. The robot can't drive through them and the
 // ultrasonic sensor sees them.
 // obstacles: crates of a mission; beacon: the EV3 IR beacon (shown while a simulated IR sensor is
 // plugged in), on a channel, with the buttons held on it (the simulator's own remote)
-export const WORLD = { obstacles: [], beacon: { x: 255, y: 45, channel: 1, on: false, buttons: [] } };
+// field: the user's own field (lib/fieldMap.js, null = the standard oval); a mission plays on the
+// standard field (fieldOff)
+export const WORLD = { obstacles: [], beacon: { x: 255, y: 45, channel: 1, on: false, buttons: [] }, field: null, fieldOff: false };
+/** The field the robots drive on now (null = standard). */
+export const activeField = () => (WORLD.fieldOff ? null : WORLD.field);
+/** Mission crates and the field's walls and crates. */
+const allObstacles = () => [...WORLD.obstacles, ...obstaclesOf(activeField())];
 const ROBOT_R = 9; // the robot as a circle, cm
 const hitsObstacle = (x, y) =>
-  WORLD.obstacles.some((o) => Math.hypot(x - Math.max(o.x, Math.min(o.x + o.w, x)), y - Math.max(o.y, Math.min(o.y + o.h, y))) < ROBOT_R);
+  allObstacles().some((o) => Math.hypot(x - Math.max(o.x, Math.min(o.x + o.w, x)), y - Math.max(o.y, Math.min(o.y + o.h, y))) < ROBOT_R);
 
 // The robots on the field: robot number (stores/fleet.js) → its SimBrick. Every simulated hub of a
 // robot moves that robot's body; the robots bump into each other and ultrasonic sensors see them.
@@ -146,15 +154,27 @@ export class SimBrick {
     const R = this.motors[this.drive.right];
     // the chosen robot's wheels, so turns by angle come out right in the simulator too
     const cmPerDeg = (Math.PI * (this.drive.wheel || WHEEL_D)) / 360;
-    const sl = (L?.moved ?? 0) * this.drive.dirLeft * cmPerDeg;
-    const sr = (R?.moved ?? 0) * this.drive.dirRight * cmPerDeg;
+    let sl = (L?.moved ?? 0) * this.drive.dirLeft * cmPerDeg;
+    let sr = (R?.moved ?? 0) * this.drive.dirRight * cmPerDeg;
     const r = this.robot;
     const car = this.drive.steer != null;
+    // mecanum wheels (X rollers): the front-left + rear-right pair against the other one moves sideways
+    let side = 0;
+    if (this.drive.leftRear != null && this.drive.rightRear != null) {
+      const fl = sl;
+      const fr = sr;
+      const rl = (this.motors[this.drive.leftRear]?.moved ?? 0) * this.drive.dirLeft * cmPerDeg;
+      const rr = (this.motors[this.drive.rightRear]?.moved ?? 0) * this.drive.dirRight * cmPerDeg;
+      sl = (fl + rl) / 2;
+      sr = (fr + rr) / 2;
+      side = ((fl - fr - rl + rr) / 4) * MECANUM_SIDE;
+    }
     const ds = car && this.drive.left === this.drive.right ? sl : (sl + sr) / 2;
     if (car) r.heading += (ds * this.steerFraction()) / (this.drive.turnRadius || 40); // full lock = the smallest circle
     else r.heading += (sl - sr) / (this.drive.axle || AXLE); // positive = clockwise on screen (y down)
-    let nx = r.x + ds * Math.cos(r.heading);
-    let ny = r.y + ds * Math.sin(r.heading);
+    // sideways: to the right of the heading (y points down, so +90° is the robot's right)
+    let nx = r.x + ds * Math.cos(r.heading) - side * Math.sin(r.heading);
+    let ny = r.y + ds * Math.sin(r.heading) + side * Math.cos(r.heading);
     // a crate, or another robot it isn't already pulling away from
     const intoRobot = this._closer(nx, ny);
     if (hitsObstacle(nx, ny) || intoRobot) {
@@ -164,7 +184,7 @@ export class SimBrick {
     } else this.bumped = nx < 8 || ny < 8 || nx > FIELD.w - 8 || ny > FIELD.h - 8;
     r.x = Math.max(8, Math.min(FIELD.w - 8, nx));
     r.y = Math.max(8, Math.min(FIELD.h - 8, ny));
-    if (ds !== 0 || sl !== sr) {
+    if (ds !== 0 || sl !== sr || side !== 0) {
       const last = r.trail[r.trail.length - 1];
       if (!last || Math.hypot(last[0] - r.x, last[1] - r.y) > 1.5) {
         r.trail.push([r.x, r.y]);
@@ -194,7 +214,8 @@ export class SimBrick {
   }
 
   reset() {
-    Object.assign(this.robot, { ...(START[this.number] ?? START[1]), heading: 0, trail: [] });
+    const s = this.number === 1 ? activeField()?.start : null; // the user's field says where robot 1 starts
+    Object.assign(this.robot, s ? { x: s.x, y: s.y, heading: (s.h * Math.PI) / 180 } : { ...(START[this.number] ?? START[1]), heading: 0 }, { trail: [] });
     this.onchange?.();
   }
 
@@ -209,7 +230,7 @@ export class SimBrick {
     if (s > 1e-6) ts.push((FIELD.h - y) / s);
     if (s < -1e-6) ts.push(-y / s);
     // obstacles: the nearest hit of the ray with a rectangle (slab method)
-    for (const o of WORLD.obstacles) {
+    for (const o of allObstacles()) {
       let t0 = 0;
       let t1 = Infinity;
       for (const [p, dir, lo, hi] of [[x, c, o.x, o.x + o.w], [y, s, o.y, o.y + o.h]]) {
@@ -253,14 +274,22 @@ export class SimBrick {
     return { heading: Math.max(-25, Math.min(25, Math.round(deg / 2))), distance: Math.min(100, Math.round(cm / 2)) };
   }
 
-  /** The field has a dark oval line; light sensor sits 6 cm in front. */
-  onLine() {
+  // the light / color sensor sits 6 cm in front
+  _sensorAt() {
     const { x, y, heading: h } = this.robot;
-    const sx = x + 6 * Math.cos(h);
-    const sy = y + 6 * Math.sin(h);
-    const nx = (sx - FIELD.w / 2) / 100;
-    const ny = (sy - FIELD.h / 2) / 55;
-    return Math.abs(Math.hypot(nx, ny) - 1) < 0.06;
+    return [x + 6 * Math.cos(h), y + 6 * Math.sin(h)];
+  }
+  /** A black line under the sensor (the standard oval, or the user's lines). */
+  onLine() {
+    return colorAt(activeField(), ...this._sensorAt()) === 1;
+  }
+  /** The floor's color under the sensor, NXT numbers: 1 black … 6 white (lib/fieldMap.js). */
+  colorUnder() {
+    return colorAt(activeField(), ...this._sensorAt());
+  }
+  /** Reflected light under the sensor, 0–100. */
+  reflected() {
+    return REFLECT[this.colorUnder()] ?? 70;
   }
 
   readInput(port) {
@@ -277,13 +306,13 @@ export class SimBrick {
       } else scaled = pressed;
       inp.last = pressed;
     } else if (T === 5 || T === 6 || (T >= 0x0e && T <= 0x11)) {
-      scaled = this.onLine() ? 28 : 62;
+      scaled = Math.round(28 + ((this.reflected() - 8) * 34) / 62); // 28 black … 62 white
       raw = Math.round(1023 - scaled * 10);
     } else if (T === 7 || T === 8) {
       scaled = Math.round(this.soundLevel + Math.random() * 3);
       raw = scaled * 10;
     } else if (T === 0x0d) {
-      scaled = this.onLine() ? 1 : 6; // black line on white
+      scaled = this.colorUnder(); // NXT color numbers
     } else if (T === 2) {
       scaled = 215;
     }

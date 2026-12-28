@@ -66,12 +66,14 @@
       </q-card-section>
     </q-card>
 
+    <BrickVoiceCard v-if="conn.can(['soundFiles', 'files']) && canRecord()" />
+
     <!-- sound files stored on the brick: only models that have them -->
     <q-card v-if="conn.can(['soundFiles', 'files'])" flat bordered>
       <q-card-section>
         <div class="text-subtitle1">{{ $t('sound.files') }}</div>
         <div class="row q-gutter-sm q-mt-sm items-center">
-          <q-btn flat icon="refresh" :label="$t('common.refresh')" :disable="!conn.connected" @click="files.refresh('*.rso')" />
+          <q-btn flat icon="refresh" :label="$t('common.refresh')" :disable="!conn.connected" @click="files.refresh('*.' + soundExt)" />
           <q-toggle v-model="loopSound" :label="$t('sound.loop')" />
         </div>
         <div class="row q-gutter-sm q-mt-sm">
@@ -85,6 +87,8 @@
 
 <script setup>
 import ConnectPrompt from '@/components/ConnectPrompt.vue';
+import BrickVoiceCard from '@/components/BrickVoiceCard.vue';
+import { canRecord } from '@/lib/clip.js';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useConnectionStore } from '../../stores/connection.js';
 import { useFilesStore } from '../../stores/files.js';
@@ -115,7 +119,8 @@ const keys = computed(() => {
   return list;
 });
 
-const soundFiles = computed(() => files.files.filter((f) => f.name.endsWith('.rso')));
+const soundExt = computed(() => conn.brick.soundExt ?? 'rso');
+const soundFiles = computed(() => files.files.filter((f) => f.name.toLowerCase().endsWith('.' + soundExt.value)));
 
 const melodyError = computed(() => {
   try {

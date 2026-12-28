@@ -109,6 +109,7 @@ import { useDriveStore } from '../stores/drive.js';
 import { gamepadMapping } from '../composables/useInputSources.js';
 import GamepadDiagram from './GamepadDiagram.vue';
 import { PAD_ACTIONS, DEFAULT_PAD_MAP, padMap, assignButton, buttonName } from '../lib/gamepadMap.js';
+import { getPads } from '../lib/gamepads.js';
 
 const model = defineModel({ type: Boolean, default: false });
 const { t } = useI18n();
@@ -178,7 +179,7 @@ let raf = 0;
 let before = []; // buttons held at the last reading: a press is a button that wasn't
 function poll() {
   raf = requestAnimationFrame(poll);
-  const pads = [...(navigator.getGamepads?.() ?? [])].filter((p) => p && p.connected);
+  const pads = getPads();
   // the pad someone presses on, else the first
   const p = pads.find((x) => x.buttons.some((b) => b.pressed)) ?? pads[0];
   if (!p) return void (pad.value = null);

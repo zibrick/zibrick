@@ -190,6 +190,7 @@ export default {
     "connect": "Prisijungti",
     "disconnect": "Atsijungti",
     "model": "Konstruktorius",
+    "pfTowerHint": "Infraraudonieji: nukreipk bokštą į PF imtuvą",
     "rcxSerialTower": "Nuoseklusis bokštas",
     "rcxTowerHint": "Infraraudonieji spinduliai: nukreipk RCX į bokštą",
     "rcxUsbTower": "USB bokštas",
@@ -200,12 +201,15 @@ export default {
     "usb": "USB laidas",
     "usbHint": "WebUSB / WebHID, blokas prijungtas USB laidu",
     "vllScreen": "Ekrano mirksėjimas (VLL)",
-    "vllScreenHint": "Priglausk Micro Scout šviesos jutiklį prie balto kvadrato"
+    "vllScreenHint": "Priglausk Micro Scout šviesos jutiklį prie balto kvadrato",
+    "vllTowerHint": "Priglausk Micro Scout šviesos jutiklį prie raudonos bokšto lemputės"
   },
   "consent": {
     "accept": "Leisti",
     "decline": "Atmesti",
+    "more": "Daugiau",
     "settings": "Slapukų nustatymai",
+    "short": "Statistika per Google Analytics? Be reklamos, programos lieka pas tave.",
     "text": "Norėtume naudoti slapukus naudojimo statistikai rinkti per Google Analytics, kad matytume, kokiomis funkcijomis naudojamasi ir kokie rinkiniai jungiami. Reklaminių slapukų nėra. Tavo programos niekada nepalieka tavo įrenginio."
   },
   "controls": {
@@ -324,6 +328,7 @@ export default {
   "drive": {
     "action": "Veiksmas",
     "actionHint": "Paspaudimas: trumpas veiksmas. Laikymas ilgiau nei 0,5 s: ilgas veiksmas. Klavišas: tarpas",
+    "addRemote": "Pridėti pultelį",
     "calibrate": "Kalibruoti",
     "calibrateSteering": "Kalibruoti vairą",
     "calibrating": "Vairo kalibravimas",
@@ -353,6 +358,10 @@ export default {
     "lockedBy": "valdo: {v}",
     "maxSpeed": "Didžiausias greitis",
     "maxSpeedValue": "Didž. greitis: {v}%",
+    "mecanumHint": "Mecanum ratai: vairasvirtė veža robotą bet kuria kryptimi, ir į šoną; sukti — laikyk apvalius mygtukus. Klavišai: rodyklės, Q ir E į šoną.",
+    "mecanumMove": "Važiuoti",
+    "mecanumTurnLeft": "Sukti kairėn",
+    "mecanumTurnRight": "Sukti dešinėn",
     "model": "Modelis",
     "motorsInfo": "Kairysis variklis: {left}, dešinysis: {right}, veiksmo variklis: {action}",
     "motorsInfoCar": "Varantieji varikliai: {drive}, vairas: {steer}",
@@ -389,6 +398,11 @@ export default {
     "voiceHintCar": "Sakyk „pirmyn“ arba „atgal“, ir mašina važiuos, kol pasakysi „sustok“. „Kairėn“ ir „dešinėn“ pasuka ratus važiuojant, „pirmyn“ juos ištiesina. „Greičiau“ ir „lėčiau“ keičia greitį, „signalas“ supypsi. Kalbą atpažįsta naršyklė: Chrome siunčia garsą į Google.",
     "voiceHintTrain": "Sakyk „pirmyn“ arba „atgal“, ir traukinys važiuos, kol pasakysi „sustok“ (arba kol privažiuos raudoną kaladėlę). „Greičiau“ ir „lėčiau“ keičia greitį važiuojant, „signalas“ supypsi. Kalbą atpažįsta naršyklė: Chrome siunčia garsą į Google.",
     "voiceListening": "Klausausi…"
+  },
+  "dualsense": {
+    "connect": "DualSense: šviesa, vibracija ir gaidukai",
+    "hint": "Šviesos juosta šviečia roboto spalva, maži žiburėliai rodo jo numerį. Su automobiliu L2 ir R2 priešinasi kaip pedalai.",
+    "on": "DualSense prijungtas"
   },
   "empty": {
     "text": "Šis skirtukas veikia su prijungtu robotu.",
@@ -431,6 +445,39 @@ export default {
     "tThereBack": "Ten ir atgal",
     "tTrain": "Traukinys su stotelėmis"
   },
+  "field": {
+    "badFile": "Tai ne ZiBrick lauko failas",
+    "badLink": "Lauko nuoroda sugadinta",
+    "clear": "Ištrinti viską",
+    "done": "Baigta",
+    "edit": "Laukas",
+    "full": "Daugiau į lauką netilps",
+    "hint": {
+      "crate": "Paspausk, kad padėtum dėžę",
+      "erase": "Paspausk ar perbrauk per daiktą, kad ištrintum",
+      "line": "Piešk juodą liniją pirštu ar pele: ją mato šviesos jutiklis",
+      "spot": "Pasirink spalvą, paspausk ir tempk: dėmę mato spalvų jutiklis",
+      "start": "Paspausk, kur startuoja robotas 1, ir tempk ta kryptimi, kur jis žiūri",
+      "wall": "Tempk, kad pastatytum sieną: robotas pro ją nepravažiuos, ultragarsas ją mato"
+    },
+    "link": "Dalintis nuoroda",
+    "linkCopied": "Nuoroda nukopijuota",
+    "open": "Atidaryti failą",
+    "opened": "Laukas iš nuorodos simuliatoriuje",
+    "oval": "Standartinė ovali linija",
+    "save": "Išsaugoti į failą",
+    "standard": "Standartinis laukas",
+    "title": "Simuliatoriaus laukas",
+    "tools": {
+      "crate": "Dėžė",
+      "erase": "Trintukas",
+      "line": "Linija",
+      "spot": "Spalvota dėmė",
+      "start": "Startas",
+      "wall": "Siena"
+    },
+    "undo": "Atšaukti"
+  },
   "files": {
     "backedUp": "Į archyvą išsaugota failų: {n}",
     "backup": "Archyvas",
@@ -442,7 +489,11 @@ export default {
     "dropHint": "Nutempk .rxe / .rso / .ric / .nxj / .txt čia, kad įkeltum į bloką",
     "file": "Failas",
     "footer": "Laisva „flash“ atmintis: {free}. Failų pavadinimai NXT: iki 19 simbolių.",
+    "logs": "Žurnalai",
+    "logsHint": "Išsaugok, ką įrašė programos bloke: visus .csv ir .log failus",
+    "logsSaved": "Išsaugota žurnalų: {n}",
     "noData": "Failų nėra (arba neprisijungta)",
+    "noLogs": "Bloke nėra .csv ir .log failų",
     "playSound": "Groti",
     "restored": "Iš archyvo grąžinta failų: {n}",
     "run": "Paleisti",
@@ -493,6 +544,23 @@ export default {
     "write": "Įrašyk",
     "writeHint": "Paspausk mygtuką ir sąraše pasirink bloką (Atmel, SAM-BA arba nuoseklusis prievadas). Tai užtruks apie minutę. Neatjunk laido."
   },
+  "first": {
+    "hello": "Labas! Tai ZiBrick",
+    "kidHint": "Tik važiavimas, plytelės ir blokas; spyna su pavyzdžiu",
+    "match": "Varžybos",
+    "matchHint": "Raundo laikmatis ir komandų lentelė",
+    "profiles": "Profilis kiekvienam vaikui",
+    "profilesHint": "Savos programos ir nustatymai",
+    "robot": "Turiu robotą",
+    "robotHint": "Pasirink pagal paveikslėlį ir prijunk",
+    "sim": "Išbandyti be roboto",
+    "simHint": "Robotas ekrane važiuoja taip pat",
+    "start": "Nuo ko pradėsim?",
+    "task": "Užduotis klasei",
+    "taskHint": "Programa ir užduotis viena nuoroda ar QR kodu",
+    "teacher": "Esu mokytojas ar tėvai",
+    "teacherHint": "Profiliai, vaikų režimas, užduotis klasei, varžybos"
+  },
   "fleet": {
     "add": "Pridėti robotą",
     "addTitle": "Dar vienas robotas (iki 4)",
@@ -533,8 +601,11 @@ export default {
     "mobile3": "Kol prisijungta, ekranas neužgęsta.",
     "mobileTitle": "Telefonas ir planšetė",
     "ok": "Supratau",
+    "pfAim": "Nukreipk bokštą į imtuvus. Imtuvas neatsako: jei variklis nesisuka, priartink bokštą arba patikrink kanalą.",
+    "pfChannel": "Nustatyk kiekvieno PF imtuvo kanalo jungiklį: 1 važiavimui (raudonas išvadas = kairysis variklis, mėlynas = dešinysis), 2 papildomam varikliui.",
     "platformsBle": "<b>Android:</b> Chrome. <b>Kompiuteris:</b> Chrome arba Edge (Windows, macOS, ChromeOS; Linux sistemoje įjunk <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> nemokama naršyklė <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (Safari neturi Web Bluetooth; mes jos dar netikrinome).",
     "platformsHid": "<b>Tik kompiuteris:</b> Chrome arba Edge 117+ (Windows, macOS, Linux, ChromeOS). Telefonuose ir planšetėse nėra WebHID, ten veikia tik simuliatorius.<br />Firefox ir Safari nepalaikomos.",
+    "platformsPf": "<b>Kompiuteris:</b> Chrome arba Edge 89+ (Windows, macOS, Linux, ChromeOS) ir RCX nuoseklusis bokštas 9713 COM prievade arba USB adapteryje. USB bokštas PF nesiunčia.<br /><b>Android, iPhone / iPad:</b> tik simuliatorius.",
     "platformsRcx": "<b>Kompiuteris:</b> Chrome arba Edge 117+ (Windows, macOS, Linux, ChromeOS).<br /><b>Android:</b> Chrome, USB bokštas per OTG adapterį.<br /><b>iPhone / iPad:</b> RCX prijungti negalima. Veikia tik simuliatorius.<br />Firefox ir Safari nepalaikomi.",
     "platformsSerial": "<b>Kompiuteris:</b> Chrome arba Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+ per Bluetooth; USB laidui reikia OTG adapterio.<br /><b>iPhone / iPad:</b> {name} prijungti negalima: iOS naršyklės neturi nei Web Serial, nei WebUSB. Veikia tik simuliatorius.<br />Firefox ir Safari nepalaikomos.",
     "platformsVll": "Bet kuri naršyklė: kodus perduoda ekrano mirksėjimas. Padidink ekrano ryškumą",
@@ -560,6 +631,7 @@ export default {
     "vll1": "Perjunk Micro Scout jungiklį į P (programa) ir įjunk",
     "vll2": "Paspausk „Prijungti“: ekrano viršuje atsiras baltas kvadratas",
     "vll3": "Prispausk šviesos jutiklį prie kvadrato, geriau tamsesniame kambaryje: kiekviena komanda trunka apie sekundę",
+    "vllTower1": "Įkišk RCX USB bokštą į kompiuterį ir priglausk Micro Scout šviesos jutiklį prie raudonos VLL lemputės. Perjunk Micro Scout į P (programos) režimą.",
     "wakeBuwizz": "Įjunk BuWizz mygtuku: lemputė mirksi, kol laukia prisijungimo. Jei nešviečia — įkrauk per USB.",
     "wakeCoral": "Įjunk {name} mygtuku: lemputė mirksi, kol laukia prisijungimo. Jei prijungtas USB laidas, atjunk jį: kraunantis varikliai nesisuka.",
     "wakeCubes": "Įjunk Bluetooth baterijos kubelį: lemputė mirksi, kol laukia prisijungimo. Jei nešviečia, įkrauk jį per USB.",
@@ -812,6 +884,21 @@ export default {
     "siren": "Sirena",
     "startup": "Paleidimo garsas"
   },
+  "news": {
+    "dot": "Nauja",
+    "dualsense": "DualSense: šviesos juosta roboto spalva, vibracija, o L2 / R2 spaudžiasi kaip pedalai.",
+    "field": "Piešk savo simuliatoriaus lauką: linijas, sienas, dėžes, spalvotas dėmes.",
+    "mecanum": "Mecanum ratai: pasirink tokį robotą važiavimo nustatymuose ir važiuok į šoną.",
+    "menu": "Kas naujo",
+    "ok": "Supratau",
+    "pf": "Power Functions traukiniai ir modeliai per RCX nuoseklųjį IR bokštą; RCX pultelis valdo bet kurį robotą.",
+    "remotes": "Pulteliai važiavimo nustatymuose: „Pridėti pultelį“ rodo tik tuos, kurie veikia šioje naršyklėje.",
+    "screen": "Skirtukas „Ekranas“: bloko ekranas gyvai, su jo mygtukais.",
+    "show": "Parodyti",
+    "title": "Kas naujo ZiBrick {v}",
+    "voices": "Plytelė „Savo garsas“: įrašyk balsą ir paversk jį burunduku, pabaisa ar robotu.",
+    "wizard": "Rinkis robotą pagal paveikslėlį: programėlė parodys, kaip jį prijungti."
+  },
   "pad": {
     "action": "„Veiksmas“",
     "actionLong": "Ilgas „Veiksmas“",
@@ -868,6 +955,7 @@ export default {
     "finished": "Programa baigta",
     "logError": "Programa: {msg}",
     "noConnection": "Neprisijungta prie roboto: komandos niekur nesiunčiamos",
+    "noMecanum": "Šis robotas neturi mecanum ratų: pasirink „Mecanum ratai“ skirtuke „Vairavimas“",
     "noStart": "Nėra bloko „kai paspaustas Start“",
     "onHub": "Programa veikia hube. „Stop“ ją sustabdys.",
     "owner": "programa",
@@ -910,6 +998,10 @@ export default {
     "sending": "Įrašau… {p} %. Nejudink RCX prieš bokštą.",
     "title": "RCX programinė įranga"
   },
+  "rcxRemote": {
+    "hint": "RCX pultelis (9738) per RCX bokštą valdo bet kurį robotą: A kairė pusė, C dešinė, B ir žinučių mygtukai atlieka „Veiksmą“, Stop sustabdo.",
+    "title": "RCX pultelis"
+  },
   "rcxTools": {
     "csv": "Išsaugoti CSV",
     "datalog": "Duomenų žurnalas",
@@ -932,6 +1024,7 @@ export default {
     "run": "Paleisti programą {n}",
     "send": "Siųsti",
     "stop": "Stop",
+    "text": "Išsaugoti tekstu",
     "title": "RCX nustatymai ir programos"
   },
   "record": {
@@ -967,9 +1060,12 @@ export default {
     "duplotrain": "DUPLO traukinys",
     "maqueen": "DFRobot Maqueen (Lite)",
     "maqueenPlus": "DFRobot Maqueen Plus V2",
+    "mecanum": "Mecanum ratai: 4 varikliai (priekyje A, B; gale C, D)",
     "mibalance": "Save balansuojantis robotas",
     "microScoutDroid": "Droidas su Micro Scout",
     "mirover": "Rover",
+    "pfIrBase": "Power Functions: kanalas 1, raudonas kairysis, mėlynas dešinysis",
+    "pfIrTrain": "Power Functions traukinys: variklis 1 kanalo raudoname, šviesos mėlyname",
     "rcxRoverbot": "Roverbot: varikliai A (kairysis) ir C (dešinysis)",
     "robomakerbase": "RoboMaker su ratais",
     "sbrickbase": "SBrick: varikliai A ir B",
@@ -1177,6 +1273,8 @@ export default {
       "speed2": "greitai",
       "speed3": "labai greitai",
       "times": "{n} kartą | {n} kartus | {n} kartų",
+      "toLeft": "į kairę",
+      "toRight": "į dešinę",
       "turns": "{n} apsisukimas | {n} apsisukimai | {n} apsisukimų",
       "voiceOff": "Plytelės kalba: išjungta",
       "voiceOn": "Plytelės kalba: įjungta"
@@ -1195,6 +1293,7 @@ export default {
       "note": "Groti natą",
       "repeat": "Kartoti",
       "right": "Pasukti į dešinę",
+      "slide": "Į šoną",
       "sound": "Groti garsą",
       "stop": "Stop",
       "touch": "Laukti paspaudimo",
@@ -1268,6 +1367,29 @@ export default {
     "hold": "Micro Scout jutiklis čia",
     "light": "Šviesa Micro Scout"
   },
+  "voice": {
+    "brickHint": "Įrašyk iki {secs} s mikrofonu, pasirink balsą ir išsaugok bloke. Blokas groja garsą be telefono, ir programose.",
+    "brickTitle": "Mano garsas į bloką",
+    "echo": "Aidas",
+    "fileName": "Failo vardas",
+    "pitch": "Aukštis",
+    "presets": {
+      "alien": "Ateivis",
+      "chipmunk": "Burundukas",
+      "custom": "Mano balsas",
+      "echo": "Aidas",
+      "monster": "Pabaisa",
+      "plain": "Įprastas",
+      "robot": "Robotas"
+    },
+    "recordFirst": "Paspausk mikrofoną ir pasakyk ką nors",
+    "reset": "Įprastas balsas",
+    "robot": "Robotas",
+    "saved": "{name} bloke",
+    "speed": "Greitis",
+    "title": "Balsas",
+    "toBrick": "Išsaugoti bloke"
+  },
   "wiring": {
     "attachment": "Priedas",
     "attachmentHint": "ranka, griebtuvas…",
@@ -1320,5 +1442,17 @@ export default {
     "whatMoved": "Kas pajudėjo?",
     "whichSteer": "Į kurią pusę pasisuko ratai?",
     "whichWay": "Į kurią pusę sukosi ratas, tarsi robotas važiuotų?"
+  },
+  "wizard": {
+    "back": "Atgal",
+    "change": "Pasirinkti kitą robotą",
+    "how": "Prijungimas",
+    "howTo": "Kaip prijungti",
+    "noRobot": "Neturi roboto? Išbandyk simuliatorių",
+    "other": "Kita",
+    "pick": "Pasirink robotą",
+    "title": "Ką turi?",
+    "unsupported": "Ši naršyklė taip jungtis negali",
+    "which": "Kuris būtent?"
   }
 };

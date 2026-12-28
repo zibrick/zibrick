@@ -153,6 +153,9 @@ export class Ev3Sim {
             const ms = param();
             this.tones.push({ hz, ms, t: performance.now() });
             if (this.tones.length > 50) this.tones.shift();
+          } else if (cmd === SUB.PLAY || cmd === SUB.REPEAT) {
+            param();
+            this.played = param(); // the file's path, for tests
           }
           break;
         }
@@ -363,8 +366,8 @@ export class Ev3Sim {
       case DEVICE.GYRO:
         return mode === 1 ? 0 : Math.round((w.robot.heading * 180) / Math.PI);
       case DEVICE.COLOR:
-        if (mode === 2) return w.onLine() ? 1 : 6; // black line on white
-        return mode === 1 ? 20 : w.onLine() ? 8 : 62;
+        if (mode === 2) return w.colorUnder(); // EV3 color numbers 1–6 match the NXT ones
+        return mode === 1 ? 20 : w.reflected();
       case DEVICE.ULTRASONIC:
         return Math.min(255, w.wallDistance());
       case DEVICE.INFRARED: // proximity %: about 70 cm = 100

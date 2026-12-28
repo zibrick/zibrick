@@ -14,6 +14,7 @@ import { javascriptGenerator, Order } from 'blockly/javascript';
 // Call applyBlocklyLocale() before creating a workspace.
 import { LANGUAGES } from '@/i18n/index.js';
 import { isClip } from '@/lib/clip.js';
+import { normVoice } from '@/lib/voiceFx.js';
 import { PICTURE_IDS, PICTURE_EMOJI, matrixBits } from '@/lib/lcd.js';
 
 /** The 25 checkboxes of a "draw on the matrix" block as bits (bit 0 top left). */
@@ -133,6 +134,14 @@ const BLOCKS = [
     args0: [{ type: 'field_dropdown', name: 'DIR', options: [['%{BKY_NXT_FORWARD}', '1'], ['%{BKY_NXT_BACKWARD}', '-1']] }, num('ROT'), num('SPEED')],
     previousStatement: null, nextStatement: null, colour: COLORS.move, inputsInline: true,
     tooltip: '%{BKY_NXT_DRIVE_ROT_TOOLTIP}',
+  },
+  // mecanum wheels: sideways, the robot keeps facing the same way
+  {
+    type: 'nxt_strafe',
+    message0: '%{BKY_NXT_STRAFE}',
+    args0: [{ type: 'field_dropdown', name: 'DIR', options: [['%{BKY_NXT_LEFT}', '-1'], ['%{BKY_NXT_RIGHT}', '1']] }, num('ROT'), num('SPEED')],
+    previousStatement: null, nextStatement: null, colour: COLORS.move, inputsInline: true,
+    tooltip: '%{BKY_NXT_STRAFE_TOOLTIP}',
   },
   {
     type: 'nxt_turn_deg',
@@ -474,6 +483,16 @@ const BLOCKS = [
 
 Blockly.common.defineBlocksWithJsonArray(BLOCKS);
 
+// "my sound" keeps its voice (pitch, speed, robot, echo: lib/voiceFx.js) next to the recording
+Object.assign(Blockly.Blocks.nxt_play_clip, {
+  saveExtraState() {
+    return this.voice_ ? { voice: this.voice_ } : null;
+  },
+  loadExtraState(state) {
+    this.voice_ = normVoice(state?.voice);
+  },
+});
+
 // ---- "My remote" parameters: a slider or button with a name gives its value to programs ----
 let remoteParams = () => [];
 /** Where the names come from (the remote's current scheme; set by the Programs tab). */
@@ -520,6 +539,7 @@ const GENERATORS = {
   nxt_drive: (b) => `await api.drive(${f(b, 'DIR')} * (${val(b, 'SPEED', '50')}));\n`,
   nxt_drive_for: (b) => `await api.driveFor(${f(b, 'DIR')} * (${val(b, 'SPEED', '50')}), ${val(b, 'SECS', '1')});\n`,
   nxt_turn_for: (b) => `await api.turnFor(${f(b, 'DIR')} * (${val(b, 'SPEED', '50')}), ${val(b, 'SECS', '1')});\n`,
+  nxt_strafe: (b) => `await api.strafeRot(${Number(f(b, 'DIR')) < 0 ? -1 : 1}, ${val(b, 'SPEED', '50')}, ${val(b, 'ROT', '1')});\n`,
   nxt_drive_rot: (b) => `await api.driveRot(${f(b, 'DIR')} * (${val(b, 'SPEED', '50')}), ${val(b, 'ROT', '1')});\n`,
   nxt_turn_deg: (b) => `await api.turnDeg(${f(b, 'DIR')} * (${val(b, 'SPEED', '50')}), ${val(b, 'ANGLE', '90')});\n`,
   nxt_steer: (b) => `await api.steer(${val(b, 'STEERING', '0')}, ${val(b, 'SPEED', '50')});\n`,
@@ -560,7 +580,11 @@ const GENERATORS = {
   nxt_note: (b) => `await api.note(${str(f(b, 'NOTE'))}, ${val(b, 'MS', '300')});\n`,
   nxt_tone: (b) => `await api.tone(${val(b, 'HZ', '440')}, ${val(b, 'MS', '300')});\n`,
   nxt_play_sound: (b) => `await api.playSound(${val(b, 'N', '1')});\n`,
-  nxt_play_clip: (b) => (isClip(b.data) ? `await api.playClip(${str(b.data)});\n` : ''),
+  nxt_play_clip: (b) => {
+    if (!isClip(b.data)) return '';
+    const v = normVoice(b.voice_);
+    return `await api.playClip(${str(b.data)}${v ? ', ' + JSON.stringify(v) : ''});\n`;
+  },
   nxt_sound_file: (b) => `await api.soundFile(${str(f(b, 'FILE'))});\n`,
 
   nxt_say: (b) => `await api.say(${val(b, 'TEXT', "''")});\n`,

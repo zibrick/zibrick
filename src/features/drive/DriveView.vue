@@ -12,7 +12,8 @@
           class="col-grow-xs"
           @click="remote = true"
         />
-        <q-btn v-if="!kid.on" outline round :size="$q.screen.lt.md ? 'lg' : 'md'" icon="tune" :aria-label="$t('drive.settings')" @click="settingsOpen = true">
+        <q-btn v-if="!kid.on" outline round :size="$q.screen.lt.md ? 'lg' : 'md'" icon="tune" :aria-label="$t('drive.settings')" @click="openSettings">
+          <NewDot id="remotes" />
           <q-tooltip v-if="!$q.platform.has.touch">{{ $t('drive.settings') }}</q-tooltip>
         </q-btn>
       </div>
@@ -34,6 +35,7 @@
           <MotorBar v-if="!throttleRight" :value="drive.out.left" :label="barLabel('left')" :length="barLength" />
           <div class="stick-wrap">
             <TwinSticks v-if="drive.settings.sticks === 'two' && !train" :size="twinSize" />
+            <MecanumStick v-else-if="drive.isMecanum" :size="joySize" />
             <Joystick v-else :axis="train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="joySize" @move="(x, y) => input('joystick', x, y)" />
             <MicButton class="stick-mic" :size="$q.screen.lt.sm ? 'md' : 'lg'" />
           </div>
@@ -41,6 +43,8 @@
           <MotorBar v-if="throttleRight" :value="drive.out.left" :label="barLabel('left')" :length="barLength" />
         </div>
       </div>
+
+      <div v-if="drive.isMecanum && !kid.on" class="text-caption text-grey text-center q-mt-sm mec-hint" style="max-width: 360px">{{ $t('drive.mecanumHint') }}</div>
 
       <!-- voice driving on: what was heard, and what to say -->
       <template v-if="voice.listening.value">
@@ -103,8 +107,15 @@
       <q-card v-if="fleet.anySim" flat bordered class="q-mb-md">
         <q-card-section class="q-pa-sm"><SimField :robot="slot" /></q-card-section>
       </q-card>
-      <MissionsCard v-if="conn.isSim && slot === 1 && !all && !kid.on" class="q-mb-md" />
-      <MacroCard v-if="slot === 1 && !all && !kid.on" class="q-mt-md" />
+      <!-- missions and macros: one at a time under the field, a tab each (only macros without the simulator) -->
+      <template v-if="slot === 1 && !all && !kid.on">
+        <q-tabs v-if="conn.isSim" v-model="pane" dense no-caps inline-label align="left" active-color="primary" indicator-color="primary" class="pane-tabs q-mb-sm">
+          <q-tab name="missions" icon="flag" :label="$t('missions.title')" />
+          <q-tab name="macros" icon="fiber_manual_record" :label="$t('macro.title')" />
+        </q-tabs>
+        <MissionsCard v-if="conn.isSim && pane === 'missions'" no-title />
+        <MacroCard v-else :no-title="conn.isSim" />
+      </template>
     </div>
     <RemoteControl v-model="remote" />
     <!-- the robot, the wiring, the speed and the ways of driving: out of the way of the stick -->
@@ -191,8 +202,19 @@
               <span v-if="gamepadName" class="text-caption text-grey">{{ $t('drive.gamepadButtons', padButtons) }}</span>
               <q-btn flat dense no-caps icon="tune" :label="$t('pad.open')" class="no-shrink" @click="padMapOpen = true" />
             </div>
+            <div v-if="drive1.settings.gamepad && dualsense.supported && (dualsense.state.connected || isDualSenseId(gamepadName ?? ''))" class="row items-center no-wrap q-pl-xl q-gutter-x-sm">
+              <template v-if="dualsense.state.connected">
+                <q-icon name="sports_esports" color="primary" />
+                <span class="text-caption ellipsis">{{ $t('dualsense.on') }}<template v-if="dualsense.state.battery != null"> · {{ dualsense.state.battery }} %</template></span>
+                <q-btn :aria-label="$t('legoRemote.disconnect')" flat dense round icon="link_off" @click="dualsense.disconnect()">
+                  <q-tooltip>{{ $t('legoRemote.disconnect') }}</q-tooltip>
+                </q-btn>
+              </template>
+              <q-btn v-else flat dense no-caps icon="lightbulb" :loading="dualsense.state.connecting" :label="$t('dualsense.connect')" class="no-shrink" @click="dualsense.connect()" />
+            </div>
+            <div v-if="drive1.settings.gamepad && dualsense.supported && (dualsense.state.connected || isDualSenseId(gamepadName ?? ''))" class="text-caption text-grey q-pl-xl">{{ $t('dualsense.hint') }}</div>
             <GamepadMapDialog v-model="padMapOpen" />
-            <div v-if="legoRemote.supported" class="q-pl-sm q-pt-xs">
+            <div v-if="legoRemote.supported && shown('lego')" class="q-pl-sm q-pt-xs">
               <div class="row items-center q-gutter-sm no-wrap">
                 <q-icon name="settings_remote" size="sm" />
                 <span>{{ $t('legoRemote.title') }}</span>
@@ -211,17 +233,29 @@
               </template>
               <div v-else class="text-caption text-grey">{{ $t('legoRemote.hint') }}</div>
             </div>
-            <div v-if="irRemote.available && slot === 1">
+            <div v-if="shown('rcx')" class="q-pl-sm q-pt-xs">
+              <div class="row items-center q-gutter-sm no-wrap">
+                <q-icon name="settings_remote" size="sm" />
+                <span>{{ $t('rcxRemote.title') }}</span>
+                <q-btn v-if="rcxRemote.state.connected" :aria-label="$t('legoRemote.disconnect')" flat dense round icon="link_off" @click="rcxRemote.disconnect()">
+                  <q-tooltip>{{ $t('legoRemote.disconnect') }}</q-tooltip>
+                </q-btn>
+              </div>
+              <div v-if="!rcxRemote.state.connected" class="row q-gutter-sm q-mt-none q-pl-lg">
+                <q-btn v-for="(T, kind) in rcxRemote.kinds" v-show="T" :key="kind" outline dense no-caps no-wrap icon="settings_remote" :loading="rcxRemote.state.connecting" :label="$t(kind === 'usb' ? 'connect.rcxUsbTower' : 'connect.rcxSerialTower')" @click="rcxRemote.connect(kind)" />
+              </div>
+              <div v-if="rcxRemote.state.error" class="text-caption text-negative">{{ rcxRemote.state.error }}</div>
+              <div class="text-caption text-grey">{{ $t('rcxRemote.hint') }}</div>
+            </div>
+            <div v-if="shown('ir')">
               <q-toggle v-model="irRemote.settings.on" :label="$t('ir.remote')" />
               <div class="text-caption q-pl-xl" :class="irRemote.settings.on && irRemote.port < 0 ? 'text-negative' : 'text-grey'">
                 {{ irRemote.settings.on && irRemote.port < 0 ? $t('ir.noSensor') : $t('ir.remoteHint') }}
               </div>
             </div>
-            <template v-if="legoRemote.supported">
-              <TiltControllerRow kind="mario" />
-              <TiltControllerRow kind="microbit" />
-            </template>
-            <div v-if="tiltAvailable">
+            <TiltControllerRow v-if="shown('mario')" kind="mario" />
+            <TiltControllerRow v-if="shown('microbit')" kind="microbit" />
+            <div v-if="shown('tilt')">
               <q-toggle v-model="drive1.settings.tilt" :label="$t('drive.tiltToggle')" />
               <div v-if="drive1.settings.tilt" class="row items-center q-gutter-sm q-pl-lg">
                 <q-btn dense flat icon="my_location" :label="$t('drive.calibrate')" @click="calibrateTilt" />
@@ -229,15 +263,32 @@
                 <q-slider v-model="drive1.settings.tiltSensitivity" :min="0.5" :max="3" :step="0.1" class="col" />
               </div>
             </div>
+            <!-- the other remotes are added from a list: only what this browser can use -->
+            <q-btn v-if="remotes.length" outline no-caps class="full-width q-mt-sm add-remote" icon="add" :label="$t('drive.addRemote')" @click="addRemoteOpen = true" />
           </q-card-section>
         </q-card>
+    </q-dialog>
+    <q-dialog v-model="addRemoteOpen" :position="$q.screen.lt.sm ? 'bottom' : 'standard'">
+      <q-card class="add-remote-card">
+        <q-card-section class="text-h6 q-pb-none">{{ $t('drive.addRemote') }}</q-card-section>
+        <q-list class="q-py-sm">
+          <q-item v-for="r in remotes" :key="r.id" v-close-popup clickable class="q-py-md" :disable="r.active" @click="togglePin(r.id)">
+            <q-item-section avatar><q-icon :name="r.icon" size="md" :color="shown(r.id) ? 'primary' : undefined" /></q-item-section>
+            <q-item-section>
+              <q-item-label>{{ r.label }}</q-item-label>
+              <q-item-label caption lines="2">{{ r.hint }}</q-item-label>
+            </q-item-section>
+            <q-item-section side><q-icon :name="shown(r.id) ? 'check' : 'add'" :color="shown(r.id) ? 'primary' : undefined" /></q-item-section>
+          </q-item>
+        </q-list>
+      </q-card>
     </q-dialog>
 
   </div>
 </template>
 
 <script setup>
-import { computed, ref, onBeforeUnmount } from 'vue';
+import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { useQuasar } from 'quasar';
 import { useI18n } from 'vue-i18n';
 import { tr } from '@/i18n/index.js';
@@ -246,6 +297,9 @@ import { useDriveStore } from '../../stores/drive.js';
 import { useRobot } from './useRobot.js';
 import { useLegoRemoteStore } from '../../stores/legoRemote.js';
 import { useIrRemoteStore } from '../../stores/irRemote.js';
+import { useRcxRemoteStore } from '../../stores/rcxRemote.js';
+import { useDualSenseStore } from '../../stores/dualsense.js';
+import { isDualSenseId } from '../../lib/dualsense.js';
 import { ROBOTS, robotsFor } from '../../lib/robots.js';
 import { gamepadName, gamepadStandard, tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
 import { padMap, buttonName } from '../../lib/gamepadMap.js';
@@ -258,6 +312,7 @@ import TrackColors from './TrackColors.vue';
 import { useRecorder } from './useRecorder.js';
 import { useRouter } from 'vue-router';
 import TwinSticks from './TwinSticks.vue';
+import MecanumStick from './MecanumStick.vue';
 import { useKidStore } from '@/stores/kid.js';
 import SticksToggle from './SticksToggle.vue';
 import MacroCard from './MacroCard.vue';
@@ -266,6 +321,10 @@ import RemoteControl from './RemoteControl.vue';
 import SimField from '../../components/SimField.vue';
 import MissionsCard from './MissionsCard.vue';
 import TiltControllerRow from './TiltControllerRow.vue';
+import NewDot from '../../components/NewDot.vue';
+import { useNewsStore } from '../../stores/news.js';
+import { driveSettingsRequest } from '../../lib/uiBus.js';
+import { useTiltControllersStore } from '../../stores/tiltControllers.js';
 
 // one robot of the Drive tab (DrivePanel): `all` — the stick drives every robot, this view shows robot 1
 defineProps({ all: { type: Boolean, default: false } });
@@ -274,7 +333,10 @@ const { slot, fleet, drive, conn, input, stop, horn } = useRobot();
 // the inputs (keys, gamepad, tilt) are switched on for all robots: robot 1's settings
 const drive1 = useDriveStore(1);
 const legoRemote = useLegoRemoteStore();
+const rcxRemote = useRcxRemoteStore();
+const dualsense = useDualSenseStore();
 const irRemote = useIrRemoteStore();
+const tiltCtl = useTiltControllersStore();
 
 const { locale, t } = useI18n();
 const wizard = useWiringWizard();
@@ -300,7 +362,17 @@ const joySize = computed(() => Math.min(300, $q.screen.width - 48 - sideBars.val
 const twinSize = computed(() => Math.min(260, Math.round(($q.screen.width - 72 - sideBars.value * BAR_SPACE) / 1.42)));
 const remote = ref(false);
 const settingsOpen = ref(false);
+// the tab under the simulator's field (missions or macros), kept for next time
+const pane = ref(localStorage.getItem('webnxt.drivePane') === 'macros' ? 'macros' : 'missions');
+watch(pane, (v) => localStorage.setItem('webnxt.drivePane', v));
 const kid = useKidStore();
+const news = useNewsStore();
+function openSettings() {
+  news.dismiss('remotes');
+  settingsOpen.value = true;
+}
+// "What's new" → Show: open the settings (also when this view mounts after the request)
+watch(driveSettingsRequest, (v) => v && !kid.on && ((driveSettingsRequest.value = false), openSettings()), { immediate: true });
 // the turbo button gone while held (another tab, another robot): its pointerup never comes
 onBeforeUnmount(() => (drive.turbo = false));
 const btnSize = computed(() => ($q.screen.xs ? 'md' : 'lg'));
@@ -325,6 +397,24 @@ const padButtons = computed(() => {
   return { a: n('action'), b: n('actionLong'), x: n('horn'), y: n('stop'), gas: n('gas'), rev: n('reverse') };
 });
 const padMapOpen = ref(false);
+
+// remotes beyond keys and gamepad: in the settings only when on, connected or added from the list
+// ("Add a remote"); added ones are kept in robot 1's drive settings
+const addRemoteOpen = ref(false);
+const remotes = computed(() => (locale.value, [
+  { id: 'lego', icon: 'settings_remote', label: t('legoRemote.title'), hint: t('legoRemote.hint'), ok: legoRemote.supported, active: legoRemote.state.connected || legoRemote.state.connecting },
+  { id: 'rcx', icon: 'settings_remote', label: t('rcxRemote.title'), hint: t('rcxRemote.hint'), ok: rcxRemote.supported && !(conn.brick.id === 'rcx' && conn.connected), active: rcxRemote.state.connected || rcxRemote.state.connecting },
+  { id: 'ir', icon: 'sensors', label: t('ir.remote'), hint: t('ir.remoteHint'), ok: irRemote.available && slot === 1, active: irRemote.settings.on },
+  { id: 'mario', icon: 'emoji_people', label: t('tiltCtl.mario.title'), hint: t('tiltCtl.mario.hint'), ok: legoRemote.supported, active: tiltCtl.state.mario.connected || tiltCtl.state.mario.connecting },
+  { id: 'microbit', icon: 'developer_board', label: t('tiltCtl.microbit.title'), hint: t('tiltCtl.microbit.hint'), ok: legoRemote.supported, active: tiltCtl.state.microbit.connected || tiltCtl.state.microbit.connecting },
+  { id: 'tilt', icon: 'screen_rotation', label: t('drive.tiltToggle'), hint: t('drive.tiltHint'), ok: tiltAvailable, active: drive1.settings.tilt },
+].filter((r) => r.ok)));
+const pinned = computed(() => drive1.settings.remotes ?? []);
+const shown = (id) => remotes.value.some((r) => r.id === id && (r.active || pinned.value.includes(id)));
+function togglePin(id) {
+  drive1.settings.remotes = pinned.value.includes(id) ? pinned.value.filter((x) => x !== id) : [...pinned.value, id];
+  if (pinned.value.includes(id) && id === 'tilt') drive1.settings.tilt = true;
+}
 const shortPad = (id) => id.replace(/\s*\(.*\)\s*/g, ' ').trim().slice(0, 32);
 
 // the bars beside the stick are as tall as the stick (two sticks: as tall as one of them)
@@ -362,5 +452,8 @@ const barLength = computed(() => Math.round((drive.settings.sticks === 'two' && 
   50% {
     box-shadow: 0 0 0 6px rgba(255, 59, 92, 0.35);
   }
+}
+.pane-tabs {
+  border-bottom: 1px solid var(--line);
 }
 </style>

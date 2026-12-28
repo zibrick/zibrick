@@ -54,6 +54,14 @@ export function datalogKind(k) {
   if (k === 0x80) return { kind: 'watch', n: 0 };
   return { kind: 'other', n: k };
 }
+/**
+ * The datalog as plain lines, one per entry ("Sensor 1: 45"), like `nqc -datalog_full` and BricxCC write it,
+ * so tools made for those files read it. Always in English: it is a file format.
+ */
+export function datalogText(entries) {
+  const name = { variable: 'Variable', timer: 'Timer', sensor: 'Sensor', other: 'Source' };
+  return entries.map((e) => (e.kind === 'watch' ? `Watch: ${e.value}` : `${name[e.kind] ?? 'Source'} ${e.n}: ${e.value}`)).join('\n') + (entries.length ? '\n' : '');
+}
 // bytes of the reply (opcode included) for the commands that answer with data
 const REPLY_LEN = { [OP.GET_VALUE]: 3, [OP.GET_BATTERY]: 3, [OP.GET_VERSIONS]: 9, [OP.TRANSFER_DATA]: 2, [OP.START_FIRMWARE]: 2, [OP.UNLOCK_FIRMWARE]: 26 };
 export const FIRMWARE_KEY = [1, 3, 5, 7, 11];

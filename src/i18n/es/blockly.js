@@ -114,6 +114,8 @@ export default {
   NXT_TRACKS_TOOLTIP: "Potencia de cada rueda de -100 a 100",
   NXT_DRIVE_ROT: "🚗 avanzar %1 %2 vueltas de rueda a velocidad %3 %%",
   NXT_DRIVE_ROT_TOOLTIP: "Recorre una distancia: las ruedas dan este número de vueltas. Exacto en modelos con sensores de rotación",
+  NXT_STRAFE: "↔️ ir de lado %1 %2 vueltas de rueda a velocidad %3 %%",
+  NXT_STRAFE_TOOLTIP: "Ruedas mecanum: ir de lado sin girar",
   NXT_TURN_DEG: "↩️ girar %1 %2 ° a velocidad %3 %%",
   NXT_TURN_DEG_TOOLTIP: "Gira sobre sí mismo un ángulo: 90 es un cuarto de vuelta. En modelos con sensores de rotación se mide con las ruedas; si el ángulo no sale bien, ajusta el tamaño de las ruedas en la pestaña Programas",
   NXT_TURN_FOR: "↩️ girar %1 a velocidad %2 %% durante %3 s",

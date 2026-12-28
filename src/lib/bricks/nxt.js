@@ -14,6 +14,7 @@ registerBrick('nxt', {
   diagram: 'nxt', // wiring picture in the "What goes where" wizard (components/BrickDiagram.vue)
   sensorPorts: 4,
   programExt: ['rxe', 'nxj', 'rpg', 'rtm'],
+  soundExt: 'rso',
   sensors: ['none', 'touch', 'touchCount', 'lightActive', 'lightAmbient', 'soundDb', 'soundDba',
     'colorFull', 'colorRed', 'colorGreen', 'colorBlue', 'colorAmbient', 'temperature', 'raw', 'ultrasonic'],
   features: ['motors', 'tacho', 'sensors', 'tone', 'battery', 'soundFiles', 'files', 'programs', 'mailbox', 'rename', 'lejos', 'i2cDetect', 'rxePrograms', 'firmware', 'screen', 'display'],

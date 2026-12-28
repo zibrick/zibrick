@@ -1,5 +1,7 @@
 // Vibration feedback: the phone (navigator.vibrate: Android browsers; iPhone browsers have none)
 // and, for the strong events, a gamepad's rumble (Chrome, Edge). One switch for both: ⋮ → "Vibration".
+import { rumbleVirtual } from './gamepads.js';
+
 const KEY = 'webnxt.haptics';
 
 const PATTERNS = {
@@ -39,6 +41,7 @@ export function setHaptics(on) {
 }
 
 function rumble(ms) {
+  rumbleVirtual(ms);
   if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
   for (const pad of navigator.getGamepads()) {
     pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: 0.8, weakMagnitude: 0.5 })?.catch?.(() => {});

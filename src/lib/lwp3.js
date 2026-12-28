@@ -15,6 +15,7 @@
 
 import { t } from '../i18n/index.js';
 import { fieldBrick } from './simulator.js';
+import { NXT_TO_LEGO } from './fieldMap.js';
 import { playBrowserTone, stopBrowserTone } from './webaudio.js';
 import { BleTransport, subscribe, writeFast } from './ble.js';
 
@@ -609,17 +610,17 @@ export class Lwp3Sim {
         out.push(message(MSG.PORT_VALUE, [port, ...b]));
       } else if (io === IO.DUPLO_COLOR) out.push(message(MSG.PORT_VALUE, [port, this.world.onLine() ? 9 : 255])); // the line = a red brick, elsewhere no color
       else if (io === IO.SPIKE_COLOR) {
-        const on = this.world.onLine();
-        out.push(message(MSG.PORT_VALUE, [port, mode === 0 ? (on ? 0 : 10) : on ? 8 : 70]));
+        const w = this.world;
+        out.push(message(MSG.PORT_VALUE, [port, mode === 0 ? NXT_TO_LEGO[w.colorUnder()] : w.reflected()]));
       } else if (io === IO.SPIKE_DISTANCE) {
         const mm = Math.min(2500, Math.round(this.world.wallDistance() * 10));
         out.push(message(MSG.PORT_VALUE, [port, mm & 0xff, mm >> 8]));
       } else if (io === IO.COLOR_DISTANCE) {
         const w = this.world;
         let v = 0;
-        if (mode === CD_MODE.COLOR) v = w.onLine() ? 0 : 10;
+        if (mode === CD_MODE.COLOR) v = NXT_TO_LEGO[w.colorUnder()];
         else if (mode === CD_MODE.DISTANCE) v = Math.min(10, Math.round((w.wallDistance() * 10 + 20) / 25.4));
-        else if (mode === CD_MODE.REFLECT) v = w.onLine() ? 8 : 70;
+        else if (mode === CD_MODE.REFLECT) v = w.reflected();
         out.push(message(MSG.PORT_VALUE, [port, v]));
       }
     }

@@ -41,4 +41,27 @@ describe('files backup', () => {
     await files.restore(new File([zipBytes], 'NXT-files.zip'));
     expect(files.files.map((f) => `${f.name}:${f.size}`).sort()).toEqual(before);
   });
+
+  it('saves the logs programs recorded: one as it is, several in a .zip', async () => {
+    const conn = useConnectionStore();
+    await conn.setModel('nxt');
+    await conn.connect('sim');
+    const files = useFilesStore();
+    const n = conn.nxt;
+    await n.uploadFile('Prog.rxe', Uint8Array.from([1]));
+    await n.uploadFile('light.csv', new TextEncoder().encode('t,v\n0,45\n'));
+    const names = [];
+    let saved = null;
+    URL.createObjectURL = vi.fn((b) => { saved = b; return 'blob:x'; });
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { names.push(this.download); });
+    await files.downloadLogs();
+    expect(names).toEqual(['light.csv']);
+    expect(await saved.text()).toBe('t,v\n0,45\n');
+    await n.uploadFile('Data.log', new TextEncoder().encode('1\n'));
+    await files.downloadLogs();
+    click.mockRestore();
+    expect(names[1]).toMatch(/-logs-\d{4}-\d\d-\d\d\.zip$/);
+    expect([...(await readZip(new Uint8Array(await saved.arrayBuffer()))).keys()].sort()).toEqual(['Data.log', 'light.csv']);
+  });
 });

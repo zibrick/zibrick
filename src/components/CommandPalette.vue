@@ -63,6 +63,7 @@ import { useProgramStore } from '@/stores/program.js';
 import { persistedRef } from '@/composables/persisted.js';
 import { searchCommands } from '@/lib/commandSearch.js';
 import { sendToBlocks } from '@/lib/commandBus.js';
+import { useConnectWizard } from '@/stores/connectWizard.js';
 
 // app-level commands the layout owns (help, competition, theme, language…)
 const props = defineProps({ extra: { type: Array, default: () => [] } });
@@ -73,6 +74,7 @@ const router = useRouter();
 const conn = useConnectionStore();
 const drive = useDriveStore();
 const program = useProgramStore();
+const wizard = useConnectWizard();
 
 const query = ref('');
 const active = ref(0);
@@ -135,6 +137,7 @@ const commands = computed(() => {
     list.push({ id: 'open:' + name, title: t('cmd.open', { v: name }), icon: 'description', group: prog, run: () => toBlocks('open', name) });
   }
 
+  if (conn.models.length > 1 && !conn.connected) list.push({ id: 'wizard', title: t('wizard.pick'), icon: 'apps', group: kit, keywords: 'robot kit model', run: () => wizard.show(1) });
   for (const m of conn.models) {
     if (m === conn.brick) continue;
     list.push({ id: 'model:' + m.id, title: t('cmd.model', { v: m.title }), icon: 'precision_manufacturing', group: kit, run: () => conn.setModel(m.id) });

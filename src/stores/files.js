@@ -5,6 +5,8 @@ import { useLogStore } from './log.js';
 import { t } from '../i18n/index.js';
 import { readZip, writeZip } from '../lib/zip.js';
 
+/** Files a program on the brick writes its measurements to. */
+export const LOG_FILE = /\.(csv|log)$/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function saveBlob(name, data, type = 'application/octet-stream') {
@@ -83,6 +85,12 @@ export const useFilesStore = defineStore('files', () => {
     }
   }
 
+  /** Bytes made by the app (a recorded sound) to the brick as `name`. */
+  async function put(name, data) {
+    await withBusy(() => conn.run((n) => putFile(n, name, data)));
+    await refresh();
+  }
+
   async function upload(file) {
     const data = new Uint8Array(await file.arrayBuffer());
     const name = file.name.slice(0, 19);
@@ -101,6 +109,46 @@ export const useFilesStore = defineStore('files', () => {
     );
     await refresh();
   }
+
+  // "<brick name>-<what>-YYYY-MM-DD" for files saved to the computer
+  function stamp(what) {
+    const brick = (conn.device?.name || conn.brick.id).replace(/[^A-Za-z0-9_-]+/g, '_');
+    const d = new Date();
+    return `${brick}-${what}-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  // download the listed files one by one; a file the brick refuses to open is skipped
+  async function fetchAll(n, list) {
+    const out = {};
+    for (const [i, f] of list.entries()) {
+      transfer.value = { name: `${i + 1}/${list.length} ${f.name}`, done: 0, total: 1, dir: 'down' };
+      try {
+        out[f.name] = await n.downloadFile(f.name, (done, total) => Object.assign(transfer.value, { done, total: total ?? 1 }));
+      } catch (e) {
+        if (e?.name !== 'LcpError' && !/^LCP /.test(e?.message ?? '')) throw e;
+        log.warn(t('files.skipped', { name: f.name, e: e.message }));
+      }
+    }
+    transfer.value = null;
+    return out;
+  }
+
+  /**
+   * What programs on the brick recorded: every .csv and .log (NXT-G datalogs, NXC files). One file is saved
+   * as it is, several in one .zip. Returns how many.
+   */
+  const downloadLogs = () =>
+    withBusy(() =>
+      conn.run(async (n) => {
+        const list = (await n.listFiles('*.*')).filter((f) => LOG_FILE.test(f.name));
+        if (!list.length) return log.info(t('files.noLogs'));
+        const out = await fetchAll(n, list);
+        const names = Object.keys(out);
+        if (names.length === 1) saveBlob(names[0].split('/').pop(), out[names[0]], 'text/plain');
+        else if (names.length) saveBlob(`${stamp('logs')}.zip`, writeZip(out), 'application/zip');
+        log.info(t('files.logsSaved', { n: names.length }));
+      }).finally(() => (transfer.value = null)),
+    );
 
   /** Every file on the brick into one .zip, saved to the computer. */
   const backup = () =>
@@ -152,5 +200,5 @@ export const useFilesStore = defineStore('files', () => {
 
   const playSound = (name, loop = false) => conn.run((n) => n.playSoundFile(name, loop));
 
-  return { files, busy, transfer, currentProgram, refresh, startProgram, stopProgram, upload, restore, backup, download, remove, playSound };
+  return { files, busy, transfer, currentProgram, refresh, startProgram, stopProgram, put, upload, restore, backup, downloadLogs, download, remove, playSound };
 });

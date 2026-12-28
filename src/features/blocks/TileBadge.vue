@@ -12,6 +12,7 @@
 <script setup>
 import { computed } from 'vue';
 import { TILES } from './tiles.js';
+import { VOICE_PRESETS, presetOf } from '@/lib/voiceFx.js';
 import { SPEED_ICONS, DOT_COLORS } from './tileStyle.js';
 
 const props = defineProps({ tile: { type: Object, required: true }, ports: { type: Object, required: true } });
@@ -23,13 +24,15 @@ const parts = computed(() => {
     switch (p.kind) {
       case 'speed': return { icon: SPEED_ICONS[v] };
       case 'dir': return { icon: v > 0 ? 'rotate_right' : 'rotate_left' };
+      case 'side': return { icon: v > 0 ? 'east' : 'west' };
       case 'motorPort': return { text: props.ports.motor[v] ?? '?' };
       case 'port': return { text: props.ports.sensor[v] ?? '?' };
       case 'color': return { color: DOT_COLORS[v] };
       case 'note': return { text: v.slice(0, 1) };
       case 'clip': return v ? { icon: 'graphic_eq' } : { text: '?' };
+      case 'voice': return v ? { icon: VOICE_PRESETS[presetOf(v)]?.icon ?? 'tune' } : null;
       default: return { text: TILES[t.type].body ? `×${v}` : String(v) };
     }
-  });
+  }).filter(Boolean);
 });
 </script>

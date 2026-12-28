@@ -26,6 +26,7 @@ export const PROFILE_KEYS = [
   'fleet', // the robots of the profile (stores/fleet.js)
   'rcxTools', // RCX range, switch-off time, last message (components/RcxToolsCard.vue)
   'kid', // kids mode (stores/kid.js): one profile per child
+  'simField', // the user's simulator field (stores/simField.js)
   'version', // of the profile's data (lib/migrations.js)
 ];
 // a robot's own key ('drive@2', stores/robotSlot.js) belongs where its base key does

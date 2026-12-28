@@ -190,6 +190,7 @@ export default {
     "connect": "Connect",
     "disconnect": "Disconnect",
     "model": "Robot kit",
+    "pfTowerHint": "Infrared: point the tower at the PF receiver",
     "rcxSerialTower": "Serial tower",
     "rcxTowerHint": "Infrared: point the RCX at the tower",
     "rcxUsbTower": "USB tower",
@@ -200,12 +201,15 @@ export default {
     "usb": "USB cable",
     "usbHint": "WebUSB / WebHID, brick on a USB cable",
     "vllScreen": "Screen flashes (VLL)",
-    "vllScreenHint": "Hold the Micro Scout's light sensor to the white square"
+    "vllScreenHint": "Hold the Micro Scout's light sensor to the white square",
+    "vllTowerHint": "Hold the Micro Scout's light sensor to the tower's red lamp"
   },
   "consent": {
     "accept": "Allow",
     "decline": "Decline",
+    "more": "More",
     "settings": "Cookie settings",
+    "short": "Statistics via Google Analytics? No ads, your programs stay on the device.",
     "text": "We would like to use cookies to collect usage statistics with Google Analytics, so we can see which features people use and which kits they connect. No advertising cookies. Your programs never leave your device."
   },
   "controls": {
@@ -324,6 +328,7 @@ export default {
   "drive": {
     "action": "Action",
     "actionHint": "Tap: short action. Hold longer than 0.5 s: long action. Key: Space",
+    "addRemote": "Add a remote",
     "calibrate": "Calibrate",
     "calibrateSteering": "Calibrate steering",
     "calibrating": "Steering calibration",
@@ -353,6 +358,10 @@ export default {
     "lockedBy": "controlled by: {v}",
     "maxSpeed": "Max speed",
     "maxSpeedValue": "Max speed: {v}%",
+    "mecanumHint": "Mecanum wheels: the stick moves the robot any way, sideways too; hold the round buttons to turn. Keys: arrows, Q and E sideways.",
+    "mecanumMove": "Move",
+    "mecanumTurnLeft": "Turn left",
+    "mecanumTurnRight": "Turn right",
     "model": "Model",
     "motorsInfo": "Left motor: {left}, right: {right}, action motor: {action}",
     "motorsInfoCar": "Drive motors: {drive}, steering: {steer}",
@@ -389,6 +398,11 @@ export default {
     "voiceHintCar": "Say «forward» or «back» and the car keeps going until «stop». «Left» and «right» turn the wheels while it goes, «forward» straightens them. «Faster» and «slower» change the speed, «horn» blows the horn. Speech is recognized by the browser: Chrome sends the sound to Google.",
     "voiceHintTrain": "Say «forward» or «back» and the train keeps going until you say «stop» (or it reaches a red brick). «Faster» and «slower» change the speed on the way, «horn» blows the horn. Speech is recognized by the browser: Chrome sends the sound to Google.",
     "voiceListening": "Listening…"
+  },
+  "dualsense": {
+    "connect": "DualSense: light, rumble and triggers",
+    "hint": "The light bar shows the color of the robot, the small lights its number. With a car, L2 and R2 push back like pedals.",
+    "on": "DualSense connected"
   },
   "empty": {
     "text": "This tab works with a connected robot.",
@@ -431,6 +445,39 @@ export default {
     "tThereBack": "There and back",
     "tTrain": "Train with stations"
   },
+  "field": {
+    "badFile": "This is not a ZiBrick field file",
+    "badLink": "The field link is broken",
+    "clear": "Clear everything",
+    "done": "Done",
+    "edit": "Field",
+    "full": "That is the most this field can hold",
+    "hint": {
+      "crate": "Tap to put a crate",
+      "erase": "Tap or rub over something to remove it",
+      "line": "Draw a black line with your finger or the mouse: the light sensor sees it",
+      "spot": "Pick a color, tap and drag: the color sensor sees the spot",
+      "start": "Tap where robot 1 starts, drag to point the way it faces",
+      "wall": "Drag to make a wall: the robot can not pass it, the ultrasonic sensor sees it"
+    },
+    "link": "Share a link",
+    "linkCopied": "Link copied",
+    "open": "Open a file",
+    "opened": "The field from the link is on the simulator",
+    "oval": "Standard oval line",
+    "save": "Save to a file",
+    "standard": "Standard field",
+    "title": "Simulator field",
+    "tools": {
+      "crate": "Crate",
+      "erase": "Eraser",
+      "line": "Line",
+      "spot": "Color spot",
+      "start": "Start",
+      "wall": "Wall"
+    },
+    "undo": "Undo"
+  },
   "files": {
     "backedUp": "Files saved to the archive: {n}",
     "backup": "Backup",
@@ -442,7 +489,11 @@ export default {
     "dropHint": "Drop .rxe / .rso / .ric / .nxj / .txt here to upload to the brick",
     "file": "File",
     "footer": "Free flash memory: {free}. File names on the NXT: up to 19 characters.",
+    "logs": "Logs",
+    "logsHint": "Save what programs on the brick recorded: every .csv and .log file",
+    "logsSaved": "Logs saved: {n}",
     "noData": "No files (or not connected)",
+    "noLogs": "No .csv or .log files on the brick",
     "playSound": "Play",
     "restored": "Files restored from the archive: {n}",
     "run": "Run",
@@ -493,6 +544,23 @@ export default {
     "write": "Write",
     "writeHint": "Press the button and choose the brick in the list (Atmel, SAM-BA or a serial port). It takes about a minute. Do not unplug the cable."
   },
+  "first": {
+    "hello": "Hi! This is ZiBrick",
+    "kidHint": "Only driving, tiles and the brick; a lock with a sum",
+    "match": "A match",
+    "matchHint": "A round timer and a table of teams",
+    "profiles": "A profile for each child",
+    "profilesHint": "Their own programs and settings",
+    "robot": "I have a robot",
+    "robotHint": "Pick it by its picture and connect",
+    "sim": "Try without a robot",
+    "simHint": "A robot on the screen drives the same way",
+    "start": "Where do you start?",
+    "task": "A task for the class",
+    "taskHint": "A program and a task in one link or QR code",
+    "teacher": "I'm a teacher or a parent",
+    "teacherHint": "Profiles, kids mode, a task for the class, a match"
+  },
   "fleet": {
     "add": "Add a robot",
     "addTitle": "Another robot (up to 4)",
@@ -533,8 +601,11 @@ export default {
     "mobile3": "While connected, the screen doesn't turn off.",
     "mobileTitle": "Phone and tablet",
     "ok": "Got it",
+    "pfAim": "Point the tower at the receivers. The receiver has no answer: if a motor does not turn, move the tower closer or check the channel.",
+    "pfChannel": "Set the channel switch of each PF receiver: 1 for the drive (red output = left motor, blue = right), 2 for the extra motor.",
     "platformsBle": "<b>Android:</b> Chrome. <b>Computer:</b> Chrome or Edge (Windows, macOS, ChromeOS; on Linux enable <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> the free <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> browser (Safari has no Web Bluetooth; not tested by us yet).",
     "platformsHid": "<b>Computer only:</b> Chrome or Edge 117+ (Windows, macOS, Linux, ChromeOS). Phones and tablets have no WebHID, so there only the simulator works.<br />Firefox and Safari are not supported.",
+    "platformsPf": "<b>Computer:</b> Chrome or Edge 89+ (Windows, macOS, Linux, ChromeOS) with the RCX serial tower 9713 on a COM port or a USB-serial adapter. The USB tower cannot send PF.<br /><b>Android, iPhone / iPad:</b> only the simulator.",
     "platformsRcx": "<b>Computer:</b> Chrome or Edge 117+ (Windows, macOS, Linux, ChromeOS).<br /><b>Android:</b> Chrome with the USB tower on an OTG adapter.<br /><b>iPhone / iPad:</b> the RCX cannot be connected. Only the simulator works.<br />Firefox and Safari are not supported.",
     "platformsSerial": "<b>Computer:</b> Chrome or Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+ over Bluetooth; a USB cable needs an OTG adapter.<br /><b>iPhone / iPad:</b> {name} cannot be connected: iOS browsers have neither Web Serial nor WebUSB. Only the simulator works.<br />Firefox and Safari are not supported.",
     "platformsVll": "Any browser: the screen flashes the codes. Turn the screen brightness up",
@@ -560,6 +631,7 @@ export default {
     "vll1": "Turn the Micro Scout's switch to P (program) and switch it on",
     "vll2": "Press Connect: a white square appears at the top of the screen",
     "vll3": "Hold the light sensor flat against the square, in a darker room: every command takes about a second",
+    "vllTower1": "Plug the RCX USB tower into the computer and hold the Micro Scout's light sensor to its red VLL lamp. Switch the Micro Scout to P (program) mode.",
     "wakeBuwizz": "Switch the BuWizz on with its button: the light blinks while it waits for a connection. Charge it by USB if it stays dark.",
     "wakeCoral": "Switch the {name} on with its button: the light blinks while it waits. If it is plugged into USB, unplug it: the motors do not turn while charging.",
     "wakeCubes": "Switch the Bluetooth battery cube on: its light blinks while it waits. Charge it by USB if it stays dark.",
@@ -812,6 +884,21 @@ export default {
     "siren": "Siren",
     "startup": "Startup sound"
   },
+  "news": {
+    "dot": "New",
+    "dualsense": "DualSense: the light bar shows your robot's color, it rumbles, and L2 / R2 push back like pedals.",
+    "field": "Draw your own simulator field: lines, walls, crates, colored spots.",
+    "mecanum": "Mecanum wheels: pick a mecanum robot in the drive settings and slide sideways.",
+    "menu": "What's new",
+    "ok": "Got it",
+    "pf": "Power Functions trains and models over the RCX serial IR tower; the RCX remote drives any robot.",
+    "remotes": "Remotes in the drive settings: \"Add a remote\" shows only the ones this browser can use.",
+    "screen": "The \"Screen\" tab: the brick's screen live, with its buttons.",
+    "show": "Show",
+    "title": "New in ZiBrick {v}",
+    "voices": "\"My sound\" tile: record your voice and turn it into a chipmunk, a monster or a robot.",
+    "wizard": "Pick your robot by its picture: the app shows how to connect it."
+  },
   "pad": {
     "action": "Action",
     "actionLong": "Long Action",
@@ -868,6 +955,7 @@ export default {
     "finished": "Program finished",
     "logError": "Program: {msg}",
     "noConnection": "Not connected to the robot: commands go nowhere",
+    "noMecanum": "This robot has no mecanum wheels: choose \"Mecanum wheels\" on the Drive tab",
     "noStart": "There is no “when Start is pressed” block",
     "onHub": "The program runs on the hub. Stop ends it.",
     "owner": "program",
@@ -910,6 +998,10 @@ export default {
     "sending": "Writing… {p} %. Keep the RCX still in front of the tower.",
     "title": "RCX firmware"
   },
+  "rcxRemote": {
+    "hint": "The RCX remote (9738) through an RCX tower drives any robot: A left side, C right side, B and the message keys do Action, Stop stops.",
+    "title": "RCX remote"
+  },
   "rcxTools": {
     "csv": "Save CSV",
     "datalog": "Datalog",
@@ -932,6 +1024,7 @@ export default {
     "run": "Run program {n}",
     "send": "Send",
     "stop": "Stop",
+    "text": "Save text",
     "title": "RCX settings and programs"
   },
   "record": {
@@ -967,9 +1060,12 @@ export default {
     "duplotrain": "DUPLO train",
     "maqueen": "DFRobot Maqueen (Lite)",
     "maqueenPlus": "DFRobot Maqueen Plus V2",
+    "mecanum": "Mecanum wheels: 4 motors (front A, B; rear C, D)",
     "mibalance": "Self-balancing robot",
     "microScoutDroid": "Micro Scout droid",
     "mirover": "Rover",
+    "pfIrBase": "Power Functions: channel 1, red left, blue right",
+    "pfIrTrain": "Power Functions train: motor on channel 1 red, lights on blue",
     "rcxRoverbot": "Roverbot: motors on A (left) and C (right)",
     "robomakerbase": "RoboMaker on wheels",
     "sbrickbase": "SBrick: motors A and B",
@@ -1177,6 +1273,8 @@ export default {
       "speed2": "fast",
       "speed3": "very fast",
       "times": "{n} time | {n} times",
+      "toLeft": "to the left",
+      "toRight": "to the right",
       "turns": "{n} wheel turn | {n} wheel turns",
       "voiceOff": "Tiles speak: off",
       "voiceOn": "Tiles speak: on"
@@ -1195,6 +1293,7 @@ export default {
       "note": "Play a note",
       "repeat": "Repeat",
       "right": "Turn right",
+      "slide": "Sideways",
       "sound": "Play a sound",
       "stop": "Stop",
       "touch": "Wait for a press",
@@ -1268,6 +1367,29 @@ export default {
     "hold": "Micro Scout sensor here",
     "light": "Light for the Micro Scout"
   },
+  "voice": {
+    "brickHint": "Record up to {secs} s with the microphone, pick a voice and save it on the brick. The brick plays it without the phone, in programs too.",
+    "brickTitle": "My sound on the brick",
+    "echo": "Echo",
+    "fileName": "File name",
+    "pitch": "Pitch",
+    "presets": {
+      "alien": "Alien",
+      "chipmunk": "Chipmunk",
+      "custom": "My voice",
+      "echo": "Echo",
+      "monster": "Monster",
+      "plain": "Plain",
+      "robot": "Robot"
+    },
+    "recordFirst": "Tap the microphone and say something",
+    "reset": "Plain voice",
+    "robot": "Robot",
+    "saved": "{name} is on the brick",
+    "speed": "Speed",
+    "title": "Voice",
+    "toBrick": "Save on the brick"
+  },
   "wiring": {
     "attachment": "Attachment",
     "attachmentHint": "arm, gripper…",
@@ -1320,5 +1442,17 @@ export default {
     "whatMoved": "What moved?",
     "whichSteer": "Which way did the wheels turn?",
     "whichWay": "Which way did the wheel turn, as if driving?"
+  },
+  "wizard": {
+    "back": "Back",
+    "change": "Pick another robot",
+    "how": "Connect",
+    "howTo": "How to connect",
+    "noRobot": "No robot? Try the simulator",
+    "other": "Other",
+    "pick": "Pick your robot",
+    "title": "What do you have?",
+    "unsupported": "This browser can't connect this way",
+    "which": "Which one?"
   }
 };

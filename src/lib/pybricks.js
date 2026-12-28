@@ -577,8 +577,8 @@ export class PybricksSim {
         break;
       case 'V': {
         const k = kind(a[0]);
-        if (a[1] === 'c' && k === 'color') v = w.onLine() ? 1 : 6;
-        else if (a[1] === 'r' && k === 'color') v = w.onLine() ? 8 : 70;
+        if (a[1] === 'c' && k === 'color') v = w.colorUnder();
+        else if (a[1] === 'r' && k === 'color') v = w.reflected();
         else if (a[1] === 'd' && k === 'distance') v = Math.min(2000, Math.round(w.wallDistance() * 10));
         else if (a[1] === 't' && k === 'force') v = w.bumped ? 1 : 0;
         else v = 'none';

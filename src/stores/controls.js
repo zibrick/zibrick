@@ -11,6 +11,7 @@ import { useLogStore } from './log.js';
 import { t, tr } from '../i18n/index.js';
 import { useMatchStore } from './match.js';
 import { useProgramStore } from './program.js';
+import { getPads } from '../lib/gamepads.js';
 
 const TICK_MS = 50;
 const KEY_SLIDE = 0.08; // a slider driven by keys moves this much per tick
@@ -210,7 +211,7 @@ export const useControlsStore = defineStore('controls', () => {
   }
 
   function pollPad() {
-    const pads = [...(navigator.getGamepads?.() ?? [])].filter((p) => p?.connected);
+    const pads = getPads();
     const gp = pads[0];
     if (!gp) return;
     const axes = [...gp.axes];

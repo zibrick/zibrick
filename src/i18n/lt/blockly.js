@@ -112,6 +112,8 @@ export default {
   NXT_TRACKS_TOOLTIP: "Kiekvieno rato galia nuo -100 iki 100",
   NXT_DRIVE_ROT: "🚗 važiuoti %1 %2 ratų apsisukimų greičiu %3 %%",
   NXT_DRIVE_ROT_TOOLTIP: "Nuvažiuoti atstumą: ratai apsisuks tiek kartų. Tiksliai – modeliuose su apsisukimų jutikliais",
+  NXT_STRAFE: "↔️ važiuoti į šoną %1 %2 ratų apsisukimų greičiu %3 %%",
+  NXT_STRAFE_TOOLTIP: "Mecanum ratai: važiuoti į šoną nesisukant",
   NXT_TURN_DEG: "↩️ pasukti %1 %2 ° greičiu %3 %%",
   NXT_TURN_DEG_TOOLTIP: "Pasisukti vietoje kampu: 90 – ketvirtis rato. Modeliuose su apsisukimų jutikliais kampas skaičiuojamas pagal ratus; jei posūkis netikslus, pataisyk ratų dydį skirtuke „Programos“",
   NXT_TURN_FOR: "↩️ pasukti %1 greičiu %2 %% %3 sek.",

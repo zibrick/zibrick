@@ -190,6 +190,7 @@ export default {
     "connect": "Verbinden",
     "disconnect": "Trennen",
     "model": "Roboterbausatz",
+    "pfTowerHint": "Infrarot: Richte den Turm auf den PF-Empfänger",
     "rcxSerialTower": "Serieller Tower",
     "rcxTowerHint": "Infrarot: richte den RCX auf den Tower",
     "rcxUsbTower": "USB-Tower",
@@ -200,12 +201,15 @@ export default {
     "usb": "USB-Kabel",
     "usbHint": "WebUSB / WebHID, Stein am USB-Kabel",
     "vllScreen": "Bildschirm-Blinken (VLL)",
-    "vllScreenHint": "Halte den Lichtsensor des Micro Scout an das weiße Quadrat"
+    "vllScreenHint": "Halte den Lichtsensor des Micro Scout an das weiße Quadrat",
+    "vllTowerHint": "Halte den Lichtsensor des Micro Scout an die rote Lampe des Turms"
   },
   "consent": {
     "accept": "Zulassen",
     "decline": "Ablehnen",
+    "more": "Mehr",
     "settings": "Cookie-Einstellungen",
+    "short": "Statistik über Google Analytics? Keine Werbung, deine Programme bleiben bei dir.",
     "text": "Cookies für Nutzungsstatistiken mit Google Analytics zulassen? Sie zeigen, welche Funktionen genutzt und welche Bausätze verbunden werden. Keine Werbe-Cookies. Deine Programme verlassen nie dein Gerät."
   },
   "controls": {
@@ -324,6 +328,7 @@ export default {
   "drive": {
     "action": "Aktion",
     "actionHint": "Tippen: kurze Aktion. Länger als 0,5 s halten: lange Aktion. Taste: Leertaste",
+    "addRemote": "Fernbedienung hinzufügen",
     "calibrate": "Kalibrieren",
     "calibrateSteering": "Lenkung kalibrieren",
     "calibrating": "Lenkung wird kalibriert",
@@ -353,6 +358,10 @@ export default {
     "lockedBy": "gesteuert von: {v}",
     "maxSpeed": "Höchstgeschwindigkeit",
     "maxSpeedValue": "Höchstgeschwindigkeit: {v} %",
+    "mecanumHint": "Mecanum-Räder: Der Stick bewegt den Roboter in jede Richtung, auch seitwärts; zum Drehen halte die runden Tasten. Tasten: Pfeile, Q und E seitwärts.",
+    "mecanumMove": "Fahren",
+    "mecanumTurnLeft": "Nach links drehen",
+    "mecanumTurnRight": "Nach rechts drehen",
     "model": "Modell",
     "motorsInfo": "Linker Motor: {left}, rechter: {right}, Aktionsmotor: {action}",
     "motorsInfoCar": "Antriebsmotoren: {drive}, Lenkung: {steer}",
@@ -389,6 +398,11 @@ export default {
     "voiceHintCar": "Sag „vorwärts“ oder „zurück“, und das Auto fährt bis „stopp“. „Links“ und „rechts“ lenken während der Fahrt, „vorwärts“ stellt die Räder wieder gerade. „Schneller“ und „langsamer“ ändern das Tempo, „hupe“ lässt es hupen. Die Sprache erkennt der Browser: Chrome schickt den Ton an Google.",
     "voiceHintTrain": "Sag „vorwärts“ oder „zurück“, und der Zug fährt, bis du „stopp“ sagst (oder er einen roten Stein erreicht). „Schneller“ und „langsamer“ ändern unterwegs das Tempo, „hupe“ lässt ihn hupen. Die Sprache erkennt der Browser: Chrome schickt den Ton an Google.",
     "voiceListening": "Ich höre zu …"
+  },
+  "dualsense": {
+    "connect": "DualSense: Licht, Vibration und Trigger",
+    "hint": "Der Leuchtbalken zeigt die Farbe des Roboters, die kleinen Lichter seine Nummer. Beim Auto drücken L2 und R2 zurück wie Pedale.",
+    "on": "DualSense verbunden"
   },
   "empty": {
     "text": "Dieser Tab funktioniert mit einem verbundenen Roboter.",
@@ -431,6 +445,39 @@ export default {
     "tThereBack": "Hin und zurück",
     "tTrain": "Zug mit Bahnhöfen"
   },
+  "field": {
+    "badFile": "Das ist keine ZiBrick-Felddatei",
+    "badLink": "Der Feld-Link ist kaputt",
+    "clear": "Alles löschen",
+    "done": "Fertig",
+    "edit": "Feld",
+    "full": "Mehr passt nicht aufs Feld",
+    "hint": {
+      "crate": "Tippe, um eine Kiste hinzustellen",
+      "erase": "Tippe oder wische über etwas, um es zu löschen",
+      "line": "Zeichne mit dem Finger oder der Maus eine schwarze Linie: Der Lichtsensor sieht sie",
+      "spot": "Wähle eine Farbe, tippe und ziehe: Der Farbsensor sieht den Fleck",
+      "start": "Tippe, wo Roboter 1 startet, und ziehe in seine Blickrichtung",
+      "wall": "Ziehe, um eine Wand zu bauen: Der Roboter kommt nicht durch, der Ultraschall sieht sie"
+    },
+    "link": "Link teilen",
+    "linkCopied": "Link kopiert",
+    "open": "Datei öffnen",
+    "opened": "Das Feld aus dem Link ist im Simulator",
+    "oval": "Standard-Ovallinie",
+    "save": "In Datei speichern",
+    "standard": "Standardfeld",
+    "title": "Simulator-Feld",
+    "tools": {
+      "crate": "Kiste",
+      "erase": "Radierer",
+      "line": "Linie",
+      "spot": "Farbfleck",
+      "start": "Start",
+      "wall": "Wand"
+    },
+    "undo": "Rückgängig"
+  },
   "files": {
     "backedUp": "Dateien in der Sicherung: {n}",
     "backup": "Sicherung",
@@ -442,7 +489,11 @@ export default {
     "dropHint": "Zieh .rxe / .rso / .ric / .nxj / .txt hierher, um sie auf den Stein zu laden",
     "file": "Datei",
     "footer": "Freier Flash-Speicher: {free}. Dateinamen auf dem NXT: bis zu 19 Zeichen.",
+    "logs": "Protokolle",
+    "logsHint": "Speichere, was Programme auf dem Stein aufgezeichnet haben: alle .csv- und .log-Dateien",
+    "logsSaved": "Protokolle gespeichert: {n}",
     "noData": "Keine Dateien (oder nicht verbunden)",
+    "noLogs": "Keine .csv- oder .log-Dateien auf dem Stein",
     "playSound": "Abspielen",
     "restored": "Dateien aus der Sicherung zurückgespielt: {n}",
     "run": "Starten",
@@ -493,6 +544,23 @@ export default {
     "write": "Aufspielen",
     "writeHint": "Drück den Knopf und wähle den Stein in der Liste (Atmel, SAM-BA oder serieller Port). Das dauert etwa eine Minute. Zieh das Kabel nicht ab."
   },
+  "first": {
+    "hello": "Hallo! Das ist ZiBrick",
+    "kidHint": "Nur Fahren, Kacheln und der Stein; ein Schloss mit Rechenaufgabe",
+    "match": "Ein Wettbewerb",
+    "matchHint": "Rundentimer und Teamtabelle",
+    "profiles": "Ein Profil für jedes Kind",
+    "profilesHint": "Eigene Programme und Einstellungen",
+    "robot": "Ich habe einen Roboter",
+    "robotHint": "Wähle ihn am Bild und verbinde ihn",
+    "sim": "Ohne Roboter ausprobieren",
+    "simHint": "Ein Roboter auf dem Bildschirm fährt genauso",
+    "start": "Womit fangen wir an?",
+    "task": "Eine Aufgabe für die Klasse",
+    "taskHint": "Programm und Aufgabe in einem Link oder QR-Code",
+    "teacher": "Ich bin Lehrer oder Elternteil",
+    "teacherHint": "Profile, Kindermodus, eine Aufgabe für die Klasse, ein Wettbewerb"
+  },
   "fleet": {
     "add": "Roboter hinzufügen",
     "addTitle": "Noch ein Roboter (bis zu 4)",
@@ -533,8 +601,11 @@ export default {
     "mobile3": "Solange eine Verbindung besteht, geht der Bildschirm nicht aus.",
     "mobileTitle": "Handy und Tablet",
     "ok": "Verstanden",
+    "pfAim": "Richte den Turm auf die Empfänger. Der Empfänger antwortet nicht: Dreht sich ein Motor nicht, halte den Turm näher oder prüfe den Kanal.",
+    "pfChannel": "Stelle den Kanalschalter jedes PF-Empfängers ein: 1 zum Fahren (roter Ausgang = linker Motor, blau = rechter), 2 für den Zusatzmotor.",
     "platformsBle": "<b>Android:</b> Chrome. <b>Computer:</b> Chrome oder Edge (Windows, macOS, ChromeOS; unter Linux <code>chrome://flags/#enable-experimental-web-platform-features</code> aktivieren).<br /><b>iPhone / iPad:</b> der kostenlose Browser <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (Safari hat kein Web Bluetooth; noch nicht getestet).",
     "platformsHid": "<b>Nur Computer:</b> Chrome oder Edge 117+ (Windows, macOS, Linux, ChromeOS). Handys und Tablets haben kein WebHID, dort funktioniert nur der Simulator.<br />Firefox und Safari werden nicht unterstützt.",
+    "platformsPf": "<b>Computer:</b> Chrome oder Edge 89+ (Windows, macOS, Linux, ChromeOS) mit dem seriellen RCX-Turm 9713 an einem COM-Port oder USB-Seriell-Adapter. Der USB-Turm sendet kein PF.<br /><b>Android, iPhone / iPad:</b> nur der Simulator.",
     "platformsRcx": "<b>Computer:</b> Chrome oder Edge 117+ (Windows, macOS, Linux, ChromeOS).<br /><b>Android:</b> Chrome, USB-Tower über einen OTG-Adapter.<br /><b>iPhone / iPad:</b> der RCX lässt sich nicht verbinden. Nur der Simulator geht.<br />Firefox und Safari werden nicht unterstützt.",
     "platformsSerial": "<b>Computer:</b> Chrome oder Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+ über Bluetooth; für ein USB-Kabel brauchst du einen OTG-Adapter.<br /><b>iPhone / iPad:</b> {name} lässt sich nicht verbinden: iOS-Browser haben weder Web Serial noch WebUSB. Nur der Simulator funktioniert.<br />Firefox und Safari werden nicht unterstützt.",
     "platformsVll": "Jeder Browser: der Bildschirm blinkt die Codes. Stell die Helligkeit hoch",
@@ -560,6 +631,7 @@ export default {
     "vll1": "Stell den Schalter des Micro Scout auf P (Programm) und schalte ihn ein",
     "vll2": "Drück „Verbinden“: oben auf dem Bildschirm erscheint ein weißes Quadrat",
     "vll3": "Drück den Lichtsensor an das Quadrat, am besten in einem dunkleren Raum: jeder Befehl dauert etwa eine Sekunde",
+    "vllTower1": "Stecke den RCX-USB-Turm in den Computer und halte den Lichtsensor des Micro Scout an seine rote VLL-Lampe. Schalte den Micro Scout in den Modus P (Programm).",
     "wakeBuwizz": "Schalte den BuWizz mit seinem Knopf ein: Das Licht blinkt, solange er auf eine Verbindung wartet. Bleibt es dunkel, lade ihn per USB.",
     "wakeCoral": "Schalte {name} mit der Taste ein: Das Licht blinkt, solange es auf die Verbindung wartet. Steckt das USB-Kabel, zieh es ab: Beim Laden drehen sich die Motoren nicht.",
     "wakeCubes": "Schalte den Bluetooth-Batteriewürfel ein: Das Licht blinkt, solange er auf die Verbindung wartet. Bleibt es dunkel, lade ihn per USB.",
@@ -812,6 +884,21 @@ export default {
     "siren": "Sirene",
     "startup": "Startton"
   },
+  "news": {
+    "dot": "Neu",
+    "dualsense": "DualSense: Lichtleiste in der Farbe des Roboters, Vibration, und L2 / R2 drücken zurück wie Pedale.",
+    "field": "Zeichne dein eigenes Simulatorfeld: Linien, Wände, Kisten, Farbflecken.",
+    "mecanum": "Mecanum-Räder: Wähle so einen Roboter in den Fahreinstellungen und fahr seitwärts.",
+    "menu": "Was ist neu",
+    "ok": "Verstanden",
+    "pf": "Power-Functions-Züge und -Modelle über den seriellen IR-Tower des RCX; die RCX-Fernbedienung fährt jeden Roboter.",
+    "remotes": "Fernbedienungen in den Fahreinstellungen: „Fernbedienung hinzufügen“ zeigt nur, was dieser Browser kann.",
+    "screen": "Der Tab „Bildschirm“: der Bildschirm des Steins live, mit seinen Tasten.",
+    "show": "Zeigen",
+    "title": "Neu in ZiBrick {v}",
+    "voices": "Kachel „Mein Klang“: Nimm deine Stimme auf und mach daraus ein Streifenhörnchen, ein Monster oder einen Roboter.",
+    "wizard": "Wähle deinen Roboter am Bild: Die App zeigt, wie du ihn verbindest."
+  },
   "pad": {
     "action": "Aktion",
     "actionLong": "Lange Aktion",
@@ -868,6 +955,7 @@ export default {
     "finished": "Programm beendet",
     "logError": "Programm: {msg}",
     "noConnection": "Nicht mit dem Roboter verbunden: Befehle gehen ins Leere",
+    "noMecanum": "Dieser Roboter hat keine Mecanum-Räder: Wähle „Mecanum-Räder“ im Tab „Fahren“",
     "noStart": "Es gibt keinen Block „wenn Start gedrückt“",
     "onHub": "Das Programm läuft auf dem Hub. „Stopp“ beendet es.",
     "owner": "Programm",
@@ -910,6 +998,10 @@ export default {
     "sending": "Schreibe… {p} %. Lass den RCX ruhig vor dem Tower liegen.",
     "title": "RCX-Firmware"
   },
+  "rcxRemote": {
+    "hint": "Die RCX-Fernbedienung (9738) steuert über einen RCX-Turm jeden Roboter: A linke Seite, C rechte, B und die Nachrichtentasten lösen „Aktion“ aus, Stop hält an.",
+    "title": "RCX-Fernbedienung"
+  },
   "rcxTools": {
     "csv": "CSV speichern",
     "datalog": "Datenprotokoll",
@@ -932,6 +1024,7 @@ export default {
     "run": "Programm {n} starten",
     "send": "Senden",
     "stop": "Stopp",
+    "text": "Als Text speichern",
     "title": "RCX: Einstellungen und Programme"
   },
   "record": {
@@ -967,9 +1060,12 @@ export default {
     "duplotrain": "DUPLO-Zug",
     "maqueen": "DFRobot Maqueen (Lite)",
     "maqueenPlus": "DFRobot Maqueen Plus V2",
+    "mecanum": "Mecanum-Räder: 4 Motoren (vorn A, B; hinten C, D)",
     "mibalance": "Balancierender Roboter",
     "microScoutDroid": "Droide mit Micro Scout",
     "mirover": "Rover",
+    "pfIrBase": "Power Functions: Kanal 1, rot links, blau rechts",
+    "pfIrTrain": "Power-Functions-Zug: Motor an Kanal 1 rot, Licht an blau",
     "rcxRoverbot": "Roverbot: Motoren an A (links) und C (rechts)",
     "robomakerbase": "RoboMaker auf Rädern",
     "sbrickbase": "SBrick: Motoren A und B",
@@ -1177,6 +1273,8 @@ export default {
       "speed2": "schnell",
       "speed3": "sehr schnell",
       "times": "{n} Mal | {n} Mal",
+      "toLeft": "nach links",
+      "toRight": "nach rechts",
       "turns": "{n} Radumdrehung | {n} Radumdrehungen",
       "voiceOff": "Kacheln sprechen: aus",
       "voiceOn": "Kacheln sprechen: an"
@@ -1195,6 +1293,7 @@ export default {
       "note": "Note spielen",
       "repeat": "Wiederholen",
       "right": "Rechts drehen",
+      "slide": "Seitwärts",
       "sound": "Ton abspielen",
       "stop": "Stopp",
       "touch": "Auf Druck warten",
@@ -1268,6 +1367,29 @@ export default {
     "hold": "Micro-Scout-Sensor hierher",
     "light": "Licht für den Micro Scout"
   },
+  "voice": {
+    "brickHint": "Nimm bis zu {secs} s mit dem Mikrofon auf, wähle eine Stimme und speichere sie auf dem Stein. Der Stein spielt den Sound ohne Handy, auch in Programmen.",
+    "brickTitle": "Eigener Sound auf den Stein",
+    "echo": "Echo",
+    "fileName": "Dateiname",
+    "pitch": "Tonhöhe",
+    "presets": {
+      "alien": "Außerirdischer",
+      "chipmunk": "Streifenhörnchen",
+      "custom": "Eigene Stimme",
+      "echo": "Echo",
+      "monster": "Monster",
+      "plain": "Normal",
+      "robot": "Roboter"
+    },
+    "recordFirst": "Tippe aufs Mikrofon und sag etwas",
+    "reset": "Normale Stimme",
+    "robot": "Roboter",
+    "saved": "{name} ist auf dem Stein",
+    "speed": "Tempo",
+    "title": "Stimme",
+    "toBrick": "Auf dem Stein speichern"
+  },
   "wiring": {
     "attachment": "Anbau",
     "attachmentHint": "Arm, Greifer…",
@@ -1320,5 +1442,17 @@ export default {
     "whatMoved": "Was hat sich bewegt?",
     "whichSteer": "In welche Richtung haben sich die Räder gedreht?",
     "whichWay": "In welche Richtung hat sich das Rad gedreht, als ob der Roboter fährt?"
+  },
+  "wizard": {
+    "back": "Zurück",
+    "change": "Anderen Roboter wählen",
+    "how": "Verbinden",
+    "howTo": "So verbindest du",
+    "noRobot": "Kein Roboter? Probier den Simulator",
+    "other": "Anderes",
+    "pick": "Roboter wählen",
+    "title": "Was hast du?",
+    "unsupported": "Dieser Browser kann so nicht verbinden",
+    "which": "Welcher genau?"
   }
 };

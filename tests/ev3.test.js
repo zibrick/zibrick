@@ -76,7 +76,7 @@ describe('EV3 client against the simulated brick', () => {
     for (let p = 0; p < 4; p++) found.push((await ev3.detectSensor(p))[0]);
     expect(found).toEqual(['touch', 'gyro', 'colorFull', 'ultrasonic']);
     expect(await ev3.readSi(3, 0)).toBeGreaterThan(0);
-    expect(await ev3.readSi(2, 0)).toBe(62); // reflected light on the white field
+    expect(await ev3.readSi(2, 0)).toBe(70); // reflected light on the white field
 
     // files: list, upload into the Zibrick project, read back, delete
     expect(await ev3.listFiles()).toEqual([{ name: 'Demo/Demo.rbf', size: 800 }, { name: 'Demo/Hello.rsf', size: 2400 }]);
@@ -100,7 +100,7 @@ describe('EV3 in the UI', () => {
     const can = (n) => brickHas(BRICKS.ev3, n);
     expect(featuresFor(can).map((f) => f.id)).toEqual(['drive', 'blocks', 'test', 'motors', 'controls', 'sensors', 'sound', 'files', 'screen', 'brick']);
     const types = toolbox({ can }).contents.flatMap((c) => (c.contents ?? []).map((b) => b.type));
-    for (const b of ['nxt_gyro', 'nxt_infrared', 'nxt_motor_rotate', 'nxt_tone', 'nxt_color_is']) expect(types).toContain(b);
-    for (const b of ['nxt_mail_send', 'nxt_sound_file', 'nxt_play_sound']) expect(types).not.toContain(b);
+    for (const b of ['nxt_gyro', 'nxt_infrared', 'nxt_motor_rotate', 'nxt_tone', 'nxt_color_is', 'nxt_sound_file']) expect(types).toContain(b);
+    for (const b of ['nxt_mail_send', 'nxt_play_sound']) expect(types).not.toContain(b);
   });
 });

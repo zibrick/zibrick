@@ -55,6 +55,14 @@ const fromB64url = (text) => {
   return Uint8Array.from(s, (c) => c.charCodeAt(0));
 };
 
+/** Any JSON in a link: deflate-raw + base64url (a simulator field, lib/fieldMap.js). */
+export async function packJson(obj) {
+  return toB64url(await pipe(new TextEncoder().encode(JSON.stringify(obj)), new CompressionStream('deflate-raw')));
+}
+export async function unpackJson(code, max = SHARE_MAX) {
+  return JSON.parse(new TextDecoder().decode(await inflate(fromB64url(code), max)));
+}
+
 export const TASK_MAX = 600;
 const MODEL_ID = /^[A-Za-z0-9]{1,40}$/;
 

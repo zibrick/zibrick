@@ -113,3 +113,12 @@ describe('RCX on the simulator', () => {
     expect(seen.map((x) => x[0])).toEqual([50, 60]);
   });
 });
+
+describe('RCX datalog as text', async () => {
+  const { datalogText } = await import('../src/lib/rcx.js');
+  it('writes lines like nqc -datalog_full', () => {
+    expect(datalogText([{ kind: 'sensor', n: 1, value: 45 }, { kind: 'variable', n: 3, value: -2 }, { kind: 'timer', n: 0, value: 7 }, { kind: 'watch', n: 0, value: 90 }]))
+      .toBe('Sensor 1: 45\nVariable 3: -2\nTimer 0: 7\nWatch: 90\n');
+    expect(datalogText([])).toBe('');
+  });
+});

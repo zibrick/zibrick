@@ -36,6 +36,7 @@ export const useMissionsStore = defineStore('missions', () => {
     currentId.value = id;
     const m = current.value;
     WORLD.obstacles = (m.obstacles ?? []).map((o) => ({ ...o }));
+    WORLD.fieldOff = true; // a mission plays on the standard field
     drive.stopAll();
     place();
     Object.assign(state, { got: new Set(), stillMs: 0, started: Date.now(), elapsed: 0 });
@@ -78,6 +79,7 @@ export const useMissionsStore = defineStore('missions', () => {
     currentId.value = null;
     status.value = 'idle';
     WORLD.obstacles = [];
+    WORLD.fieldOff = false;
   }
 
   // missions live on the simulator only

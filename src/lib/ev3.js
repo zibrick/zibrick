@@ -50,7 +50,7 @@ export const SUB = {
   // opUI_READ
   GET_VBATT: 1, GET_FW_VERS: 10, GET_LBATT: 18,
   // opSOUND
-  BREAK: 0, TONE: 1,
+  BREAK: 0, TONE: 1, PLAY: 2, REPEAT: 3,
   // opUI_BUTTON
   BUTTON_PRESS: 5, BUTTON_RELEASE: 6,
   // opUI_DRAW
@@ -345,6 +345,12 @@ export class Ev3 {
 
   stopSound() {
     return this.directNoReply([OP.SOUND, lc(SUB.BREAK)]);
+  }
+
+  /** Play a .rsf file of a project ("Project/name.rsf" or "name.rsf" in Zibrick/). lms2012 takes the path without the extension. */
+  playSoundFile(name, loop = false) {
+    const path = this._path(name).replace(/\.rsf$/i, '');
+    return this.directNoReply([OP.SOUND, lc(loop ? SUB.REPEAT : SUB.PLAY), lc(100), lcs(path)]);
   }
 
   /** Draw on the 178 × 128 screen while a program runs in the app: shapes in logical dots (lib/lcd.js). */

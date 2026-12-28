@@ -67,6 +67,7 @@ body {
   --line-strong: #33333f;
   --muted: #9a96b0;
   --on-accent: #07070c;
+  --kit-fill: #0d0d13; /* faces of the kit drawings (components/KitArt.vue) */
   color: #ecebf5;
   background-color: #07070c;
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
@@ -79,6 +80,7 @@ body {
   --line-strong: #c4c4cf;
   --muted: #5c5a6b;
   --on-accent: #ffffff;
+  --kit-fill: #ffffff;
   color: #14141c;
   background-color: #f3f3f6;
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);

@@ -57,6 +57,7 @@
       <div v-else class="body" :class="{ swap: landscape && drive.settings.sticksSwap }">
         <div class="stick-area">
           <TwinSticks v-if="twin" :size="twinSize" />
+          <MecanumStick v-else-if="drive.isMecanum" :size="stickSize" />
           <Joystick v-else :axis="drive.robot.train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="stickSize" @move="(x, y) => input('joystick', x, y)" />
           <div v-if="drive.settings.tilt" class="text-caption text-grey q-mt-sm text-center">
             {{ $t('drive.tiltHint') }}
@@ -89,6 +90,7 @@ import { useRobot } from './useRobot.js';
 import { tiltAvailable, calibrateTilt } from '../../composables/useInputSources.js';
 import Joystick from './Joystick.vue';
 import TwinSticks from './TwinSticks.vue';
+import MecanumStick from './MecanumStick.vue';
 import SticksToggle from './SticksToggle.vue';
 import ActionButton from './ActionButton.vue';
 import SimField from '../../components/SimField.vue';

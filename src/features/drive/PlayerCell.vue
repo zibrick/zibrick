@@ -5,7 +5,8 @@
       <span class="num">{{ robotN }}</span>
       <span class="ellipsis q-ml-sm">{{ name }}</span>
     </div>
-    <Joystick :axis="drive.robot.train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="size" @move="(x, y) => input('joystick', x, y)" />
+    <MecanumStick v-if="drive.isMecanum" :size="size" />
+    <Joystick v-else :axis="drive.robot.train ? 'y' : 'both'" :deadzone="drive.settings.deadzone" :size="size" @move="(x, y) => input('joystick', x, y)" />
     <div class="row q-gutter-sm">
       <ActionButton color="primary" size="md" icon="bolt" :label="$t('drive.action')" />
       <q-btn color="negative" size="md" icon="stop" :aria-label="$t('common.stop')" @click="stop()" />
@@ -21,6 +22,7 @@ import { tr } from '@/i18n/index.js';
 import { ROBOT_COLORS } from '@/stores/fleet.js';
 import { useRobot } from './useRobot.js';
 import Joystick from './Joystick.vue';
+import MecanumStick from './MecanumStick.vue';
 import ActionButton from './ActionButton.vue';
 
 defineProps({ size: { type: Number, default: 200 } });

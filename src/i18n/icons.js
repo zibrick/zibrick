@@ -8,6 +8,7 @@ export default {
   NXT_DRIVE_FOR: '🚗 %1 💨 %2 ⏱️ %3',
   NXT_TURN_FOR: '🔄 %1 💨 %2 ⏱️ %3',
   NXT_DRIVE_ROT: '🚗 %1 🛞 %2 💨 %3',
+  NXT_STRAFE: '↔️ %1 🛞 %2 💨 %3',
   NXT_TURN_DEG: '🔄 %1 📐 %2 💨 %3',
   NXT_TRACKS: '⬅️🛞 %1 🛞➡️ %2',
   NXT_STEER: '🚗 ↪️ %1 💨 %2',

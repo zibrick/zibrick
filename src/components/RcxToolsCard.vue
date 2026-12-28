@@ -45,7 +45,10 @@
             <polyline :points="s.points" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke" />
             <text x="4" y="12" class="spark-label">{{ s.label }}: {{ s.min }}…{{ s.max }}</text>
           </svg>
-          <q-btn flat dense color="primary" icon="table_view" class="q-mt-xs" :label="$t('rcxTools.csv')" @click="saveCsv" />
+          <div class="row q-gutter-sm q-mt-xs">
+            <q-btn flat dense color="primary" icon="table_view" :label="$t('rcxTools.csv')" @click="saveCsv" />
+            <q-btn flat dense color="primary" icon="notes" :label="$t('rcxTools.text')" @click="saveText" />
+          </div>
         </template>
       </template>
     </q-card-section>
@@ -59,6 +62,7 @@ import { useI18n } from 'vue-i18n';
 import { useConnectionStore } from '@/stores/connection.js';
 import { persistedReactive } from '@/composables/persisted.js';
 import { saveBlob } from '@/stores/files.js';
+import { datalogText } from '@/lib/rcx.js';
 
 const $q = useQuasar();
 const { t } = useI18n();
@@ -116,6 +120,12 @@ const series = computed(() => {
     return { ...s, min, max, points };
   });
 });
+
+// the same entries as lines "Sensor 1: 45", the format of nqc -datalog_full and BricxCC
+function saveText() {
+  const date = new Date().toISOString().slice(0, 10);
+  saveBlob(`rcx-datalog-${date}.txt`, datalogText(log.value ?? []), 'text/plain');
+}
 
 function saveCsv() {
   const rows = [['#', 'source', 'value'], ...(log.value ?? []).map((e, i) => [i + 1, nameOf(e), e.value])];

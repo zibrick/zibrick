@@ -30,7 +30,14 @@
             <button v-if="canRecord()" class="choice rec" :class="{ on: recording }" :aria-label="$t(recording ? 'tiles.stopRec' : 'tiles.record')" @click="toggleRecord">
               <q-icon :name="recording ? 'stop' : 'mic'" />
             </button>
-            <button class="choice" :disabled="!selected.clip || recording" :aria-label="$t('tiles.listen')" @click="listen(selected.clip)"><q-icon name="play_arrow" /></button>
+            <button class="choice" :disabled="!selected.clip || recording" :aria-label="$t('tiles.listen')" @click="listen(selected.clip, selected.voice)"><q-icon name="play_arrow" /></button>
+          </template>
+          <!-- "my sound": another voice, ready-made or tuned with sliders -->
+          <template v-else-if="p.kind === 'voice'">
+            <VoicePresets :voice="selected.voice" @pick="pickVoice">
+              <button class="choice" :class="{ on: selected.voice && !presetOf(selected.voice) }" :aria-label="$t('voice.title')" :title="$t('voice.title')" @click="tuning = true"><q-icon name="tune" /></button>
+            </VoicePresets>
+            <VoiceTuner v-model="tuning" :voice="selected.voice" :clip="selected.clip" @update:voice="(v) => { selected.voice = v; changed(); }" />
           </template>
           <button v-for="o in options(p)" :key="String(o.value)" class="choice" :class="{ on: selected[p.key] === o.value }" :style="o.style" :aria-label="String(o.value)" @click="set(p.key, o.value)">
             <q-icon v-if="o.icon" :name="o.icon" />
@@ -80,6 +87,10 @@ import { tag, locOf, locAt, holds, moveTile } from './tileDrag.js';
 import { haptic } from '@/lib/haptics.js';
 import { canSpeak, speakNow } from '@/lib/speak.js';
 import { canRecord, recordClip } from '@/lib/clip.js';
+import { VOICE_PRESETS, normVoice, presetOf } from '@/lib/voiceFx.js';
+import { playVoice } from '@/lib/voicePlayer.js';
+import VoicePresets from '@/components/VoicePresets.vue';
+import VoiceTuner from '@/components/VoiceTuner.vue';
 import { useProgramStore } from '@/stores/program.js';
 
 const props = defineProps({
@@ -104,17 +115,19 @@ function toggleVoice() {
 }
 const COLOR_WORDS = { 1: 'black', 2: 'blue', 3: 'green', 4: 'yellow', 5: 'red', 6: 'white' };
 // how a count is said depends on the tile: wheel turns, quarter turns, seconds, times
-const COUNT_UNIT = { forward: 'turns', back: 'turns', motor: 'turns', left: 'times', right: 'times', wait: 'secs', repeat: 'times' };
+const COUNT_UNIT = { forward: 'turns', back: 'turns', slide: 'turns', motor: 'turns', left: 'times', right: 'times', wait: 'secs', repeat: 'times' };
 function paramWords(type, p, v) {
   switch (p.kind) {
     case 'speed': return t(`tiles.say.speed${v}`);
     case 'dir': return t(v > 0 ? 'tiles.say.cw' : 'tiles.say.ccw');
+    case 'side': return t(v > 0 ? 'tiles.say.toRight' : 'tiles.say.toLeft');
     case 'motorPort': return t('tiles.say.motor', { p: props.ports.motor[v] });
     case 'port': return t('tiles.say.port', { p: props.ports.sensor[v] });
     case 'color': return t('colors.' + COLOR_WORDS[v]);
     case 'note': return noteNames.value[NOTES.indexOf(v)];
     case 'sound': return t('tiles.say.sound', { n: v });
     case 'clip': return '';
+    case 'voice': return v ? t('voice.presets.' + (presetOf(v) ?? 'custom')) : '';
     default: return COUNT_UNIT[type] ? t('tiles.say.' + COUNT_UNIT[type], v) : String(v);
   }
 }
@@ -134,7 +147,7 @@ async function toggleRecord() {
     if (url) {
       tile.clip = url;
       changed();
-      listen(url);
+      listen(url, tile.voice);
     }
   } catch (e) {
     $q.notify({ type: 'negative', message: t('tiles.micError', { msg: e.message }) });
@@ -143,14 +156,22 @@ async function toggleRecord() {
   }
 }
 let preview = null;
-function listen(url) {
-  preview?.pause();
-  preview = new Audio(url);
-  preview.play().catch(() => {});
+function listen(url, voice) {
+  preview?.stop();
+  preview = playVoice(url, voice);
+}
+const tuning = ref(false);
+function pickVoice(id) {
+  const tile = selected.value;
+  const { icon, ...v } = VOICE_PRESETS[id];
+  tile.voice = normVoice(v);
+  changed();
+  say(t('voice.presets.' + id));
+  if (tile.clip) listen(tile.clip, tile.voice);
 }
 onBeforeUnmount(() => {
   recording.value?.stop();
-  preview?.pause();
+  preview?.stop();
 });
 const selected = ref(null);
 const selectedRow = ref(null);
@@ -390,9 +411,10 @@ const noteNames = computed(() => t('tiles.noteNames').split(' '));
 function options(p) {
   const range = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
   switch (p.kind) {
-    case 'clip': return [];
+    case 'clip': case 'voice': return [];
     case 'speed': return [1, 2, 3].map((value) => ({ value, icon: SPEED_ICONS[value] }));
     case 'dir': return [{ value: 1, icon: 'rotate_right' }, { value: -1, icon: 'rotate_left' }];
+    case 'side': return [{ value: -1, icon: 'west' }, { value: 1, icon: 'east' }];
     case 'motorPort': return props.ports.motor.map((text, value) => ({ value, text }));
     case 'port': return props.ports.sensor.map((text, value) => ({ value, text }));
     case 'color': return TILE_COLORS.map((value) => ({ value, text: '', style: { background: DOT_COLORS[value] } }));

@@ -27,8 +27,9 @@ Drive and program robot construction kits straight from the browser — no insta
 | LEGO Education Science / Computer Science & AI (Double Motor, Single Motor) | 🧪 beta: live driving, motor angles, tilt, tones | Bluetooth LE (Web Bluetooth) |
 | Sphero Ollie, Sphero RVR / RVR+ | 🧪 beta: live driving, light color | Bluetooth LE (Web Bluetooth) |
 | SBrick / SBrick Plus, Circuit Cubes | 🧪 beta: live driving (Power Functions / Circuit Cubes motors), battery | Bluetooth LE (Web Bluetooth) |
-| LEGO® MINDSTORMS® RCX 1.0 / 1.5 / 2.0 | 🧪 beta: live driving, sensors, sounds, firmware download (your own `.lgo`), RCX remote functions, datalog | LEGO IR tower: USB (WebUSB) or serial (Web Serial) |
-| LEGO® Micro Scout (Droid Developer Kit) | 🧪 beta: drive, stop, beeps by flashing the phone screen (VLL) | the screen |
+| LEGO® MINDSTORMS® RCX 1.0 / 1.5 / 2.0 | 🧪 beta: live driving, sensors, sounds, firmware download (your own `.lgo`), RCX remote functions, datalog; the RCX remote (9738) as a remote for any robot | LEGO IR tower: USB (WebUSB) or serial (Web Serial) |
+| LEGO® Micro Scout (Droid Developer Kit) | 🧪 beta: drive, stop, beeps over VLL | the phone screen, or the RCX USB tower's VLL lamp |
+| LEGO® Power Functions IR receivers (8884, trains) | 🧪 beta: live driving on channels 1–4, red and blue outputs | the RCX serial IR tower 9713 (Web Serial) |
 | micro:bit cars: Elecfreaks Cutebot, DFRobot Maqueen Lite / Plus V2, Yahboom Tiny:bit | 🧪 beta: live driving, ultrasonic and line sensors, lights, buzzer; needs the ZiBrick program on the micro:bit (`microbit/`, built by `scripts/build-microbit.sh`) | Bluetooth LE (Web Bluetooth) |
 
 The LEGO Powered Up remote (88010) can drive any of these robots: connect it on the Drive tab.
@@ -42,7 +43,8 @@ Questions, ideas and "it works with my robot" go to [Discussions](https://github
 
 ## Features
 
-- **Drive** with an on-screen joystick, keyboard, gamepad (PlayStation, Xbox; buttons can be remapped) or by tilting the phone; reversed motor switches; full-screen remote; macros.
+- **Connect** by picking your kit from pictures: the wizard shows the ways to connect it and the steps; up to 4 robots the same way.
+- **Drive** with an on-screen joystick, keyboard, gamepad (PlayStation, Xbox; buttons can be remapped; a DualSense over WebHID shows the robot's color and number, rumbles and pushes back on L2 / R2 for a car) or by tilting the phone; reversed motor switches; full-screen remote; macros.
 - **Up to four robots** at once: a convoy from one stick, a stick (gamepad, keys) for each player, programs with
   a "with robot N" block or started on all robots, all robots on one simulator field.
 - **My remote** for your own build: sliders, buttons, switches and positions for any motor of any robot, a button
@@ -56,7 +58,9 @@ Questions, ideas and "it works with my robot" go to [Discussions](https://github
 - Programs show their code in JavaScript or Python; **Check the connection** (⋮) tests the browser, Bluetooth and the brick.
 - NXT firmware update over USB (Brick tab), with NXT Improved Firmware 1.29.8 built in or your own `.rfw` file (🧪 beta).
 - EV3 firmware update over USB (Brick tab, Chrome or Edge on a computer) with the official LEGO `.bin` file (🧪 beta).
-- A **simulator** for every kit, so you can try everything without a robot.
+- A **simulator** for every kit, so you can try everything without a robot; a field editor draws lines, walls, crates, colored spots and the start, and shares the field as a file or a link.
+- **Mecanum wheels** (EV3, Technic Hub, Pybricks): the joystick drives in any direction, Q/E slide sideways, a "slide sideways" block and tile.
+- **Voices**: a recorded sound plays as a chipmunk, monster, robot, echo or alien, or tuned with sliders (pitch, speed, robot, echo); save it to the NXT or EV3 as a sound file.
 - **Profiles**: separate programs and settings per kit, child or class; save a profile to a file.
 - English, Russian, Lithuanian, Ukrainian, Polish, German and Spanish (or load your own translation from a file); phone, tablet and desktop layouts; installs as a PWA and works without internet.
 

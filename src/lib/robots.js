@@ -20,6 +20,8 @@
 //   steerRange: motor degrees each side of the centre, used when no end stops are found,
 //   turnRadius: cm, the smallest circle the car drives (for turns by angle)
 //   train: true — forward and back only; trackSensor: false — a train without a color sensor below
+//   leftRear, rightRear: ports of the rear wheels of a robot on mecanum wheels (left/right are then
+//     the front ones; the rear motors take dirLeft/dirRight of their side). It also drives sideways.
 // }
 
 import { MOTOR } from './nxt.js';
@@ -121,6 +123,14 @@ registerRobot('track3r', {
   brick: 'ev3',
   left: MOTOR.B, right: MOTOR.C, actionMotor: MOTOR.A,
   wheel: 3.0, axle: 14, // tracks slip when turning: a rough guess, correct it on the Programs tab
+});
+
+// mecanum wheels on four motors: front A (left) and B (right), rear C (left) and D (right)
+registerRobot('ev3Mecanum', {
+  title: 'robots.mecanum',
+  brick: 'ev3',
+  left: 0, right: 1, leftRear: 2, rightRear: 3, // A, B, C, D
+  wheel: 6.0, axle: 15,
 });
 
 registerRobot('ev3rstorm', {
@@ -370,6 +380,14 @@ registerRobot('cubesbase', {
 // Cars with steering (Technic CONTROL+ sets): the drive motors turn together, the steering
 // motor turns the front wheels; the wiring wizard sets other ports. The Audi's ports (A, B
 // drive, D steering) were checked on a real 42160; the wheel size and turning radius are guesses.
+registerRobot('technicMecanum', {
+  title: 'robots.mecanum',
+  brick: 'technichub',
+  left: 0, right: 1, leftRear: 2, rightRear: 3,
+  wheel: 6.0, axle: 15,
+  action: (client, { long }) => beep(client, long),
+});
+
 registerRobot('audi42160', {
   title: 'Audi RS Q e-tron (42160)',
   brick: 'technichub',
@@ -461,9 +479,26 @@ registerRobot('duplotrain', {
 // Powered Up robots with the Pybricks firmware on their hub
 registerRobot('pybricksTechnicBase', { ...ROBOTS.technicbase, brick: 'pybricksTechnic' });
 registerRobot('pybricksAudi', { ...ROBOTS.audi42160, brick: 'pybricksTechnic' });
+registerRobot('pybricksMecanum', { ...ROBOTS.technicMecanum, brick: 'pybricksTechnic' });
 registerRobot('pybricksCityBase', { ...ROBOTS.citybase, brick: 'pybricksCity' });
 registerRobot('pybricksCityTrain', { ...ROBOTS.citytrain, brick: 'pybricksCity' });
 registerRobot('pybricksBoostBase', { ...ROBOTS.boostbase, brick: 'pybricksMove' });
+
+// Power Functions over infrared: channel 1, red output = left, blue = right; Action on channel 2 red.
+// The train: its motor on channel 1 red, lights on channel 1 blue.
+registerRobot('pfIrBase', {
+  title: 'robots.pfIrBase',
+  brick: 'pfIr',
+  left: 0, right: 1, actionMotor: 2,
+  action: (client, { long, robot }) => pulse(client, robot.actionMotor, long),
+});
+registerRobot('pfIrTrain', {
+  title: 'robots.pfIrTrain',
+  brick: 'pfIr',
+  left: 0, right: 0, train: true,
+  // the train's lights go on the blue output of channel 1: Action switches them on and off
+  action: (client) => client.setMotor(1, client.power?.[1] ? 0 : 100),
+});
 
 // The Micro Scout droid: its one motor drives forward and back (turns come from the gears of the model)
 registerRobot('microScoutDroid', {

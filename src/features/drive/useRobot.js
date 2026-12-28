@@ -24,7 +24,7 @@ export function useRobot() {
     fleet,
     drive,
     conn,
-    input: (source, x, y) => (own() ? fleet.inputTo(slot, source, x, y) : fleet.input(source, x, y)),
+    input: (source, x, y, side = 0) => (own() ? fleet.inputTo(slot, source, x, y, side) : fleet.input(source, x, y, side)),
     action: (long = false) => fleet.action(long, own() ? slot : null),
     stop: () => (own() || fleet.targets.length < 2 ? drive.stopAll() : fleet.stopAll()),
     horn: () => fleet.runOnTargets((n) => beep(n), own() ? slot : null),

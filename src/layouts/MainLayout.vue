@@ -112,6 +112,10 @@
                 <q-item-section avatar><q-icon name="cookie" /></q-item-section>
                 <q-item-section>{{ $t('consent.settings') }}</q-item-section>
               </q-item>
+              <q-item clickable @click="news.open = true">
+                <q-item-section avatar><q-icon name="auto_awesome" /></q-item-section>
+                <q-item-section>{{ $t('news.menu') }}</q-item-section>
+              </q-item>
               <q-item clickable @click="help = true">
                 <q-item-section avatar><q-icon name="help_outline" /></q-item-section>
                 <q-item-section>{{ $t('app.howToConnect') }}</q-item-section>
@@ -188,6 +192,9 @@
       </q-page>
     </q-page-container>
 
+    <ConnectWizard />
+    <FirstRun v-model="firstOpen" @open="firstRunOpen" />
+    <WhatsNew />
     <HelpDialog v-model="help" @check="(help = false), (diag = true)" />
     <ConnectionCheck v-model="diag" @help="(diag = false), (help = true)" />
     <TranslationDialog v-model="translating" />
@@ -195,7 +202,7 @@
     <MatchDialog v-model="matchOpen" />
     <ProfilesDialog v-if="profiles.available" v-model="profilesOpen" />
     <CommandPalette v-if="!kid.on" v-model="paletteOpen" :extra="appCommands" />
-    <CookieBanner v-if="!help" />
+    <CookieBanner v-if="!help && !firstOpen && !wizardOpen" />
     <WiringWizard />
     <BigAlert />
     <ConnectProgress />
@@ -203,6 +210,8 @@
 </template>
 
 <script setup>
+import { useSimFieldStore, FIELD_PARAM } from '@/stores/simField.js';
+import { useDualSenseStore } from '@/stores/dualsense.js';
 import { listenIncoming } from '@/lib/incoming.js';
 import { ref, computed, watch, onMounted } from 'vue';
 import { LOGO_VIEWBOX, logoMarkup as logo } from '@/lib/logo.js';
@@ -228,6 +237,12 @@ import ConnectButton from '@/components/ConnectButton.vue';
 import RobotChips from '@/components/RobotChips.vue';
 import { useFleetStore, ROBOT_COLORS } from '@/stores/fleet.js';
 import HelpDialog from '@/components/HelpDialog.vue';
+import ConnectWizard from '@/components/ConnectWizard.vue';
+import FirstRun from '@/components/FirstRun.vue';
+import WhatsNew from '@/components/WhatsNew.vue';
+import { useNewsStore } from '@/stores/news.js';
+import { useConnectWizard } from '@/stores/connectWizard.js';
+import { sendToBlocks } from '@/lib/commandBus.js';
 import ConnectionCheck from '@/components/ConnectionCheck.vue';
 import TranslationDialog from '@/components/TranslationDialog.vue';
 import MatchDialog from '@/components/MatchDialog.vue';
@@ -251,6 +266,8 @@ import { gamepadName } from '@/composables/useInputSources.js';
 import { useThemeStore } from '@/stores/theme.js';
 
 const $q = useQuasar();
+useSimFieldStore(); // the profile's own simulator field goes on the field
+useDualSenseStore(); // a DualSense allowed before opens by itself (light, rumble, triggers)
 const conn = useConnectionStore();
 useInputSources(); // global keyboard / gamepad / tilt driving
 useWakeLock(() => conn.connected); // keep the phone screen on while driving
@@ -325,10 +342,21 @@ router.isReady().then(() =>
   }),
 );
 // zibrick.app/#/drive?sim=ev3 — the same with that model (kit pages of the site)
+// zibrick.app/#/drive?sim&field=… — a simulator field shared as a link (stores/simField.js)
 router.isReady().then(async () => {
   if (!('sim' in route.query)) return;
   const model = route.query.sim;
+  const fieldCode = route.query[FIELD_PARAM];
   router.replace({ query: {} });
+  if (typeof fieldCode === 'string' && fieldCode) {
+    useSimFieldStore()
+      .fromCode(fieldCode)
+      .then((f) => {
+        useSimFieldStore().set(f);
+        $q.notify({ type: 'positive', message: t('field.opened') });
+      })
+      .catch(() => $q.notify({ type: 'negative', message: t('field.badLink') }));
+  }
   if (typeof model === 'string' && model && model !== conn.settings.model) await conn.setModel(model);
   if (!conn.connected && conn.brick.transports.sim) conn.connect('sim').catch(() => {});
 });
@@ -347,10 +375,28 @@ const moreOpen = ref(false);
 // header + nav + page padding; panels that fill the screen use var(--app-chrome)
 const chromeHeight = computed(() => (mobile.value ? 50 + 58 + ($q.screen.xs ? 16 : 32) : 50 + 36 + 32));
 
-const help = ref(!ui.helpShown);
+// the first start: three ways in (components/FirstRun.vue) instead of the help, unless a link
+// brought the user somewhere (a kit page's simulator, a shared program, a file)
+const firstRun = !ui.helpShown;
+const cameByLink = /[?&](sim|share|field)\b|shared/.test(location.hash + location.search);
+const firstOpen = ref(firstRun && !cameByLink && !kid.on);
+const help = ref(false);
 const diag = ref(false); // "check the connection" (components/ConnectionCheck.vue)
 const translating = ref(false);
-watch(help, (v) => !v && (ui.helpShown = true));
+if (firstRun) ui.helpShown = true;
+// after an update: what's new, once (components/WhatsNew.vue; not for kids, not over a link)
+const news = useNewsStore();
+const wizardOpen = computed(() => useConnectWizard().open);
+if (news.start(firstRun) && !kid.on && !cameByLink) setTimeout(() => (news.open = true), 1900);
+function firstRunOpen(what) {
+  if (what === 'profiles') profilesOpen.value = true;
+  else if (what === 'kid') enterKid();
+  else if (what === 'match') matchOpen.value = true;
+  else if (what === 'task') {
+    router.push('/blocks');
+    sendToBlocks('share');
+  }
+}
 
 
 const canFullscreen = !!document.documentElement.requestFullscreen;

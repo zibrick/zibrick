@@ -22,15 +22,20 @@
     <div class="row items-center q-gutter-xs q-mt-xs">
       <q-btn dense flat size="sm" icon="restart_alt" :label="$t('sim.reset')" @click="each((b) => b.reset())" />
       <q-btn dense flat size="sm" icon="cleaning_services" :label="$t('sim.clearTrail')" @click="clearTrail" />
+      <q-btn dense flat size="sm" icon="edit_road" :label="$t('field.edit')" :disable="!!missions.current" @click="(editing = true), news.dismiss('field')"><NewDot id="field" /></q-btn>
       <q-space />
       <span v-if="conn.can('sensors')" class="text-caption text-grey">{{ $t('sim.status', { dist, line: onLine ? $t('common.yes') : $t('common.no') }) }}</span>
     </div>
+    <FieldEditor v-model="editing" />
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
-import { FIELD_ROBOTS, FIELD, WORLD } from '../lib/simulator.js';
+import { FIELD_ROBOTS, FIELD, WORLD, activeField } from '../lib/simulator.js';
+import { drawField, drawCrate } from '../lib/fieldDraw.js';
+import FieldEditor from './FieldEditor.vue';
+import { useSimFieldStore } from '../stores/simField.js';
 import { IR_BUTTONS } from '../lib/irbeacon.js';
 import { useMissionsStore } from '../stores/missions.js';
 import { STAR_R } from '../lib/missions.js';
@@ -39,6 +44,9 @@ import { useConnectionStore } from '../stores/connection.js';
 import { ROBOT_COLORS } from '../stores/fleet.js';
 import { useThemeStore } from '../stores/theme.js';
 import { withAlpha } from '../lib/theme.js';
+import NewDot from './NewDot.vue';
+import { useNewsStore } from '@/stores/news.js';
+const news = useNewsStore();
 
 // every simulated robot on the field; `robot`: the one this view is about (its sensor line,
 // its ultrasonic ray and IR beacon line)
@@ -46,6 +54,8 @@ const props = defineProps({ robot: { type: Number, default: 1 } });
 const conn = useConnectionStore(props.robot);
 const theme = useThemeStore();
 const missions = useMissionsStore();
+useSimFieldStore(); // puts the profile's field on the simulator
+const editing = ref(false);
 // canvas colors follow the theme (read every frame: cheap)
 const FIELD_COLORS = {
   dark: { bg: '#05050a', grid: 'rgba(0,229,255,0.07)', line: '#3a3a48', wall: '#00e5ff', body: '#14141c', wheel: '#55556a' },
@@ -70,6 +80,7 @@ function syncDrive(brick) {
   brick.drive = {
     left: r.left, right: r.right, dirLeft: r.dirLeft, dirRight: r.dirRight, wheel: r.wheel, axle: r.axle,
     steer: r.steerMotor ?? undefined, dirSteer: r.dirSteer, turnRadius: r.turnRadius, synced: key,
+    ...(r.leftRear != null && r.rightRear != null && r.steerMotor == null ? { leftRear: r.leftRear, rightRear: r.rightRear } : {}),
   };
 }
 
@@ -138,12 +149,8 @@ function draw() {
   for (let y = 20; y < FIELD.h; y += 20) g.moveTo(0, y), g.lineTo(FIELD.w, y);
   g.stroke();
 
-  // line track
-  g.strokeStyle = col.line;
-  g.lineWidth = 7;
-  g.beginPath();
-  g.ellipse(FIELD.w / 2, FIELD.h / 2, 100, 55, 0, 0, Math.PI * 2);
-  g.stroke();
+  // the floor: the standard oval line, or the user's field (lines, spots, walls, crates)
+  drawField(g, activeField(), { col, dark: theme.dark });
 
   // walls
   g.strokeStyle = col.wall;
@@ -151,19 +158,7 @@ function draw() {
   g.strokeRect(2, 2, FIELD.w - 4, FIELD.h - 4);
 
   // mission: crates, the parking box, stars (lib/missions.js)
-  for (const o of WORLD.obstacles) {
-    g.fillStyle = theme.dark ? '#2a2016' : '#c9a36b';
-    g.strokeStyle = '#ffb000';
-    g.lineWidth = 1.5;
-    g.fillRect(o.x, o.y, o.w, o.h);
-    g.strokeRect(o.x, o.y, o.w, o.h);
-    g.beginPath(); // crate planks
-    g.moveTo(o.x, o.y);
-    g.lineTo(o.x + o.w, o.y + o.h);
-    g.moveTo(o.x + o.w, o.y);
-    g.lineTo(o.x, o.y + o.h);
-    g.stroke();
-  }
+  for (const o of WORLD.obstacles) drawCrate(g, o, theme.dark);
   const m = missions.current;
   if (m?.park) {
     g.strokeStyle = accent;
@@ -281,6 +276,19 @@ function drawRobot(g, brick, main, numbered, col, dpr) {
       g.rotate(a);
       g.fillRect(-3, -1.5, 6, 3);
       g.restore();
+    }
+  } else if (brick.drive.leftRear != null) {
+    // mecanum: four wheels with slanted rollers (an X seen from above)
+    for (const [x, y, s] of [[2, -10, 1], [2, 7, -1], [-8, -10, -1], [-8, 7, 1]]) {
+      g.fillRect(x, y, 6, 3);
+      g.strokeStyle = col.body;
+      g.lineWidth = 0.6;
+      g.beginPath();
+      for (const dx of [1.5, 4.5]) {
+        g.moveTo(x + dx - s, y);
+        g.lineTo(x + dx + s, y + 3);
+      }
+      g.stroke();
     }
   } else {
     g.fillRect(-5, -10, 10, 3);

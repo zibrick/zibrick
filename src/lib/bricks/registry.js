@@ -14,6 +14,7 @@
 //   diagram?: 'nxt',                     // wiring picture for the wizard, if there is one
 //   sensorDrivers?: { id: driver },      // the model's own sensor drivers (lib/sensors.js format)
 //   programExt?: ['rxe', …],             // program files the Files tab can start
+//   soundExt?: 'rso' | 'rsf',            // sound files on the brick (feature soundFiles; lib/rsound.js)
 //   kindLabels?: { usb: { icon, label, hint } }, // how the Connect menu names a way of connecting (default by kind)
 //   beta?: true,                         // not yet tested on real hardware: marked in the UI
 //   family: 'spike',                     // group in the model menu, see FAMILIES
@@ -133,6 +134,7 @@ export const FAMILIES = {
   buwizz: 'BuWizz',
   sbrick: 'SBrick',
   circuitCubes: 'Circuit Cubes',
+  pfir: 'LEGO Power Functions',
   clementoni: 'Clementoni',
 };
 

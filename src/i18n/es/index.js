@@ -190,6 +190,7 @@ export default {
     "connect": "Conectar",
     "disconnect": "Desconectar",
     "model": "Kit de robot",
+    "pfTowerHint": "Infrarrojo: apunta la torre al receptor PF",
     "rcxSerialTower": "Torre serie",
     "rcxTowerHint": "Infrarrojos: apunta el RCX a la torre",
     "rcxUsbTower": "Torre USB",
@@ -200,12 +201,15 @@ export default {
     "usb": "Cable USB",
     "usbHint": "WebUSB / WebHID, ladrillo conectado por cable USB",
     "vllScreen": "Parpadeo de pantalla (VLL)",
-    "vllScreenHint": "Acerca el sensor de luz del Micro Scout al cuadrado blanco"
+    "vllScreenHint": "Acerca el sensor de luz del Micro Scout al cuadrado blanco",
+    "vllTowerHint": "Acerca el sensor de luz del Micro Scout a la luz roja de la torre"
   },
   "consent": {
     "accept": "Permitir",
     "decline": "Rechazar",
+    "more": "Más",
     "settings": "Ajustes de cookies",
+    "short": "¿Estadísticas con Google Analytics? Sin anuncios, tus programas se quedan contigo.",
     "text": "ZiBrick quiere usar cookies para recoger estadísticas de uso con Google Analytics: qué funciones se usan y qué kits se conectan. Sin cookies de publicidad. Tus programas nunca salen de tu dispositivo."
   },
   "controls": {
@@ -324,6 +328,7 @@ export default {
   "drive": {
     "action": "Acción",
     "actionHint": "Toque: acción corta. Mantener más de 0,5 s: acción larga. Tecla: Espacio",
+    "addRemote": "Añadir un mando",
     "calibrate": "Calibrar",
     "calibrateSteering": "Calibrar la dirección",
     "calibrating": "Calibración de la dirección",
@@ -353,6 +358,10 @@ export default {
     "lockedBy": "lo controla: {v}",
     "maxSpeed": "Velocidad máxima",
     "maxSpeedValue": "Velocidad máx.: {v}%",
+    "mecanumHint": "Ruedas mecanum: el joystick mueve el robot hacia cualquier lado, también de lado; para girar mantén los botones redondos. Teclas: flechas, Q y E de lado.",
+    "mecanumMove": "Mover",
+    "mecanumTurnLeft": "Girar a la izquierda",
+    "mecanumTurnRight": "Girar a la derecha",
     "model": "Modelo",
     "motorsInfo": "Motor izquierdo: {left}, derecho: {right}, motor de acción: {action}",
     "motorsInfoCar": "Motores de tracción: {drive}, dirección: {steer}",
@@ -389,6 +398,11 @@ export default {
     "voiceHintCar": "Di «adelante» o «atrás» y el coche sigue hasta «para». «Izquierda» y «derecha» giran las ruedas mientras avanza; «adelante» las endereza. «Más rápido» y «más despacio» cambian la velocidad; «bocina» toca la bocina. El navegador reconoce la voz: Chrome envía el sonido a Google.",
     "voiceHintTrain": "Di «adelante» o «atrás» y el tren sigue hasta que digas «para» (o hasta que llegue a un ladrillo rojo). «Más rápido» y «más despacio» cambian la velocidad por el camino; «bocina» toca la bocina. El navegador reconoce la voz: Chrome envía el sonido a Google.",
     "voiceListening": "Escuchando…"
+  },
+  "dualsense": {
+    "connect": "DualSense: luz, vibración y gatillos",
+    "hint": "La barra de luz muestra el color del robot y las luces pequeñas su número. Con un coche, L2 y R2 se resisten como pedales.",
+    "on": "DualSense conectado"
   },
   "empty": {
     "text": "Esta pestaña funciona con un robot conectado.",
@@ -431,6 +445,39 @@ export default {
     "tThereBack": "Ida y vuelta",
     "tTrain": "Tren con estaciones"
   },
+  "field": {
+    "badFile": "Esto no es un archivo de campo de ZiBrick",
+    "badLink": "El enlace del campo está dañado",
+    "clear": "Borrar todo",
+    "done": "Listo",
+    "edit": "Campo",
+    "full": "No cabe más en el campo",
+    "hint": {
+      "crate": "Toca para poner una caja",
+      "erase": "Toca o pasa por encima de algo para borrarlo",
+      "line": "Dibuja una línea negra con el dedo o el ratón: el sensor de luz la ve",
+      "spot": "Elige un color, toca y arrastra: el sensor de color ve la mancha",
+      "start": "Toca donde sale el robot 1 y arrastra hacia donde mira",
+      "wall": "Arrastra para poner una pared: el robot no la atraviesa, el ultrasonido la ve"
+    },
+    "link": "Compartir enlace",
+    "linkCopied": "Enlace copiado",
+    "open": "Abrir un archivo",
+    "opened": "El campo del enlace está en el simulador",
+    "oval": "Línea oval estándar",
+    "save": "Guardar en un archivo",
+    "standard": "Campo estándar",
+    "title": "Campo del simulador",
+    "tools": {
+      "crate": "Caja",
+      "erase": "Borrador",
+      "line": "Línea",
+      "spot": "Mancha de color",
+      "start": "Salida",
+      "wall": "Pared"
+    },
+    "undo": "Deshacer"
+  },
   "files": {
     "backedUp": "Archivos guardados en la copia: {n}",
     "backup": "Copia",
@@ -442,7 +489,11 @@ export default {
     "dropHint": "Arrastra aquí .rxe / .rso / .ric / .nxj / .txt para subirlos al ladrillo",
     "file": "Archivo",
     "footer": "Memoria flash libre: {free}. Nombres de archivo en el NXT: hasta 19 caracteres.",
+    "logs": "Registros",
+    "logsHint": "Guarda lo que grabaron los programas del ladrillo: todos los archivos .csv y .log",
+    "logsSaved": "Registros guardados: {n}",
     "noData": "No hay archivos (o no hay conexión)",
+    "noLogs": "No hay archivos .csv ni .log en el ladrillo",
     "playSound": "Reproducir",
     "restored": "Archivos recuperados de la copia: {n}",
     "run": "Ejecutar",
@@ -493,6 +544,23 @@ export default {
     "write": "Graba",
     "writeHint": "Pulsa el botón y elige el ladrillo en la lista (Atmel, SAM-BA o un puerto serie). Tarda alrededor de un minuto. No desconectes el cable."
   },
+  "first": {
+    "hello": "¡Hola! Esto es ZiBrick",
+    "kidHint": "Solo conducir, fichas y el ladrillo; un candado con una cuenta",
+    "match": "Una competición",
+    "matchHint": "Un temporizador de ronda y una tabla de equipos",
+    "profiles": "Un perfil para cada niño",
+    "profilesHint": "Sus propios programas y ajustes",
+    "robot": "Tengo un robot",
+    "robotHint": "Elígelo por su dibujo y conéctalo",
+    "sim": "Probar sin robot",
+    "simHint": "Un robot en la pantalla conduce igual",
+    "start": "¿Por dónde empezamos?",
+    "task": "Una tarea para la clase",
+    "taskHint": "Un programa y una tarea en un enlace o código QR",
+    "teacher": "Soy docente o madre/padre",
+    "teacherHint": "Perfiles, modo infantil, una tarea para la clase, una competición"
+  },
   "fleet": {
     "add": "Añadir un robot",
     "addTitle": "Otro robot (hasta 4)",
@@ -533,8 +601,11 @@ export default {
     "mobile3": "Mientras hay conexión, la pantalla no se apaga.",
     "mobileTitle": "Teléfono y tableta",
     "ok": "Entendido",
+    "pfAim": "Apunta la torre a los receptores. El receptor no responde: si un motor no gira, acerca la torre o revisa el canal.",
+    "pfChannel": "Pon el interruptor de canal de cada receptor PF: 1 para conducir (salida roja = motor izquierdo, azul = derecho), 2 para el motor extra.",
     "platformsBle": "<b>Android:</b> Chrome. <b>Ordenador:</b> Chrome o Edge (Windows, macOS, ChromeOS; en Linux activa <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> el navegador gratuito <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (Safari no tiene Web Bluetooth; aún sin probar).",
     "platformsHid": "<b>Solo ordenador:</b> Chrome o Edge 117+ (Windows, macOS, Linux, ChromeOS). Los teléfonos y tabletas no tienen WebHID, así que allí solo funciona el simulador.<br />Firefox y Safari no son compatibles.",
+    "platformsPf": "<b>Ordenador:</b> Chrome o Edge 89+ (Windows, macOS, Linux, ChromeOS) con la torre serie RCX 9713 en un puerto COM o un adaptador USB-serie. La torre USB no envía PF.<br /><b>Android, iPhone / iPad:</b> solo el simulador.",
     "platformsRcx": "<b>Ordenador:</b> Chrome o Edge 117+ (Windows, macOS, Linux, ChromeOS).<br /><b>Android:</b> Chrome, torre USB con un adaptador OTG.<br /><b>iPhone / iPad:</b> el RCX no se puede conectar. Solo funciona el simulador.<br />Firefox y Safari no son compatibles.",
     "platformsSerial": "<b>Ordenador:</b> Chrome o Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+ por Bluetooth; un cable USB necesita un adaptador OTG.<br /><b>iPhone / iPad:</b> no se puede conectar {name}: los navegadores de iOS no tienen Web Serial ni WebUSB. Solo funciona el simulador.<br />Firefox y Safari no son compatibles.",
     "platformsVll": "Cualquier navegador: el parpadeo de la pantalla envía los códigos. Sube el brillo",
@@ -560,6 +631,7 @@ export default {
     "vll1": "Pon el interruptor del Micro Scout en P (programa) y enciéndelo",
     "vll2": "Pulsa «Conectar»: arriba en la pantalla aparece un cuadrado blanco",
     "vll3": "Pega el sensor de luz al cuadrado, mejor en una habitación algo oscura: cada orden tarda alrededor de un segundo",
+    "vllTower1": "Conecta la torre USB del RCX al ordenador y acerca el sensor de luz del Micro Scout a su luz roja VLL. Pon el Micro Scout en modo P (programa).",
     "wakeBuwizz": "Enciende el BuWizz con su botón: la luz parpadea mientras espera la conexión. Si no se enciende, cárgalo por USB.",
     "wakeCoral": "Enciende {name} con su botón: la luz parpadea mientras espera la conexión. Si está conectado por USB, desconecta el cable: mientras se carga, los motores no giran.",
     "wakeCubes": "Enciende el cubo batería con Bluetooth: la luz parpadea mientras espera la conexión. Si no se enciende, cárgalo por USB.",
@@ -812,6 +884,21 @@ export default {
     "siren": "Sirena",
     "startup": "Sonido de inicio"
   },
+  "news": {
+    "dot": "Nuevo",
+    "dualsense": "DualSense: la barra de luz con el color del robot, vibración, y L2 / R2 resisten como pedales.",
+    "field": "Dibuja tu propio campo del simulador: líneas, paredes, cajas, manchas de color.",
+    "mecanum": "Ruedas mecanum: elige ese robot en los ajustes de conducción y muévete de lado.",
+    "menu": "Novedades",
+    "ok": "Entendido",
+    "pf": "Trenes y modelos Power Functions con la torre IR serie del RCX; el mando del RCX conduce cualquier robot.",
+    "remotes": "Mandos en los ajustes de conducción: «Añadir un mando» muestra solo los que funcionan en este navegador.",
+    "screen": "La pestaña «Pantalla»: la pantalla del ladrillo en vivo, con sus botones.",
+    "show": "Ver",
+    "title": "Novedades de ZiBrick {v}",
+    "voices": "Ficha «Mi sonido»: graba tu voz y conviértela en ardilla, monstruo o robot.",
+    "wizard": "Elige tu robot por su dibujo: la app te muestra cómo conectarlo."
+  },
   "pad": {
     "action": "Acción",
     "actionLong": "Acción larga",
@@ -868,6 +955,7 @@ export default {
     "finished": "Programa terminado",
     "logError": "Programa: {msg}",
     "noConnection": "Sin conexión con el robot: las órdenes no llegan a ninguna parte",
+    "noMecanum": "Este robot no tiene ruedas mecanum: elige «Ruedas mecanum» en la pestaña «Conducir»",
     "noStart": "No hay ningún bloque «al pulsar Inicio»",
     "onHub": "El programa se ejecuta en el hub. Parar lo termina.",
     "owner": "programa",
@@ -910,6 +998,10 @@ export default {
     "sending": "Escribiendo… {p} %. No muevas el RCX delante de la torre.",
     "title": "Firmware del RCX"
   },
+  "rcxRemote": {
+    "hint": "El mando del RCX (9738) con una torre RCX conduce cualquier robot: A lado izquierdo, C derecho, B y las teclas de mensaje hacen «Acción», Stop para.",
+    "title": "Mando del RCX"
+  },
   "rcxTools": {
     "csv": "Guardar CSV",
     "datalog": "Registro de datos",
@@ -932,6 +1024,7 @@ export default {
     "run": "Ejecutar el programa {n}",
     "send": "Enviar",
     "stop": "Parar",
+    "text": "Guardar como texto",
     "title": "Ajustes y programas del RCX"
   },
   "record": {
@@ -967,9 +1060,12 @@ export default {
     "duplotrain": "Tren DUPLO",
     "maqueen": "DFRobot Maqueen (Lite)",
     "maqueenPlus": "DFRobot Maqueen Plus V2",
+    "mecanum": "Ruedas mecanum: 4 motores (delante A, B; detrás C, D)",
     "mibalance": "Robot autoequilibrado",
     "microScoutDroid": "Droide con Micro Scout",
     "mirover": "Rover",
+    "pfIrBase": "Power Functions: canal 1, rojo izquierdo, azul derecho",
+    "pfIrTrain": "Tren Power Functions: motor en el rojo del canal 1, luces en el azul",
     "rcxRoverbot": "Roverbot: motores en A (izquierdo) y C (derecho)",
     "robomakerbase": "RoboMaker con ruedas",
     "sbrickbase": "SBrick: motores A y B",
@@ -1177,6 +1273,8 @@ export default {
       "speed2": "rápido",
       "speed3": "muy rápido",
       "times": "{n} vez | {n} veces",
+      "toLeft": "a la izquierda",
+      "toRight": "a la derecha",
       "turns": "{n} vuelta de rueda | {n} vueltas de rueda",
       "voiceOff": "Las fichas hablan: no",
       "voiceOn": "Las fichas hablan: sí"
@@ -1195,6 +1293,7 @@ export default {
       "note": "Tocar una nota",
       "repeat": "Repetir",
       "right": "Girar a la derecha",
+      "slide": "De lado",
       "sound": "Reproducir un sonido",
       "stop": "Parar",
       "touch": "Esperar una pulsación",
@@ -1268,6 +1367,29 @@ export default {
     "hold": "Sensor del Micro Scout aquí",
     "light": "Luz para el Micro Scout"
   },
+  "voice": {
+    "brickHint": "Graba hasta {secs} s con el micrófono, elige una voz y guárdala en el ladrillo. El ladrillo la reproduce sin el teléfono, también en programas.",
+    "brickTitle": "Mi sonido en el ladrillo",
+    "echo": "Eco",
+    "fileName": "Nombre del archivo",
+    "pitch": "Tono",
+    "presets": {
+      "alien": "Extraterrestre",
+      "chipmunk": "Ardilla",
+      "custom": "Mi voz",
+      "echo": "Eco",
+      "monster": "Monstruo",
+      "plain": "Normal",
+      "robot": "Robot"
+    },
+    "recordFirst": "Toca el micrófono y di algo",
+    "reset": "Voz normal",
+    "robot": "Robot",
+    "saved": "{name} está en el ladrillo",
+    "speed": "Velocidad",
+    "title": "Voz",
+    "toBrick": "Guardar en el ladrillo"
+  },
   "wiring": {
     "attachment": "Accesorio",
     "attachmentHint": "brazo, pinza…",
@@ -1320,5 +1442,17 @@ export default {
     "whatMoved": "¿Qué se ha movido?",
     "whichSteer": "¿Hacia dónde han girado las ruedas?",
     "whichWay": "¿Hacia dónde giró la rueda, si el robot avanzara?"
+  },
+  "wizard": {
+    "back": "Atrás",
+    "change": "Elegir otro robot",
+    "how": "Conectar",
+    "howTo": "Cómo conectar",
+    "noRobot": "¿No tienes robot? Prueba el simulador",
+    "other": "Otros",
+    "pick": "Elegir robot",
+    "title": "¿Qué tienes?",
+    "unsupported": "Este navegador no puede conectar así",
+    "which": "¿Cuál exactamente?"
   }
 };

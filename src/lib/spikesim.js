@@ -9,6 +9,7 @@
 
 import { t } from '../i18n/index.js';
 import { fieldBrick } from './simulator.js';
+import { NXT_TO_LEGO } from './fieldMap.js';
 import { MSG, DEVICE, FrameReader, pack, crc32 } from './spike.js';
 
 const PRIME_PORTS = { 0: 'motor', 1: 'motor', 2: 'distance', 3: 'color', 4: 'force' };
@@ -121,9 +122,8 @@ export class SpikeSim {
         const mm = cm >= 200 ? -1 : cm * 10;
         parts.push([DEVICE.DISTANCE, port, mm & 0xff, (mm >> 8) & 0xff]);
       } else if (kind === 'color') {
-        const line = w.onLine();
-        const v = line ? 60 : 900;
-        parts.push([DEVICE.COLOR, port, line ? 0 : 10, v & 0xff, v >> 8, v & 0xff, v >> 8, v & 0xff, v >> 8]);
+        const v = w.reflected() * 13;
+        parts.push([DEVICE.COLOR, port, NXT_TO_LEGO[w.colorUnder()], v & 0xff, v >> 8, v & 0xff, v >> 8, v & 0xff, v >> 8]);
       } else if (kind === 'force') {
         parts.push([DEVICE.FORCE, port, w.bumped ? 100 : 0, w.bumped ? 1 : 0]);
       }

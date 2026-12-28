@@ -85,6 +85,7 @@ registerBrick('ev3', {
   nameMax: 12,
   sensors: Object.keys(SENSOR_DRIVERS),
   sensorDrivers: SENSOR_DRIVERS,
-  features: ['motors', 'tacho', 'sensors', 'sensorDetect', 'tone', 'battery', 'files', 'programs', 'rbfPrograms', 'rename', 'packetLog', 'display', 'screen', 'ev3Firmware'],
+  features: ['motors', 'tacho', 'sensors', 'sensorDetect', 'tone', 'battery', 'soundFiles', 'files', 'programs', 'rbfPrograms', 'rename', 'packetLog', 'display', 'screen', 'ev3Firmware'],
   programExt: ['rbf'],
+  soundExt: 'rsf',
 });

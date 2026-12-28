@@ -190,6 +190,7 @@ export default {
     "connect": "Połącz",
     "disconnect": "Rozłącz",
     "model": "Zestaw",
+    "pfTowerHint": "Podczerwień: skieruj wieżę na odbiornik PF",
     "rcxSerialTower": "Wieża szeregowa",
     "rcxTowerHint": "Podczerwień: skieruj RCX na wieżę",
     "rcxUsbTower": "Wieża USB",
@@ -200,12 +201,15 @@ export default {
     "usb": "Kabel USB",
     "usbHint": "WebUSB / WebHID, kostka podłączona kablem USB",
     "vllScreen": "Miganie ekranu (VLL)",
-    "vllScreenHint": "Przyłóż czujnik światła Micro Scout do białego kwadratu"
+    "vllScreenHint": "Przyłóż czujnik światła Micro Scout do białego kwadratu",
+    "vllTowerHint": "Przyłóż czujnik światła Micro Scout do czerwonej lampki wieży"
   },
   "consent": {
     "accept": "Zezwól",
     "decline": "Odrzuć",
+    "more": "Więcej",
     "settings": "Ustawienia cookies",
+    "short": "Statystyki przez Google Analytics? Bez reklam, programy zostają u ciebie.",
     "text": "ZiBrick chce używać cookies do statystyk w Google Analytics, żeby wiedzieć, z jakich funkcji ludzie korzystają i jakie zestawy podłączają. Bez reklamowych cookies. Twoje programy nigdy nie opuszczają urządzenia."
   },
   "controls": {
@@ -324,6 +328,7 @@ export default {
   "drive": {
     "action": "Akcja",
     "actionHint": "Stuknięcie: krótka akcja. Przytrzymanie dłużej niż 0,5 s: długa akcja. Klawisz: spacja",
+    "addRemote": "Dodaj pilota",
     "calibrate": "Kalibruj",
     "calibrateSteering": "Kalibruj kierownicę",
     "calibrating": "Kalibracja kierownicy",
@@ -353,6 +358,10 @@ export default {
     "lockedBy": "steruje: {v}",
     "maxSpeed": "Maks. prędkość",
     "maxSpeedValue": "Maks. prędkość: {v}%",
+    "mecanumHint": "Koła mecanum: drążek przesuwa robota w każdą stronę, także w bok; obrót — trzymaj okrągłe przyciski. Klawisze: strzałki, Q i E w bok.",
+    "mecanumMove": "Jedź",
+    "mecanumTurnLeft": "Obrót w lewo",
+    "mecanumTurnRight": "Obrót w prawo",
     "model": "Model",
     "motorsInfo": "Lewy silnik: {left}, prawy: {right}, silnik akcji: {action}",
     "motorsInfoCar": "Silniki napędu: {drive}, skręt: {steer}",
@@ -389,6 +398,11 @@ export default {
     "voiceHintCar": "Powiedz „do przodu” lub „do tyłu”, a auto jedzie, dopóki nie powiesz „stop”. „W lewo” i „w prawo” skręcają koła w czasie jazdy, „do przodu” je prostuje. „Szybciej” i „wolniej” zmieniają prędkość, „klakson” trąbi. Mowę rozpoznaje przeglądarka: Chrome wysyła dźwięk do Google.",
     "voiceHintTrain": "Powiedz „do przodu” lub „do tyłu”, a pociąg jedzie, dopóki nie powiesz „stop” (albo nie dojedzie do czerwonego klocka). „Szybciej” i „wolniej” zmieniają prędkość w trakcie jazdy, „klakson” trąbi. Mowę rozpoznaje przeglądarka: Chrome wysyła dźwięk do Google.",
     "voiceListening": "Słucham…"
+  },
+  "dualsense": {
+    "connect": "DualSense: światło, wibracje i spusty",
+    "hint": "Pasek świetlny świeci kolorem robota, małe światełka pokazują jego numer. W samochodzie L2 i R2 stawiają opór jak pedały.",
+    "on": "DualSense połączony"
   },
   "empty": {
     "text": "Ta karta działa z połączonym robotem.",
@@ -431,6 +445,39 @@ export default {
     "tThereBack": "Tam i z powrotem",
     "tTrain": "Pociąg ze stacjami"
   },
+  "field": {
+    "badFile": "To nie jest plik pola ZiBrick",
+    "badLink": "Link do pola jest uszkodzony",
+    "clear": "Wyczyść wszystko",
+    "done": "Gotowe",
+    "edit": "Pole",
+    "full": "Więcej się na polu nie zmieści",
+    "hint": {
+      "crate": "Naciśnij, aby postawić skrzynię",
+      "erase": "Naciśnij lub przeciągnij po przedmiocie, aby go usunąć",
+      "line": "Rysuj czarną linię palcem lub myszą: widzi ją czujnik światła",
+      "spot": "Wybierz kolor, naciśnij i przeciągnij: plamę widzi czujnik koloru",
+      "start": "Naciśnij, gdzie startuje robot 1, i przeciągnij tam, gdzie patrzy",
+      "wall": "Przeciągnij, aby postawić ścianę: robot przez nią nie przejedzie, ultradźwięki ją widzą"
+    },
+    "link": "Udostępnij link",
+    "linkCopied": "Link skopiowany",
+    "open": "Otwórz plik",
+    "opened": "Pole z linku jest w symulatorze",
+    "oval": "Standardowa owalna linia",
+    "save": "Zapisz do pliku",
+    "standard": "Standardowe pole",
+    "title": "Pole symulatora",
+    "tools": {
+      "crate": "Skrzynia",
+      "erase": "Gumka",
+      "line": "Linia",
+      "spot": "Kolorowa plama",
+      "start": "Start",
+      "wall": "Ściana"
+    },
+    "undo": "Cofnij"
+  },
   "files": {
     "backedUp": "Plików zapisanych w archiwum: {n}",
     "backup": "Archiwum",
@@ -442,7 +489,11 @@ export default {
     "dropHint": "Upuść tu .rxe / .rso / .ric / .nxj / .txt, aby wgrać do kostki",
     "file": "Plik",
     "footer": "Wolna pamięć flash: {free}. Nazwy plików na NXT: do 19 znaków.",
+    "logs": "Dzienniki",
+    "logsHint": "Zapisz to, co nagrały programy na kostce: wszystkie pliki .csv i .log",
+    "logsSaved": "Zapisanych dzienników: {n}",
     "noData": "Brak plików (lub brak połączenia)",
+    "noLogs": "Na kostce nie ma plików .csv ani .log",
     "playSound": "Odtwórz",
     "restored": "Plików przywróconych z archiwum: {n}",
     "run": "Uruchom",
@@ -493,6 +544,23 @@ export default {
     "write": "Wgraj",
     "writeHint": "Naciśnij przycisk i wybierz kostkę z listy (Atmel, SAM-BA albo port szeregowy). Potrwa to około minuty. Nie odłączaj kabla."
   },
+  "first": {
+    "hello": "Cześć! To ZiBrick",
+    "kidHint": "Tylko jazda, kafelki i klocek; zamek z działaniem",
+    "match": "Zawody",
+    "matchHint": "Zegar rundy i tabela drużyn",
+    "profiles": "Profil dla każdego dziecka",
+    "profilesHint": "Własne programy i ustawienia",
+    "robot": "Mam robota",
+    "robotHint": "Wybierz go po obrazku i podłącz",
+    "sim": "Wypróbuj bez robota",
+    "simHint": "Robot na ekranie jeździ tak samo",
+    "start": "Od czego zaczynamy?",
+    "task": "Zadanie dla klasy",
+    "taskHint": "Program i zadanie w jednym linku lub kodzie QR",
+    "teacher": "Jestem nauczycielem lub rodzicem",
+    "teacherHint": "Profile, tryb dziecięcy, zadanie dla klasy, zawody"
+  },
   "fleet": {
     "add": "Dodaj robota",
     "addTitle": "Kolejny robot (maks. 4)",
@@ -533,8 +601,11 @@ export default {
     "mobile3": "Podczas połączenia ekran nie gaśnie.",
     "mobileTitle": "Telefon i tablet",
     "ok": "Rozumiem",
+    "pfAim": "Skieruj wieżę na odbiorniki. Odbiornik nic nie odpowiada: jeśli silnik się nie kręci, przysuń wieżę bliżej lub sprawdź kanał.",
+    "pfChannel": "Ustaw przełącznik kanału na każdym odbiorniku PF: 1 do jazdy (czerwone wyjście = lewy silnik, niebieskie = prawy), 2 dla dodatkowego silnika.",
     "platformsBle": "<b>Android:</b> Chrome. <b>Komputer:</b> Chrome lub Edge (Windows, macOS, ChromeOS; na Linuksie włącz <code>chrome://flags/#enable-experimental-web-platform-features</code>).<br /><b>iPhone / iPad:</b> darmowa przeglądarka <a href=\"https://apps.apple.com/app/id1492822055\" target=\"_blank\" rel=\"noopener\">Bluefy</a> (Safari nie ma Web Bluetooth; jeszcze niesprawdzone).",
     "platformsHid": "<b>Tylko komputer:</b> Chrome lub Edge 117+ (Windows, macOS, Linux, ChromeOS). Telefony i tablety nie mają WebHID, więc działa na nich tylko symulator.<br />Firefox i Safari nie są obsługiwane.",
+    "platformsPf": "<b>Komputer:</b> Chrome lub Edge 89+ (Windows, macOS, Linux, ChromeOS) i szeregowa wieża RCX 9713 na porcie COM lub przejściówce USB. Wieża USB nie wysyła PF.<br /><b>Android, iPhone / iPad:</b> tylko symulator.",
     "platformsRcx": "<b>Komputer:</b> Chrome lub Edge 117+ (Windows, macOS, Linux, ChromeOS).<br /><b>Android:</b> Chrome, wieża USB przez przejściówkę OTG.<br /><b>iPhone / iPad:</b> RCX nie da się podłączyć. Działa tylko symulator.<br />Firefox i Safari nie są obsługiwane.",
     "platformsSerial": "<b>Komputer:</b> Chrome lub Edge 117+ (Windows, macOS, Linux).<br /><b>Android:</b> Chrome 137+ przez Bluetooth; kabel USB wymaga przejściówki OTG.<br /><b>iPhone / iPad:</b> nie da się połączyć {name}: przeglądarki na iOS nie mają ani Web Serial, ani WebUSB. Działa tylko symulator.<br />Firefox i Safari nie są obsługiwane.",
     "platformsVll": "Dowolna przeglądarka: kody przekazuje miganie ekranu. Rozjaśnij ekran",
@@ -560,6 +631,7 @@ export default {
     "vll1": "Ustaw przełącznik Micro Scout na P (program) i włącz go",
     "vll2": "Naciśnij „Połącz”: na górze ekranu pojawi się biały kwadrat",
     "vll3": "Przyciśnij czujnik światła do kwadratu, najlepiej w ciemniejszym pokoju: każde polecenie trwa około sekundy",
+    "vllTower1": "Podłącz wieżę USB RCX do komputera i przyłóż czujnik światła Micro Scout do jej czerwonej lampki VLL. Przełącz Micro Scout w tryb P (program).",
     "wakeBuwizz": "Włącz BuWizz przyciskiem: lampka miga, gdy czeka na połączenie. Jeśli się nie świeci, naładuj go przez USB.",
     "wakeCoral": "Włącz {name} przyciskiem: światełko miga, gdy czeka na połączenie. Jeśli jest podłączony do USB, odłącz kabel: podczas ładowania silniki się nie kręcą.",
     "wakeCubes": "Włącz kostkę-baterię z Bluetooth: światełko miga, gdy czeka na połączenie. Jeśli nie świeci, naładuj ją przez USB.",
@@ -812,6 +884,21 @@ export default {
     "siren": "Syrena",
     "startup": "Dźwięk startu"
   },
+  "news": {
+    "dot": "Nowe",
+    "dualsense": "DualSense: pasek światła w kolorze robota, wibracje, a L2 / R2 stawiają opór jak pedały.",
+    "field": "Narysuj własne pole symulatora: linie, ściany, skrzynie, kolorowe plamy.",
+    "mecanum": "Koła mecanum: wybierz takiego robota w ustawieniach jazdy i jedź bokiem.",
+    "menu": "Co nowego",
+    "ok": "Jasne",
+    "pf": "Pociągi i modele Power Functions przez szeregową wieżę IR RCX; pilot RCX steruje dowolnym robotem.",
+    "remotes": "Piloty w ustawieniach jazdy: „Dodaj pilota” pokazuje tylko te, które działają w tej przeglądarce.",
+    "screen": "Karta „Ekran”: ekran klocka na żywo, z jego przyciskami.",
+    "show": "Pokaż",
+    "title": "Nowości w ZiBrick {v}",
+    "voices": "Kafelek „Mój dźwięk”: nagraj głos i zrób z niego wiewiórkę, potwora albo robota.",
+    "wizard": "Wybierz robota po obrazku: aplikacja pokaże, jak go podłączyć."
+  },
   "pad": {
     "action": "Akcja",
     "actionLong": "Długa akcja",
@@ -868,6 +955,7 @@ export default {
     "finished": "Program zakończony",
     "logError": "Program: {msg}",
     "noConnection": "Brak połączenia z robotem: polecenia nigdzie nie trafiają",
+    "noMecanum": "Ten robot nie ma kół mecanum: wybierz „Koła mecanum” na karcie „Jazda”",
     "noStart": "Brak bloku „gdy naciśnięto Start”",
     "onHub": "Program działa na hubie. Stop go zatrzyma.",
     "owner": "program",
@@ -910,6 +998,10 @@ export default {
     "sending": "Wgrywam… {p} %. Nie ruszaj RCX przed wieżą.",
     "title": "Oprogramowanie RCX"
   },
+  "rcxRemote": {
+    "hint": "Pilot RCX (9738) przez wieżę RCX steruje dowolnym robotem: A lewa strona, C prawa, B i przyciski wiadomości robią „Akcję”, Stop zatrzymuje.",
+    "title": "Pilot RCX"
+  },
   "rcxTools": {
     "csv": "Zapisz CSV",
     "datalog": "Dziennik danych",
@@ -932,6 +1024,7 @@ export default {
     "run": "Uruchom program {n}",
     "send": "Wyślij",
     "stop": "Stop",
+    "text": "Zapisz jako tekst",
     "title": "Ustawienia i programy RCX"
   },
   "record": {
@@ -967,9 +1060,12 @@ export default {
     "duplotrain": "Pociąg DUPLO",
     "maqueen": "DFRobot Maqueen (Lite)",
     "maqueenPlus": "DFRobot Maqueen Plus V2",
+    "mecanum": "Koła mecanum: 4 silniki (z przodu A, B; z tyłu C, D)",
     "mibalance": "Robot balansujący",
     "microScoutDroid": "Droid z Micro Scout",
     "mirover": "Łazik",
+    "pfIrBase": "Power Functions: kanał 1, czerwony lewy, niebieski prawy",
+    "pfIrTrain": "Pociąg Power Functions: silnik na czerwonym kanału 1, światła na niebieskim",
     "rcxRoverbot": "Roverbot: silniki na A (lewy) i C (prawy)",
     "robomakerbase": "RoboMaker na kołach",
     "sbrickbase": "SBrick: silniki A i B",
@@ -1177,6 +1273,8 @@ export default {
       "speed2": "szybko",
       "speed3": "bardzo szybko",
       "times": "{n} raz | {n} razy | {n} razy",
+      "toLeft": "w lewo",
+      "toRight": "w prawo",
       "turns": "{n} obrót koła | {n} obroty koła | {n} obrotów koła",
       "voiceOff": "Kafelki mówią: wył.",
       "voiceOn": "Kafelki mówią: wł."
@@ -1195,6 +1293,7 @@ export default {
       "note": "Zagraj nutę",
       "repeat": "Powtórz",
       "right": "Skręć w prawo",
+      "slide": "W bok",
       "sound": "Zagraj dźwięk",
       "stop": "Stop",
       "touch": "Czekaj na naciśnięcie",
@@ -1268,6 +1367,29 @@ export default {
     "hold": "Czujnik Micro Scout tutaj",
     "light": "Światło dla Micro Scout"
   },
+  "voice": {
+    "brickHint": "Nagraj do {secs} s mikrofonem, wybierz głos i zapisz na kostce. Kostka gra dźwięk bez telefonu, także w programach.",
+    "brickTitle": "Mój dźwięk na kostkę",
+    "echo": "Echo",
+    "fileName": "Nazwa pliku",
+    "pitch": "Wysokość",
+    "presets": {
+      "alien": "Kosmita",
+      "chipmunk": "Wiewiórka",
+      "custom": "Mój głos",
+      "echo": "Echo",
+      "monster": "Potwór",
+      "plain": "Zwykły",
+      "robot": "Robot"
+    },
+    "recordFirst": "Naciśnij mikrofon i powiedz coś",
+    "reset": "Zwykły głos",
+    "robot": "Robot",
+    "saved": "{name} jest na kostce",
+    "speed": "Szybkość",
+    "title": "Głos",
+    "toBrick": "Zapisz na kostce"
+  },
   "wiring": {
     "attachment": "Nasadka",
     "attachmentHint": "ramię, chwytak…",
@@ -1320,5 +1442,17 @@ export default {
     "whatMoved": "Co się ruszyło?",
     "whichSteer": "W którą stronę skręciły koła?",
     "whichWay": "W którą stronę kręciło się koło, gdyby robot jechał?"
+  },
+  "wizard": {
+    "back": "Wstecz",
+    "change": "Wybierz innego robota",
+    "how": "Połączenie",
+    "howTo": "Jak podłączyć",
+    "noRobot": "Nie masz robota? Wypróbuj symulator",
+    "other": "Inne",
+    "pick": "Wybierz robota",
+    "title": "Co masz?",
+    "unsupported": "Ta przeglądarka nie umie tak się łączyć",
+    "which": "Który dokładnie?"
   }
 };

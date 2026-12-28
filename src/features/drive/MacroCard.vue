@@ -1,7 +1,7 @@
 <template>
   <q-card flat bordered>
     <q-card-section>
-      <div class="text-subtitle1">{{ $t('macro.title') }}</div>
+      <div v-if="!noTitle" class="text-subtitle1">{{ $t('macro.title') }}</div>
       <div class="text-caption text-grey q-mb-sm">{{ $t('macro.hint') }}</div>
       <div class="row q-gutter-sm items-center">
         <q-btn
@@ -63,6 +63,9 @@ import { useMacroStore } from '../../stores/macro.js';
 import { useConnectionStore } from '../../stores/connection.js';
 import { useLogStore } from '../../stores/log.js';
 import { saveBlob } from '../../stores/files.js';
+
+// noTitle: under a tab with the same name (DriveView)
+defineProps({ noTitle: { type: Boolean, default: false } });
 
 const macro = useMacroStore();
 const conn = useConnectionStore();

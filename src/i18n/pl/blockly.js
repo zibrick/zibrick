@@ -112,6 +112,8 @@ export default {
   NXT_TRACKS_TOOLTIP: "Moc każdego koła od -100 do 100",
   NXT_DRIVE_ROT: "🚗 jedź %1 %2 obr. koła z prędkością %3 %%",
   NXT_DRIVE_ROT_TOOLTIP: "Przejedź odległość: koła zrobią tyle obrotów. Dokładnie w modelach z czujnikami obrotów",
+  NXT_STRAFE: "↔️ jedź w bok %1 %2 obr. koła z prędkością %3 %%",
+  NXT_STRAFE_TOOLTIP: "Koła mecanum: jedź w bok bez obracania się",
   NXT_TURN_DEG: "↩️ obróć się %1 o %2 ° z prędkością %3 %%",
   NXT_TURN_DEG_TOOLTIP: "Obrót w miejscu o kąt: 90 to ćwierć obrotu. W modelach z czujnikami obrotów kąt liczony jest po kołach; jeśli obrót jest niedokładny, popraw rozmiar kół na karcie Programy",
   NXT_TURN_FOR: "↩️ obracaj się %1 z prędkością %2 %% przez %3 s",

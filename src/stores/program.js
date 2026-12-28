@@ -19,6 +19,7 @@ import { useControlsStore } from './controls.js';
 import { useFleetStore } from './fleet.js';
 import { irButtonsOf } from '@/lib/irbeacon.js';
 import { isClip } from '@/lib/clip.js';
+import { playVoice } from '@/lib/voicePlayer.js';
 
 class StopError extends Error {}
 
@@ -134,17 +135,20 @@ export const useProgramStore = defineStore('program', () => {
         else await waitMotor(r.steerMotor, 1500);
         left = right = c.speed;
       }
-      await Promise.all([
-        n.setMotor(r.left, left * r.dirLeft, Math.round(deg)),
-        r.right !== r.left && n.setMotor(r.right, right * r.dirRight, Math.round(deg)),
-      ]);
+      const list = drive.isCar ? [{ port: r.left, power: left * r.dirLeft }, ...(r.right !== r.left ? [{ port: r.right, power: right * r.dirRight }] : [])] : drive.wheelList(left, right);
+      await runWheels(n, list, deg);
+    }
+
+    /** The wheel motors by `deg` degrees each ([{ port, power }]), waiting until all have stopped. */
+    async function runWheels(n, list, deg) {
+      await Promise.all(list.map((w) => n.setMotor(w.port, w.power, Math.round(deg))));
       const deadline = performance.now() + 3000 + deg * 25;
       await sleep(60);
       try {
         while (performance.now() < deadline) {
           check();
-          const [a, b] = await Promise.all([n.getOutputState(r.left), n.getOutputState(r.right)]);
-          if (!a.runState && !b.runState) break;
+          const states = await Promise.all(list.map((w) => n.getOutputState(w.port)));
+          if (states.every((s) => !s.runState)) break;
           await sleep(40);
         }
       } finally {
@@ -220,6 +224,27 @@ export const useProgramStore = defineStore('program', () => {
       },
       stop() {
         return this.tracks(0, 0);
+      },
+      // mecanum wheels: sideways (dir 1 = right, −1 = left) for `secs` seconds, or by wheel turns
+      async strafe(dir, speed, secs) {
+        check();
+        if (!drive.isMecanum) throw new Error(t('program.noMecanum'));
+        const p = clamp(speed) * (Number(dir) < 0 ? -1 : 1);
+        await drive.setWheels({ fl: p, fr: -p, rl: -p, rr: p });
+        await wait(secs);
+        await drive.setWheels({ fl: 0, fr: 0, rl: 0, rr: 0 });
+      },
+      async strafeRot(dir, speed, rot) {
+        check();
+        if (!drive.isMecanum) throw new Error(t('program.noMecanum'));
+        const n = nxt();
+        if (!conn.can('tacho')) return this.strafe(dir, speed, (Math.abs(Number(rot) || 0) * 60) / Math.max(10, Math.abs(clamp(speed))));
+        const r = drive.robot;
+        const p = Math.abs(clamp(speed)) * (Number(dir) < 0 ? -1 : 1);
+        await runWheels(n, [
+          { port: r.left, power: p * r.dirLeft }, { port: r.right, power: -p * r.dirRight },
+          { port: r.leftRear, power: -p * r.dirLeft }, { port: r.rightRear, power: p * r.dirRight },
+        ], Math.abs(Number(rot) || 0) * 360);
       },
       async action(long) {
         check();
@@ -327,17 +352,12 @@ export const useProgramStore = defineStore('program', () => {
         await wait(0.3);
       },
       // a sound recorded in the "my sound" tile, played by the phone
-      async playClip(url) {
+      async playClip(url, voice) {
         check();
         if (!isClip(url)) return;
-        const a = new Audio(url);
+        const a = playVoice(url, voice);
         clip = a;
-        await new Promise((r) => {
-          a.onended = r;
-          a.onerror = r;
-          a.play().catch(r);
-          setTimeout(r, 20000);
-        });
+        await Promise.race([a.done, sleep(20000)]);
         if (clip === a) clip = null;
         check();
       },
@@ -525,7 +545,7 @@ export const useProgramStore = defineStore('program', () => {
   function stop() {
     if (ctx) ctx.aborted = true;
     if ('speechSynthesis' in window) speechSynthesis.cancel();
-    clip?.pause();
+    clip?.stop();
     clip = null;
   }
 

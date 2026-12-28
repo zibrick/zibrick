@@ -233,7 +233,7 @@ const conn = useConnectionStore();
 const fleet = useFleetStore();
 // the toolbox: what the model can do, and "with robot N" when there are several robots
 // (not on a hub running the program itself: robots 2–4 are driven from here)
-const canBlock = (need) => (need === 'fleet' ? fleet.many && !onHub.value : conn.canProgram(need));
+const canBlock = (need) => (need === 'fleet' ? fleet.many && !onHub.value : need === 'mecanum' ? drive.isMecanum && !onHub.value : conn.canProgram(need));
 const drive = useDriveStore();
 const controls = useControlsStore();
 setRemoteParams(() => controls.params());
@@ -282,7 +282,7 @@ function snoozeBackup() {
   backupState.snooze = Date.now() + SNOOZE_DAYS * 24 * 3600 * 1000;
 }
 // what the tiles may use: the model's abilities and the kit's sensors (as the toolbox)
-const tileCan = (need) => conn.canProgram(need) && (kit.kit.color || need !== 'sensor:colorFull');
+const tileCan = (need) => (need === 'mecanum' ? drive.isMecanum && !onHub.value : conn.canProgram(need)) && (kit.kit.color || need !== 'sensor:colorFull');
 const emojiMode = () => program.settings.editor === 'icons';
 let wsEmoji = null; // which messages the Blockly workspace was built with
 const tileProgram = ref(null); // null: this project has blocks that have no tile
@@ -619,6 +619,7 @@ async function saveToBrick() {
     res = compile(ws, {
       left: r.left, right: r.right, dirLeft: r.dirLeft ?? 1, dirRight: r.dirRight ?? 1, wheel: r.wheel, axle: r.axle,
       actionMotor: r.actionMotor ?? null, car: drive.isCar, lightThreshold: kit.lightThreshold,
+      ...(drive.isMecanum ? { leftRear: r.leftRear, rightRear: r.rightRear } : {}),
     });
   } catch (e) {
     $q.notify({ type: 'negative', message: t('program.error', { msg: e.message }) });

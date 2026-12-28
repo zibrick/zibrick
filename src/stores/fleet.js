@@ -84,12 +84,12 @@ export const useFleetStore = defineStore('fleet', () => {
   }, { flush: 'sync' });
 
   /** A shared input (the stick, keys, a gamepad, voice, a tilt controller): to the target robots. */
-  function input(source, x, y) {
-    for (const s of targets.value) drive(s).setInput(source, x, y);
+  function input(source, x, y, side = 0) {
+    for (const s of targets.value) drive(s).setInput(source, x, y, side);
   }
   /** An input of one player: to robot `slot` only. */
-  function inputTo(slot, source, x, y) {
-    if (settings.robots.includes(slot)) drive(slot).setInput(source, x, y);
+  function inputTo(slot, source, x, y, side = 0) {
+    if (settings.robots.includes(slot)) drive(slot).setInput(source, x, y, side);
   }
   /** Player i (0-based: a gamepad's index, a key set) → robot slot, in per-player mode. */
   const playerSlot = (i) => settings.robots[i] ?? null;

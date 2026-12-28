@@ -9,6 +9,7 @@
 import * as Blockly from 'blockly/core';
 import { noteToHz } from '@/lib/music.js';
 import { brickName } from '@/lib/names.js'; // also makes screen text ASCII: the EV3 font has no other letters
+import { PROJECTS } from '@/lib/ev3.js';
 import { RbfBuilder, OP, MATH, STRINGS, SOUND, DRAW, UI_READ, INPUT_DEVICE, lc, lcf, lcs, gv } from '@/lib/rbf.js';
 import { IR_SEEK, IR_REMOTE, IR_CHANNELS, irCodesWith } from '@/lib/irbeacon.js';
 import './blocks.js'; // block definitions
@@ -389,14 +390,36 @@ class Compiler {
     const c = this.clampF(x, -100, 100);
     return dir < 0 ? this.math(MATH.NEGATE, c) : c;
   }
+  // mecanum wheels: the rear motors (leftRear, rightRear) turn with the front one of their side
+  get mecanum() {
+    return this.ctx.leftRear != null && this.ctx.rightRear != null && !this.ctx.car;
+  }
   tracks(l, r) {
     const c = this.ctx;
-    this.motor(c.left, this.side(l, c.dirLeft));
-    if (c.right !== c.left) this.motor(c.right, this.side(r, c.dirRight));
+    const ls = this.side(l, c.dirLeft);
+    const rs = this.side(r, c.dirRight);
+    this.motor(c.left, ls);
+    if (c.right !== c.left) this.motor(c.right, rs);
+    if (this.mecanum) {
+      this.motor(c.leftRear, ls);
+      this.motor(c.rightRear, rs);
+    }
   }
   stopWheels() {
-    this.coast(this.ctx.left);
-    if (this.ctx.right !== this.ctx.left) this.coast(this.ctx.right);
+    const c = this.ctx;
+    for (const p of new Set([c.left, c.right, ...(this.mecanum ? [c.leftRear, c.rightRear] : [])])) this.coast(p);
+  }
+  /** Mecanum: sideways by wheel turns (dir 1 = right): front-left and rear-right forward, the others back. */
+  strafe(dir, speed, rot) {
+    const c = this.ctx;
+    const s = this.math(MATH.ABS, this.clampF(speed, -100, 100));
+    const fwd = (d) => this.side(s, d * dir);
+    const deg = this.arith('MULTIPLY', this.math(MATH.ABS, rot), K(360));
+    this.stepMotors([
+      { port: c.left, speed: fwd(c.dirLeft) }, { port: c.right, speed: fwd(-c.dirRight) },
+      { port: c.leftRear, speed: fwd(-c.dirLeft) }, { port: c.rightRear, speed: fwd(c.dirRight) },
+    ], deg, 25, 3000);
+    this.stopWheels();
   }
   /** Wait until the motors are done with their degrees, or `ms` (a value) passed. */
   waitIdle(ports, ms) {
@@ -444,6 +467,7 @@ class Compiler {
     const c = this.ctx;
     const list = [{ port: c.left, speed: this.side(l, c.dirLeft) }];
     if (c.right !== c.left) list.push({ port: c.right, speed: this.side(r, c.dirRight) });
+    if (this.mecanum) list.push({ port: c.leftRear, speed: this.side(l, c.dirLeft) }, { port: c.rightRear, speed: this.side(r, c.dirRight) });
     this.stepMotors(list, deg, 25, 3000);
     this.stopWheels();
   }
@@ -570,6 +594,10 @@ class Compiler {
     const neg = (x) => this.arith('MULTIPLY', x, K(-1));
     const tank = () => !this.ctx.car || (this.unsupported.add('car'), false);
     switch (b.type) {
+      case 'nxt_strafe':
+        if (!this.mecanum) return void this.unsupported.add(b.type);
+        this.strafe(Number(f('DIR')) < 0 ? -1 : 1, this.input(b, 'SPEED', 50), this.input(b, 'ROT', 1));
+        return;
       case 'nxt_drive': if (tank()) { const s = speed(); this.tracks(s, s); } return;
       case 'nxt_tracks': if (tank()) this.tracks(this.input(b, 'LEFT'), this.input(b, 'RIGHT')); return;
       case 'nxt_stop': this.stopWheels(); return;
@@ -715,6 +743,13 @@ class Compiler {
         return;
       }
 
+      case 'nxt_sound_file': {
+        // a .rsf of the Zibrick project (the Sound tab puts recorded sounds there); lms2012 wants no extension
+        const name = String(f('FILE')).replace(/[^\w.-]/g, '').replace(/\.\w+$/, '');
+        this.w.op(OP.SOUND, lc(SOUND.PLAY), lc(VOLUME), lcs(`${PROJECTS}Zibrick/${name}`));
+        this.w.op(OP.SOUND_READY);
+        return;
+      }
       case 'nxt_tone': this.tone(this.input(b, 'HZ', 440), this.input(b, 'MS', 300)); return;
       case 'nxt_note': {
         let hz = 0;

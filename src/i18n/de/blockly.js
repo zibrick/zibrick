@@ -114,6 +114,8 @@ export default {
   NXT_TRACKS_TOOLTIP: "Kraft jedes Rads von -100 bis 100",
   NXT_DRIVE_ROT: "🚗 fahre %1 %2 Radumdrehungen mit Tempo %3 %%",
   NXT_DRIVE_ROT_TOOLTIP: "Fährt eine Strecke: die Räder drehen sich so oft. Genau bei Modellen mit Rotationssensoren",
+  NXT_STRAFE: "↔️ fahre seitwärts %1 %2 Radumdrehungen mit Tempo %3 %%",
+  NXT_STRAFE_TOOLTIP: "Mecanum-Räder: seitwärts fahren, ohne zu drehen",
   NXT_TURN_DEG: "↩️ drehe %1 um %2 ° mit Tempo %3 %%",
   NXT_TURN_DEG_TOOLTIP: "Dreht auf der Stelle um einen Winkel: 90 ist eine Vierteldrehung. Bei Modellen mit Rotationssensoren über die Räder gemessen; stimmt der Winkel nicht, die Radgröße im Tab „Programme“ einstellen",
   NXT_TURN_FOR: "↩️ drehe %1 mit Tempo %2 %% für %3 s",

@@ -30,50 +30,24 @@
         </q-menu>
       </button>
     </template>
-    <q-btn v-if="fleet.canAdd && !kid.on" flat round dense size="sm" icon="add" :aria-label="$t('fleet.add')">
+    <!-- "+": the same connect wizard as robot 1, for a new robot -->
+    <q-btn v-if="fleet.canAdd && !kid.on" flat round dense size="sm" icon="add" :aria-label="$t('fleet.add')" @click="wizard.show(0)">
       <q-tooltip>{{ $t('fleet.add') }}</q-tooltip>
-      <q-menu>
-        <q-list dense style="min-width: 240px; max-height: 60vh" class="scroll">
-          <q-item-label header>{{ $t('fleet.addTitle') }}</q-item-label>
-          <q-item v-for="m in models" :key="m.id" v-close-popup clickable @click="add(m.id)">
-            <q-item-section>{{ tr(m.title) }}</q-item-section>
-          </q-item>
-        </q-list>
-      </q-menu>
     </q-btn>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { useQuasar } from 'quasar';
 import { useFleetStore } from '@/stores/fleet.js';
 import { tr } from '@/i18n/index.js';
 import ConnectButton from './ConnectButton.vue';
 import { useKidStore } from '@/stores/kid.js';
+import { useConnectWizard } from '@/stores/connectWizard.js';
 
 const emit = defineEmits(['battery']);
-const $q = useQuasar();
 const fleet = useFleetStore();
 const kid = useKidStore();
-const models = computed(() => [...fleet.extraModels].sort((a, b) => tr(a.title).localeCompare(tr(b.title))));
-
-// add the robot and connect it right away (the browser's chooser opens still within the click):
-// next to a simulated robot 1 — on the simulator's field too
-async function add(model) {
-  const slot = fleet.add(model);
-  if (!slot) return;
-  const c = fleet.conn(slot);
-  const kinds = Object.keys(c.brick.transports);
-  const real = kinds.find((k) => k !== 'sim' && c.support[k]);
-  const kind = fleet.conn(1).isSim || !real ? (kinds.includes('sim') ? 'sim' : null) : real;
-  if (!kind) return;
-  try {
-    await c.connect(kind);
-  } catch (e) {
-    if (e.name !== 'NotFoundError') $q.notify({ type: 'negative', message: e.message, timeout: 6000 });
-  }
-}
+const wizard = useConnectWizard();
 </script>
 
 <style scoped>
